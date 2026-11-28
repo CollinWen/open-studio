@@ -35,8 +35,12 @@ class Addon(SQLModel, table=True):
 
 
 class ComposioSession(SQLModel, table=True):
-    """The Composio session a run's Composio add-ons go through, made on first use."""
+    """The Composio session a run's Composio add-ons go through, made on first use and made
+    again whenever what it was made from changes."""
 
     run_id: str = Field(primary_key=True)
     session_id: str
+    # What the session was made from: each toolkit with its account, and the policy
+    # (addons/relay.py). A run whose add-ons, accounts or policy changed gets a new session.
+    made_from: str = ""
     created_at: datetime = Field(default_factory=_now)

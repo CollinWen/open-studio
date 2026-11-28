@@ -4,7 +4,10 @@ its AGENTS.md as CLAUDE.md (which Claude Code reads on its own), its skills
 in .claude/skills/ (where Claude Code finds a project's skills),
 the studio's MCP server given on the command line and no other server, with
 the token read from OPEN_STUDIO_TOKEN only when it starts, then one
-headless pass (-p) that may use only the run's tools.
+headless pass (-p) that may use only the run's tools: --tools makes only
+those of Claude Code's built-in tools exist at all, so nothing in the
+machine's own Claude settings can add one, and --allowedTools lets them
+(and the studio's tools) run without asking.
 
 Claude Code's own sign-in or API key stays where the sandbox keeps it. What
 the github add-on can reach is decided by the GitHub credentials the sandbox
@@ -44,13 +47,21 @@ def allowed_tools(services: list[str]) -> list[str]:
     return tools
 
 
+def built_in_tools(services: list[str]) -> list[str]:
+    """The built-in tools the run's tools name ("Bash(git:*)" needs Bash), for --tools."""
+    names = (tool.split("(")[0] for tool in allowed_tools(services) if not tool.startswith("mcp__"))
+    return list(dict.fromkeys(names))
+
+
 def start_command(prompt_file: str, mcp_url: str, services: list[str]) -> str:
     """The shell commands that start the agent in Claude Code, from inside the run's folder.
     printf puts the token into the MCP config as it starts, so it's never written to a file."""
     server = {"type": "http", "url": mcp_url, "headers": {"Authorization": f"Bearer {_TOKEN_PLACE}"}}
     template = json.dumps({"mcpServers": {MCP_SERVER_NAME: server}}).replace("%", "%%").replace(_TOKEN_PLACE, "%s")
-    tools = " ".join(shlex.quote(tool) for tool in allowed_tools(services))
+    built_in = shlex.quote(",".join(built_in_tools(services)))
+    allowed = " ".join(shlex.quote(tool) for tool in allowed_tools(services))
     return "\n".join([
         f'mcp_config=$(printf {shlex.quote(template)} "$OPEN_STUDIO_TOKEN")',
-        f'exec claude -p "$(cat {shlex.quote(prompt_file)})" --mcp-config "$mcp_config" --strict-mcp-config --allowedTools {tools}',
+        f'exec claude -p "$(cat {shlex.quote(prompt_file)})" --mcp-config "$mcp_config" --strict-mcp-config '
+        f"--tools {built_in} --allowedTools {allowed}",
     ])

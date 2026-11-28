@@ -200,11 +200,15 @@ Setting up Composio, once:
    allows every tool of its add-ons' toolkits.
 
 Each run gets a Composio session of its own, made the first time it uses an add-on: only its
-add-ons' toolkits, each acting as its add-on's connected account (`addons/relay.py`). Every
-call is checked in the studio first: the token's scopes name the add-on, its agent still has
-it (taking one away reaches live runs at once), the tool belongs to that add-on's toolkit,
-and the agent is under `AGENT_ADDON_CALLS_PER_HOUR` (default 200). Then Composio applies the
-policy. A refused call says why, in the studio's words or Composio's. Agents call
+connected add-ons' toolkits, each acting as its add-on's connected account (`addons/relay.py`).
+An add-on that isn't connected yet is never run, so no call falls back on another account of
+the same service, and an agent can have only one add-on per service. The session is made
+again when an account or the policy changes. Every call is checked in the studio first: the
+token's scopes name the add-on, its agent still has it (taking one away reaches live runs at
+once, sandbox tools included), the tool is one of the session's and belongs to that add-on's
+toolkit, and the agent is under `AGENT_ADDON_CALLS_PER_HOUR` (default 200). Then Composio
+applies the policy. Removing an add-on takes it off every agent, so a later add-on of the same
+name starts with none. A refused call says why, in the studio's words or Composio's. Agents call
 `list_addon_tools` and `call_addon_tool` (MCP), or `GET /api/addon-tools` and
 `POST /api/addon-tools/{tool}` with `{"arguments": {...}}` (HTTP). Without a key, Composio
 add-ons are off and calls say so.

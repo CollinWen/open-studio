@@ -50,8 +50,9 @@ docker run --rm \
   open-studio-sandbox
 ```
 
-Pi picks its model from its own settings. To choose one, mount a
-`~/.pi/agent/settings.json` (`{"defaultProvider": "openrouter", "defaultModel": "…"}`)
+The agent runs as the image's unprivileged `node` user, so it can't change Pi or
+the start script. Pi picks its model from its own settings. To choose one, mount
+`/home/node/.pi/agent/settings.json` (`{"defaultProvider": "openrouter", "defaultModel": "…"}`)
 or bake it into an image built on this one.
 
 Without Docker: anywhere Pi 1.6 or later is installed, paste the kit's "pi"

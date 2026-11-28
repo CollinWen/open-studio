@@ -111,6 +111,17 @@ def _sign_on_to_boards(db: Session, name: str, slugs: list[str]) -> None:
             boards_service.update_board(db, board, BoardUpdate(agents=[n for n in board.agents if n != name]))
 
 
+def drop_addon(db: Session, addon_name: str) -> None:
+    """Take an add-on off every agent that has it, with the owner's instructions for it, so an
+    add-on defined later under the same name starts with no agents (addons/service.py)."""
+    for agent in db.exec(select(Agent)):
+        if addon_name in agent.addons:
+            agent.addons = [name for name in agent.addons if name != addon_name]
+            agent.addon_instructions = {k: v for k, v in agent.addon_instructions.items() if k != addon_name}
+            db.add(agent)
+    db.commit()
+
+
 def remove_agent(db: Session, agent: Agent) -> None:
     """Take it off every board and forget it; its tokens stop working. What it added and
     logged stays, signed with its name."""

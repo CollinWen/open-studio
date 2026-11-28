@@ -6,9 +6,10 @@ must be one of the sandbox's own tools; only the owner sees or changes
 add-ons; an agent is given add-ons by name, with instructions kept only
 for the ones it has and shown only to the owner; the AGENTS.md preview
 holds each add-on's guide and the owner's instructions; a removed add-on
-leaves agents and runs without it; a Composio add-on shows its toolkit's
-tools, and connects through Composio's sign-in page, keeping the account
-only once Composio confirms it fits.
+is taken off its agents (a new one of that name starts with none), and an
+agent has at most one add-on per Composio service; a Composio add-on shows
+its toolkit's tools, and connects through Composio's sign-in page, keeping
+the account only once Composio confirms it fits.
 """
 
 import uuid
@@ -87,14 +88,28 @@ def test_an_agent_gets_add_ons_by_name_with_its_own_instructions(client):
     assert "### web" in text and f"You may add to and log on: {AGENT_BOARD}." in text
 
 
-def test_a_removed_add_on_leaves_agents_and_runs_without_it(client):
+def test_a_removed_add_on_is_taken_off_its_agents_and_its_name_starts_fresh(client):
     mail = _addon(client)
     name = f"g-{uuid.uuid4().hex[:8]}"
-    client.post("/api/agents", json={"name": name, "boards": [AGENT_BOARD], "addons": ["web", mail]}, headers=OWNER_HEADERS)
+    body = {"name": name, "boards": [AGENT_BOARD], "addons": ["web", mail], "addon_instructions": {mail: "Drafts only."}}
+    client.post("/api/agents", json=body, headers=OWNER_HEADERS)
     assert client.delete(f"/api/addons/{mail}", headers=OWNER_HEADERS).status_code == 204
-    assert client.get(f"/api/agents/{name}", headers=OWNER_HEADERS).json()["addons"] == ["web", mail]
+    agent = client.get(f"/api/agents/{name}", headers=OWNER_HEADERS).json()
+    assert agent["addons"] == ["web"] and agent["addon_instructions"] == {}
+    client.post("/api/addons", json={"name": mail, "kind": "composio", "service": "outlook"}, headers=OWNER_HEADERS)
+    assert client.get(f"/api/agents/{name}", headers=OWNER_HEADERS).json()["addons"] == ["web"]
     kit = client.post("/api/runs", json={"agent": name, "boards": ["*"]}, headers=OWNER_HEADERS).json()
     assert kit["run"]["addons"] == ["web"]
+
+
+def test_an_agent_has_at_most_one_add_on_per_service(client):
+    work, home = _addon(client), _addon(client)
+    body = {"name": f"g-{uuid.uuid4().hex[:8]}", "boards": [AGENT_BOARD], "addons": [work, home]}
+    refused = client.post("/api/agents", json=body, headers=OWNER_HEADERS)
+    assert refused.status_code == 422 and "both gmail" in refused.json()["detail"]
+    body["addons"] = [work, "code", "github"]
+    agent = client.post("/api/agents", json=body, headers=OWNER_HEADERS).json()
+    assert client.patch(f"/api/agents/{agent['name']}", json={"addons": [work, home]}, headers=OWNER_HEADERS).status_code == 422
 
 
 def test_a_composio_add_on_shows_its_tools_and_connects_through_composio(client, composio):

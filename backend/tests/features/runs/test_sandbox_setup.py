@@ -7,10 +7,11 @@ the run's skills with all their files, and an MCP config that reads the
 token from the environment, with only the tools its add-ons allow; for
 Claude Code the same text is CLAUDE.md and the skills go where Claude Code
 finds them; no token is ever written into it; a skill gone from the agent
-resources is refused by name; and the script, run with sh in an empty
-folder, writes everything into the run's folder, sets the studio's
-addresses and starts the harness there (a stand-in pi that records what it
-was given), or stops with a reason.
+resources is refused by name; a live run loses an add-on its agent loses,
+and a run whose agent was removed sets up nothing; and the script, run
+with sh in an empty folder, writes everything into the run's folder, sets
+the studio's addresses and starts the harness there (a stand-in pi that
+records what it was given), or stops with a reason.
 """
 
 import base64
@@ -71,6 +72,7 @@ def test_a_pi_setup_holds_the_prompt_the_skills_and_the_studio(client):
     agent_id = kit["run"]["agent_id"]
     assert agents_md.startswith(f"# What you have, {kit['run']['agent']} ({agent_id})\n\nFinds sources for the research board")
     assert "### web" in agents_md and "**What it is:** the web" in agents_md
+    assert "in Pi there is no web tool" in agents_md  # no code add-on, so no shell to reach the web
     assert "Prefer primary sources; quote the passage you rely on." in agents_md
     assert f"You may add to and log on: {AGENT_BOARD}." in agents_md
     assert setup["exports"] == {"OPEN_STUDIO_API_URL": kit["api_url"], "OPEN_STUDIO_MCP_URL": kit["mcp_url"],
@@ -98,7 +100,25 @@ def test_code_gives_pi_a_shell_and_claude_code_gets_its_own_folders(client):
     assert "### code" in files["CLAUDE.md"].decode() and "AGENTS.md" not in files
     assert {"WebFetch", "Bash", "mcp__open-studio", "Skill"} <= set(claude["allowed_tools"])
     assert "--strict-mcp-config" in claude["command"] and '"$OPEN_STUDIO_TOKEN"' in claude["command"]
+    # Only the run's built-in tools exist, whatever the machine's own Claude settings allow.
+    assert "--tools Skill,Read,Glob,Grep,WebSearch,WebFetch,Bash,Edit,Write " in claude["command"]
+    assert "no web tool" not in files["CLAUDE.md"].decode()
     assert kit["token"] not in str(claude)
+
+
+def test_a_live_run_loses_what_its_agent_loses_and_a_replaced_agents_runs_set_up_nothing(client):
+    name, kit = _agent_with_run(client, addons=["web", "code"])
+    url = f"/api/runs/{kit['run']['id']}/sandbox"
+    assert "bash" in client.get(url, headers=_bearer(kit)).json()["allowed_tools"]
+    client.patch(f"/api/agents/{name}", json={"addons": ["web"]}, headers=OWNER_HEADERS)
+    setup = client.get(url, headers=_bearer(kit)).json()
+    assert "bash" not in setup["allowed_tools"] and "### code" not in _files(setup)["AGENTS.md"].decode()
+    assert "Your add-ons: web," in _files(setup)[".open-studio/prompt.md"].decode()
+
+    client.delete(f"/api/agents/{name}", headers=OWNER_HEADERS)
+    client.post("/api/agents", json={"name": name, "boards": [AGENT_BOARD], "addons": ["code"]}, headers=OWNER_HEADERS)
+    replaced = client.get(url, headers=OWNER_HEADERS)
+    assert replaced.status_code == 409 and "was removed" in replaced.json()["detail"]
 
 
 def test_a_skill_gone_from_the_agent_resources_is_refused_by_name(client, monkeypatch):

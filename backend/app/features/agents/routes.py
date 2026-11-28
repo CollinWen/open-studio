@@ -30,7 +30,7 @@ from app.features.agents import service
 from app.features.agents.agents_yaml import write_agents_yaml
 from app.features.agents.models import Agent
 from app.features.agents.schemas import AgentCreate, AgentOut, AgentUpdate
-from app.features.addons.service import UnknownAddonsError
+from app.features.addons.service import AddonsClashError, UnknownAddonsError
 from app.features.runs import service as runs_service
 from app.features.skills.service import SkillsUnavailableError, UnknownSkillsError
 
@@ -72,7 +72,7 @@ def create_agent(data: AgentCreate, db: Session = Depends(get_db)):
         agent = service.create_agent(db, data)
     except service.AgentExistsError as error:
         raise HTTPException(status_code=409, detail=str(error))
-    except (UnknownSkillsError, UnknownAddonsError) as error:
+    except (UnknownSkillsError, UnknownAddonsError, AddonsClashError) as error:
         raise HTTPException(status_code=422, detail=str(error))
     except SkillsUnavailableError as error:
         raise HTTPException(status_code=503, detail=str(error))
@@ -83,7 +83,7 @@ def create_agent(data: AgentCreate, db: Session = Depends(get_db)):
 def update_agent(name: str, changes: AgentUpdate, db: Session = Depends(get_db)):
     try:
         agent = service.update_agent(db, _found(name, db), changes)
-    except (UnknownSkillsError, UnknownAddonsError) as error:
+    except (UnknownSkillsError, UnknownAddonsError, AddonsClashError) as error:
         raise HTTPException(status_code=422, detail=str(error))
     except SkillsUnavailableError as error:
         raise HTTPException(status_code=503, detail=str(error))

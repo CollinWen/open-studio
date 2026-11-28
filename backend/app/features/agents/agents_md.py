@@ -14,6 +14,12 @@ shows the same text as a preview.
 from app.features.addons.schemas import AddonOut
 from app.features.runs.schemas import ALL_BOARDS
 
+# Pi reaches these only through its shell, which only the code add-on gives; Claude Code has its own.
+NEEDS_A_SHELL_IN_PI = {
+    "web": "This run has no code add-on, so in Pi there is no web tool; Claude Code has WebSearch and WebFetch.",
+    "github": "This run has no code add-on, so in Pi there is no git; Claude Code may run git and gh repo create.",
+}
+
 
 def write_agents_md(
     agent: str,
@@ -30,7 +36,7 @@ def write_agents_md(
         "This lists everything you can use on this run. You have nothing else: if you need more, "
         "write a question in the agent log and carry on with what you have.",
         "## Add-ons",
-        *(_addon_section(addon, instructions.get(addon.name, "")) for addon in addons),
+        *(_addon_section(addon, instructions.get(addon.name, ""), addons) for addon in addons),
         *([] if addons else ["None on this run."]),
         "## Skills",
         f"{', '.join(skills)}. Your harness lists them; load one when its kind of work comes up.",
@@ -45,15 +51,18 @@ def write_agents_md(
     return "\n\n".join(sections) + "\n"
 
 
-def _addon_section(addon: AddonOut, instructions: str) -> str:
-    parts = [f"### {addon.name}", _where_it_comes_from(addon), addon.guide.strip()]
+def _addon_section(addon: AddonOut, instructions: str, addons: list[AddonOut]) -> str:
+    parts = [f"### {addon.name}", _where_it_comes_from(addon, addons), addon.guide.strip()]
     if instructions.strip():
         parts.append(f"**The owner's instructions for you:**\n\n{instructions.strip()}")
     return "\n\n".join(part for part in parts if part)
 
 
-def _where_it_comes_from(addon: AddonOut) -> str:
+def _where_it_comes_from(addon: AddonOut, addons: list[AddonOut]) -> str:
     if addon.kind == "sandbox":
+        has_shell = any(other.kind == "sandbox" and other.service == "code" for other in addons)
+        if addon.service in NEEDS_A_SHELL_IN_PI and not has_shell:
+            return f"*Your sandbox's own {addon.service} tools. {NEEDS_A_SHELL_IN_PI[addon.service]}*"
         return f"*Your sandbox's own {addon.service} tools.*"
     if addon.account:
         return f"*{addon.service}, through the studio (Composio), as the account the owner connected.*"

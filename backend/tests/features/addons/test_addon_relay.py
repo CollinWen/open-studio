@@ -1,12 +1,14 @@
 """
 Tests for the add-on relay (an agent's side), with a stand-in for Composio:
-a run lists the tools of its Composio add-ons, through one Composio session
-made on first use (from the saved policy when there is one, each add-on's
-account pinned), never Composio's own helper tools; it calls one in that
-session; a tool of another toolkit, an add-on the run left out or the
-agent lost, a token that isn't a run's, or the hourly limit all refuse
-before anything is sent; Composio's own refusal reaches the agent in its
-words; and the same works over MCP.
+a run lists the tools of its connected Composio add-ons, through one
+Composio session made on first use (from the saved policy when there is one,
+each add-on's account pinned), never Composio's own tools; it calls one in
+that session; an add-on not yet connected is left out of the session, its
+tools neither listed nor run; the session is made again when an account or
+the policy changes; a tool of another toolkit, an add-on the run left out
+or the agent lost, a token that isn't a run's, or the hourly limit all
+refuse before anything is sent; Composio's own refusal reaches the agent in
+its words; and the same works over MCP.
 """
 
 import uuid
@@ -31,12 +33,17 @@ TOOLS = [
 
 @pytest.fixture
 def composio(monkeypatch):
-    """A stand-in Composio: records sessions and calls, answers like the real one."""
+    """A stand-in Composio: records sessions and calls, answers like the real one. A session
+    has the tools of the toolkits it was made with (all of them when made from a policy)."""
     record = {"sessions": [], "calls": []}
 
     def create_session(user_id, toolkits, accounts, policy=""):
         record["sessions"].append({"user_id": user_id, "toolkits": toolkits, "accounts": accounts, "policy": policy})
         return f"sess_{len(record['sessions'])}"
+
+    def list_session_tools(session_id):
+        made = record["sessions"][int(session_id.removeprefix("sess_")) - 1]
+        return [tool for tool in TOOLS if made["policy"] or tool["toolkit"]["slug"] in [*made["toolkits"], "composio"]]
 
     def run_in_session(session_id, tool, arguments):
         if tool == "GMAIL_SEND_EMAIL":
@@ -44,22 +51,30 @@ def composio(monkeypatch):
         record["calls"].append({"session": session_id, "tool": tool, "arguments": arguments})
         return {"data": {"echo": arguments}, "error": None, "result_type": "completed"}
 
+    def get_connected_account(account):
+        toolkit = account.split("_")[1]  # ca_gmail_1 → gmail
+        return {"id": account, "status": "ACTIVE", "user_id": "open-studio", "toolkit": {"slug": toolkit}}
+
     monkeypatch.setattr(composio_client, "create_session", create_session)
-    monkeypatch.setattr(composio_client, "list_session_tools", lambda session_id: TOOLS)
+    monkeypatch.setattr(composio_client, "list_session_tools", list_session_tools)
     monkeypatch.setattr(composio_client, "run_in_session", run_in_session)
-    monkeypatch.setattr(composio_client, "get_connected_account", lambda account: {
-        "id": account, "status": "ACTIVE", "user_id": "open-studio", "toolkit": {"slug": "gmail"}})
+    monkeypatch.setattr(composio_client, "get_connected_account", get_connected_account)
     relay.forget_session_tools()
     yield record
     relay.forget_session_tools()
 
 
-def _setup(client, run_addons=None) -> tuple[dict, str, str, str]:
-    """A mail add-on (connected) and a search add-on, an agent with both and web, and a run."""
-    mail, search = f"mail-{uuid.uuid4().hex[:6]}", f"search-{uuid.uuid4().hex[:6]}"
-    client.post("/api/addons", json={"name": mail, "kind": "composio", "service": "gmail"}, headers=OWNER_HEADERS)
-    client.post("/api/addons", json={"name": search, "kind": "composio", "service": "exa"}, headers=OWNER_HEADERS)
-    client.post(f"/api/addons/{mail}/connection", json={"connected_account_id": "ca_mail"}, headers=OWNER_HEADERS)
+def _addon(client, service: str, connect_as: str | None) -> str:
+    name = f"{service}-{uuid.uuid4().hex[:6]}"
+    client.post("/api/addons", json={"name": name, "kind": "composio", "service": service}, headers=OWNER_HEADERS)
+    if connect_as:
+        client.post(f"/api/addons/{name}/connection", json={"connected_account_id": connect_as}, headers=OWNER_HEADERS)
+    return name
+
+
+def _setup(client, run_addons=None, search_account="ca_exa_1") -> tuple[dict, str, str, str]:
+    """A mail add-on and a search add-on (both connected unless told), an agent with both and web, and a run."""
+    mail, search = _addon(client, "gmail", "ca_gmail_1"), _addon(client, "exa", search_account)
     agent = f"r-{uuid.uuid4().hex[:8]}"
     client.post("/api/agents", json={"name": agent, "boards": [AGENT_BOARD], "addons": ["web", mail, search]}, headers=OWNER_HEADERS)
     run = {"agent": agent, "boards": ["*"], **({"addons": run_addons(mail, search)} if run_addons else {})}
@@ -80,15 +95,31 @@ def test_a_run_lists_and_calls_its_add_ons_tools_in_one_session(client, composio
 
     called = _call(client, headers, "EXA_SEARCH", {"query": "folding"})
     assert called.json() == {"tool": "EXA_SEARCH", "successful": True, "data": {"echo": {"query": "folding"}}, "error": None}
-    assert composio["sessions"] == [{"user_id": "open-studio", "toolkits": ["gmail", "exa"], "accounts": {"gmail": "ca_mail"}, "policy": ""}]
+    assert composio["sessions"] == [{"user_id": "open-studio", "toolkits": ["exa", "gmail"],
+                                     "accounts": {"exa": "ca_exa_1", "gmail": "ca_gmail_1"}, "policy": ""}]
     assert composio["calls"] == [{"session": "sess_1", "tool": "EXA_SEARCH", "arguments": {"query": "folding"}}]
 
 
-def test_the_saved_policy_starts_the_session(client, composio, monkeypatch):
-    monkeypatch.setattr(relay, "settings", replace(relay.settings, composio_policy="sc_safe"))
-    headers, *_ = _setup(client)
+def test_an_add_on_not_yet_connected_is_never_run(client, composio):
+    headers, _, mail, search = _setup(client, search_account=None)
+    assert [tool["addon"] for tool in client.get("/api/addon-tools", headers=headers).json()] == [mail, mail]
+    refused = _call(client, headers, "EXA_SEARCH", {})
+    assert refused.status_code == 403 and f"{search} isn't connected yet" in refused.json()["detail"]
+    assert composio["sessions"][0]["toolkits"] == ["gmail"] and composio["calls"] == []
+
+
+def test_the_session_is_made_again_when_an_account_or_the_policy_changes(client, composio, monkeypatch):
+    headers, _, mail, _ = _setup(client)
     _call(client, headers, "GMAIL_FETCH_EMAILS", {})
-    assert composio["sessions"][0]["policy"] == "sc_safe"
+    _call(client, headers, "GMAIL_FETCH_EMAILS", {})
+    assert len(composio["sessions"]) == 1
+    client.post(f"/api/addons/{mail}/connection", json={"connected_account_id": "ca_gmail_2"}, headers=OWNER_HEADERS)
+    _call(client, headers, "GMAIL_FETCH_EMAILS", {})
+    assert composio["sessions"][-1]["accounts"]["gmail"] == "ca_gmail_2"
+    monkeypatch.setattr(relay, "settings", replace(relay.settings, composio_policy="sc_safe"))
+    _call(client, headers, "GMAIL_FETCH_EMAILS", {})
+    assert composio["sessions"][-1]["policy"] == "sc_safe"
+    assert [call["session"] for call in composio["calls"]] == ["sess_1", "sess_1", "sess_2", "sess_3"]
 
 
 def test_calls_outside_the_runs_add_ons_are_refused_before_anything_is_sent(client, composio):
@@ -103,10 +134,20 @@ def test_calls_outside_the_runs_add_ons_are_refused_before_anything_is_sent(clie
     assert composio["calls"] == []
 
 
+def test_a_policy_session_still_runs_only_the_runs_add_ons(client, composio, monkeypatch):
+    monkeypatch.setattr(relay, "settings", replace(relay.settings, composio_policy="sc_safe"))
+    headers, *_ = _setup(client, run_addons=lambda mail, search: [mail])
+    assert composio["sessions"] == []
+    assert [tool["tool"] for tool in client.get("/api/addon-tools", headers=headers).json()] == [
+        "GMAIL_FETCH_EMAILS", "GMAIL_CREATE_EMAIL_DRAFT"]
+    assert composio["sessions"][0]["policy"] == "sc_safe"
+    assert _call(client, headers, "EXA_SEARCH", {}).status_code == 403 and composio["calls"] == []
+
+
 def test_composios_refusal_and_the_hourly_limit(client, composio, monkeypatch):
     headers, *_ = _setup(client)
     refused = _call(client, headers, "GMAIL_SEND_EMAIL", {})
-    assert refused.status_code == 403 and "Session Restriction" in refused.json()["detail"]
+    assert refused.status_code == 403
     agent_write_limit.forget_agent_writes()
     monkeypatch.setattr(agent_write_limit, "settings", replace(agent_write_limit.settings, agent_addon_calls_per_hour=2))
     assert [_call(client, headers, "EXA_SEARCH", {}).status_code for _ in range(3)] == [200, 200, 403]

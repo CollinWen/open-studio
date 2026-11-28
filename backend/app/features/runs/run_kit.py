@@ -48,6 +48,11 @@ def build_kit(
     )
 
 
+def run_addon_names(run: Run, agent: Agent) -> list[str]:
+    """The run's add-ons its agent still has: taking one off the agent takes it off its live runs too."""
+    return [name for name in run.addons if name in agent.addons]
+
+
 def run_skill_names(agent: Agent) -> list[str]:
     """The skills a run works with: the base two, then its agent's own."""
     return list(dict.fromkeys([*BASE_SKILLS, *agent.skills]))
@@ -64,7 +69,7 @@ def _sandbox_line(token: str, script_url: str) -> str:
 
 def build_prompt(run: Run, agent: Agent, api_url: str) -> str:
     """The run's instructions, given to the model as its first message."""
-    addons = ", ".join(run.addons) or "none"
+    addons = ", ".join(run_addon_names(run, agent)) or "none"
     if run.boards == [ALL_BOARDS]:
         boards = "every board you're signed on to (list_boards shows them)"
         first_read = "For each board you work on, start with get_board_brief, then read_log for it."

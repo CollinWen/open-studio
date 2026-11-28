@@ -1,14 +1,20 @@
 """
 Add-on relay: how an agent on a run uses its Composio add-ons without
-holding any of their keys. Each run gets one Composio session, made the
-first time it's needed, for the studio's Composio user: started from the
-owner's saved policy in Composio (COMPOSIO_POLICY) when there is one, else
-limited to the run's toolkits, with each add-on's account pinned. Composio
-applies the owner's policy (risky tools, approvals) to every call.
+holding any of their keys. A run may use the Composio add-ons its token
+names that its agent still has, that are still defined and that are
+connected to an account; an add-on that isn't connected yet is never run,
+so no call can fall back on some other account of the same service.
 
-Before that, the studio checks the tool belongs to one of the run's add-ons
-(its token names them, and its agent still has them) and that the agent is
-under its hourly limit. A refused call never leaves the studio.
+Each run gets one Composio session for the studio's Composio user, with
+exactly those toolkits, each pinned to its add-on's account, and started
+from the owner's saved policy (COMPOSIO_POLICY) when there is one, so
+Composio applies the owner's rules (risky tools, approvals) to every call.
+The session is made on first use and made again when what it was made
+from changes (an add-on taken away or reconnected, a new policy).
+
+Before a call is sent, the studio checks the tool is one of that session's
+tools and belongs to one of those add-ons, and that the agent is under its
+hourly limit. A refused call never leaves the studio.
 Used by addons/routes.py and agent_server/addon_tools.py.
 """
 
@@ -31,8 +37,8 @@ from app.integrations.composio_client import ComposioError, ComposioRefusedError
 
 # A session's tool list is read again after this long.
 TOOLS_KEPT_SECONDS = 600
-# Composio's own helper tools (search, connecting): never shown, never run here.
-COMPOSIO_HELPERS = "COMPOSIO_"
+# The toolkit of Composio's own helper tools (search, connecting): never shown, never run here.
+COMPOSIO_OWN_TOOLKIT = "composio"
 
 _lock = threading.Lock()
 _tools: dict[str, tuple[float, list[dict[str, Any]]]] = {}
@@ -47,18 +53,17 @@ class AddonUnavailableError(Exception):
 
 
 def list_run_tools(db: Session, viewer: Viewer, query: str = "") -> list[AddonTool]:
-    """The tools of the caller's run's Composio add-ons that Composio's policy allows.
+    """The tools of the caller's run's connected Composio add-ons that Composio's policy allows.
     `query` keeps those whose name or description holds every word."""
-    addons = _run_composio_addons(db, viewer)
-    if not addons:
+    by_toolkit = _connected_by_toolkit(_run_composio_addons(db, viewer))
+    if not by_toolkit:
         return []
-    by_toolkit = {addon.service: addon for addon in addons}
     words = query.lower().split()
     tools = []
-    for tool in _session_tools(_session_for(db, viewer.run_id, addons)):
-        addon = by_toolkit.get((tool.get("toolkit") or {}).get("slug", ""))
+    for tool in _session_tools(_session_for(db, viewer.run_id, by_toolkit)):
+        addon = _addon_of(tool, by_toolkit)
         text = f"{tool['slug']} {tool.get('description', '')}".lower()
-        if addon is None or tool["slug"].startswith(COMPOSIO_HELPERS) or not all(word in text for word in words):
+        if addon is None or not all(word in text for word in words):
             continue
         tools.append(AddonTool(
             tool=tool["slug"],
@@ -72,11 +77,15 @@ def list_run_tools(db: Session, viewer: Viewer, query: str = "") -> list[AddonTo
 def call_run_tool(db: Session, viewer: Viewer, tool: str, arguments: dict[str, Any]) -> AddonCallResult:
     """Check the call, then run it in the run's Composio session."""
     addons = _run_composio_addons(db, viewer)
-    if tool.startswith(COMPOSIO_HELPERS) or not any(tool.startswith(f"{addon.service.upper()}_") for addon in addons):
-        raise AddonRefusedError(f"{tool} isn't a tool of this run's add-ons (list_addon_tools shows them)")
+    by_toolkit = _connected_by_toolkit(addons)
+    unconnected = [addon.name for addon in addons if not addon.account]
+    session_id = _session_for(db, viewer.run_id, by_toolkit) if by_toolkit else None
+    known = {item["slug"]: item for item in _session_tools(session_id)} if session_id else {}
+    if tool not in known or _addon_of(known[tool], by_toolkit) is None:
+        waiting = f" ({', '.join(unconnected)} isn't connected yet)" if unconnected else ""
+        raise AddonRefusedError(f"{tool} isn't a tool of this run's add-ons{waiting}; list_addon_tools shows them")
     if not record_agent_addon_call(viewer.agent_name):
         raise AddonRefusedError("Hourly add-on call limit reached for this agent")
-    session_id = _session_for(db, viewer.run_id, addons)
     try:
         reply = composio_client.run_in_session(session_id, tool, arguments)
     except ComposioRefusedError as error:
@@ -98,19 +107,46 @@ def _run_composio_addons(db: Session, viewer: Viewer) -> list[Addon]:
     return [addon for addon in addons_service.find_addons(db, names) if addon.kind == "composio"]
 
 
-def _session_for(db: Session, run_id: str, addons: list[Addon]) -> str:
-    """The run's Composio session, made now if it has none yet."""
+def _connected_by_toolkit(addons: list[Addon]) -> dict[str, Addon]:
+    """The connected ones, by toolkit. An agent has at most one add-on per service (agents/service.py);
+    should two meet anyway, neither is used, so no call can act as the wrong account."""
+    by_toolkit: dict[str, Addon] = {}
+    shared: set[str] = set()
+    for addon in addons:
+        if not addon.account:
+            continue
+        if addon.service in by_toolkit:
+            shared.add(addon.service)
+        by_toolkit[addon.service] = addon
+    return {toolkit: addon for toolkit, addon in by_toolkit.items() if toolkit not in shared}
+
+
+def _addon_of(tool: dict[str, Any], by_toolkit: dict[str, Addon]) -> Addon | None:
+    """The add-on a tool of the session belongs to, by its toolkit; Composio's own tools belong to none."""
+    toolkit = (tool.get("toolkit") or {}).get("slug", "")
+    return None if toolkit == COMPOSIO_OWN_TOOLKIT else by_toolkit.get(toolkit)
+
+
+def _session_for(db: Session, run_id: str, by_toolkit: dict[str, Addon]) -> str:
+    """The run's Composio session, made now if it has none, or none made from these add-ons,
+    accounts and policy."""
+    accounts = {toolkit: addon.account for toolkit, addon in sorted(by_toolkit.items())}
+    made_from = " ".join([*(f"{toolkit}={account}" for toolkit, account in accounts.items()), f"policy={settings.composio_policy}"])
     saved = db.get(ComposioSession, run_id)
-    if saved is not None:
+    if saved is not None and saved.made_from == made_from:
         return saved.session_id
-    accounts = {addon.service: addon.account for addon in addons if addon.account}
     try:
         session_id = composio_client.create_session(
-            settings.composio_user_id, [addon.service for addon in addons], accounts, settings.composio_policy
+            settings.composio_user_id, list(accounts), accounts, settings.composio_policy
         )
     except ComposioError as error:
         raise AddonUnavailableError(str(error)) from error
-    db.add(ComposioSession(run_id=run_id, session_id=session_id))
+    if saved is not None:
+        saved.session_id, saved.made_from = session_id, made_from
+        db.add(saved)
+        db.commit()
+        return session_id
+    db.add(ComposioSession(run_id=run_id, session_id=session_id, made_from=made_from))
     try:
         db.commit()
     except IntegrityError:

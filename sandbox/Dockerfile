@@ -15,7 +15,10 @@ RUN apt-get update \
 RUN npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.6.1
 
 COPY start-run.sh /usr/local/bin/start-run
-RUN chmod +x /usr/local/bin/start-run
+RUN chmod 755 /usr/local/bin/start-run && mkdir /work && chown node:node /work
 
+# The agent runs as the image's unprivileged user, so nothing it does can change Pi, the
+# start script or the rest of the image. Its home holds Pi's own settings (~/.pi/agent).
+USER node
 WORKDIR /work
 ENTRYPOINT ["start-run"]

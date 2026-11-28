@@ -3,7 +3,8 @@ Add-on service: the owner defining, changing and removing add-ons (each
 starts with a guide written from its kind's template) and looking through a
 Composio add-on's tools, the three built-in ones every studio has (web,
 code and github: the sandbox's own tools), and checking the add-on names
-an agent is given.
+an agent is given (each defined, at most one per Composio service).
+Removing an add-on takes it off every agent (agents/service.py).
 
 Used by addons/routes.py, addons/connections.py (keeping an add-on's
 account), agents/service.py (checking names) and runs/service.py (a run's
@@ -15,6 +16,7 @@ from sqlmodel import Session, select
 from app.features.addons.guide_templates import write_default_guide
 from app.features.addons.models import Addon
 from app.features.addons.schemas import SANDBOX_SERVICES, AddonCreate, AddonOut, CatalogTool
+from app.features.agents import service as agents_service
 from app.integrations import composio_client
 from app.integrations.composio_client import ComposioError
 
@@ -40,6 +42,11 @@ class UnknownAddonsError(Exception):
         super().__init__(f"No such add-ons: {', '.join(names)} (the studio's add-ons page lists them)")
 
 
+class AddonsClashError(Exception):
+    """Two Composio add-ons of the same service for one agent: their tools have the same names,
+    so no call could say which account it means."""
+
+
 def list_addons(db: Session) -> list[Addon]:
     """Built-in ones first, then by name."""
     addons = db.exec(select(Addon)).all()
@@ -57,9 +64,20 @@ def find_addons(db: Session, names: list[str]) -> list[Addon]:
 
 
 def check_addon_names(db: Session, names: list[str]) -> None:
+    """Every add-on an agent is given must be defined, and at most one per Composio service."""
     unknown = [name for name in dict.fromkeys(names) if db.get(Addon, name) is None]
     if unknown:
         raise UnknownAddonsError(unknown)
+    first_of: dict[str, str] = {}
+    for addon in find_addons(db, names):
+        if addon.kind != "composio":
+            continue
+        if addon.service in first_of:
+            raise AddonsClashError(
+                f"{first_of[addon.service]} and {addon.name} are both {addon.service}: an agent can have one "
+                "add-on per service, since their tools have the same names"
+            )
+        first_of[addon.service] = addon.name
 
 
 def describe_addon(addon: Addon) -> AddonOut:
@@ -85,9 +103,11 @@ def set_account(db: Session, addon: Addon, account: str) -> Addon:
 
 
 def remove_addon(db: Session, addon: Addon) -> None:
-    """Agents that had it keep its name, shown as gone, and their runs go on without it."""
+    """Forget it, and take it off every agent, so an add-on later given the same name starts
+    with none; their runs go on without it."""
     if addon.name in BUILT_IN:
         raise AddonNotAllowedError("Built-in add-ons stay: take them off agents instead")
+    agents_service.drop_addon(db, addon.name)
     db.delete(addon)
     db.commit()
 

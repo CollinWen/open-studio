@@ -33,7 +33,7 @@ from app.features.agents.models import Agent
 from app.features.boards import service as boards_service
 from app.features.entries import service as entries_service
 from app.features.runs.models import Run
-from app.features.runs.run_kit import build_kit, build_prompt, run_skill_names
+from app.features.runs.run_kit import build_kit, build_prompt, run_addon_names, run_skill_names
 from app.features.runs.sandbox_setup import build_sandbox_setup
 from app.features.runs.schemas import ALL_BOARDS, RunCreate, RunKit, RunOut, SandboxSetup
 
@@ -86,7 +86,7 @@ def make_kit(db: Session, run: Run, token: str, api_url: str) -> RunKit:
     """The kit for a run just started: its token, where to connect, its prompt, and the
     line that sets up a sandbox for it."""
     agent = _agent_of(db, run)
-    return build_kit(describe_run(db, run), run, agent, token, _public(api_url), _sandbox_services(db, run))
+    return build_kit(describe_run(db, run), run, agent, token, _public(api_url), _sandbox_services(db, run, agent))
 
 
 def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> SandboxSetup:
@@ -98,12 +98,13 @@ def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> San
     agent = _agent_of(db, run)
     api_url = _public(api_url)
     skills = run_skill_names(agent)
-    addons = [addons_service.describe_addon(addon) for addon in addons_service.find_addons(db, run.addons)]
+    names = run_addon_names(run, agent)
+    addons = [addons_service.describe_addon(addon) for addon in addons_service.find_addons(db, names)]
     agents_md = write_agents_md(
         run.agent, agent.id, agent.description, run.boards, addons, agent.addon_instructions, skills
     )
     prompt = build_prompt(run, agent, api_url)
-    return build_sandbox_setup(run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run))
+    return build_sandbox_setup(run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run, agent))
 
 
 def preview_agents_md(db: Session, agent: Agent) -> str:
@@ -173,16 +174,18 @@ def finish_run(db: Session, run: Run, summary: str) -> Run:
 
 
 def _agent_of(db: Session, run: Run) -> Agent:
-    """The run's agent; a run whose agent was removed has nothing to set up."""
+    """The run's agent: the one it was issued to. A run whose agent was removed (even if another
+    has its name now) has nothing to set up."""
     agent = agents_service.get_agent(db, run.agent)
-    if agent is None:
-        raise RunNotAllowedError(f"No agent {run.agent}")
+    if agent is None or agent.id != run.agent_id:
+        raise RunNotAllowedError(f"The agent this run was issued to ({run.agent}, {run.agent_id}) was removed")
     return agent
 
 
-def _sandbox_services(db: Session, run: Run) -> list[str]:
-    """The sandbox's own tools the run's add-ons allow (web, code, github), for its harness."""
-    return [addon.service for addon in addons_service.find_addons(db, run.addons) if addon.kind == "sandbox"]
+def _sandbox_services(db: Session, run: Run, agent: Agent) -> list[str]:
+    """The sandbox's own tools (web, code, github) its add-ons allow, of those its agent still has."""
+    names = run_addon_names(run, agent)
+    return [addon.service for addon in addons_service.find_addons(db, names) if addon.kind == "sandbox"]
 
 
 def _checked_addons(db: Session, agent: Agent, asked: list[str] | None) -> list[str]:
