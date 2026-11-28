@@ -6,8 +6,10 @@ status line.
 Which boards an agent may add to is kept on each board, so setting an
 agent's boards, and removing one, go through boards/service.py. Agents have
 no token of their own: the owner issues each session's token as a run
-(runs/service.py).
-Used by agents/routes.py and agent_server/log_tools.py.
+(runs/service.py), and removing an agent finishes its live runs there.
+Used by agents/routes.py, agent_log/service.py (an agent's status line) and
+runs/service.py. This file and runs/service.py import each other; that works
+because each calls the other only inside functions.
 """
 
 from sqlmodel import Session, select
@@ -16,6 +18,7 @@ from app.features.agents.models import Agent
 from app.features.agents.schemas import AgentCreate, AgentOut, AgentUpdate
 from app.features.boards import service as boards_service
 from app.features.boards.schemas import BoardUpdate
+from app.features.runs import service as runs_service
 
 STATUS_MAX_LENGTH = 200
 
@@ -78,8 +81,12 @@ def _sign_on_to_boards(db: Session, name: str, slugs: list[str]) -> None:
 
 
 def remove_agent(db: Session, agent: Agent) -> None:
-    """Take it off every board and forget it; its tokens stop working. What it added and
-    logged stays, signed with its name."""
+    """End its live runs, take it off every board and forget it. A run token names its agent
+    only by name (auth/viewer.py), so ending the runs is what keeps their tokens from working
+    again for a new agent given the same name. Its runs stay as finished records, and what
+    it added and logged stays, signed with its name."""
+    # Runs first, so that if a later step fails its tokens have already stopped.
+    runs_service.finish_live_runs_of_agent(db, agent.name, "ended: its agent was removed")
     _sign_on_to_boards(db, agent.name, [])
     db.delete(agent)
     db.commit()

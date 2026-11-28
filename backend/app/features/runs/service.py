@@ -1,7 +1,9 @@
 """
 Run service: issuing a token, which starts a run (one session of one agent,
 with a token that says what it may do), describing one, noting where its
-harness keeps the session, and finishing it.
+harness keeps the session, and finishing it. When an agent is removed, every
+run of it still live is finished here, so a new agent given the same name
+can't use those tokens.
 
 The rules for what a run may be given:
   - only the owner issues tokens; a run token can't start more runs
@@ -13,8 +15,9 @@ The rules for what a run may be given:
   - its session link may only go to a site in SESSION_LINK_SITES, and only
     while the run is live
 
-Used by runs/routes.py and agent_server/run_tools.py. The token itself is
-made in auth/run_tokens.py; the kit's prompt and command in run_kit.py.
+Used by runs/routes.py, agent_server/run_tools.py and agents/service.py
+(removing an agent). The token itself is made in auth/run_tokens.py; the
+kit's prompt and command in run_kit.py.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -142,6 +145,20 @@ def finish_run(db: Session, run: Run, summary: str) -> Run:
         db.commit()
         db.refresh(run)
     return run
+
+
+def finish_live_runs_of_agent(db: Session, agent: str, summary: str) -> None:
+    """Finish every run of this agent that is still running, all with this summary, so none
+    of their tokens works again. Each stays as a record. Runs that already finished keep
+    their own summary, and runs that ran out stay as they are: the end is signed into
+    their tokens, so those can't work again either."""
+    now = datetime.now(timezone.utc)
+    for run in db.exec(select(Run).where(Run.agent == agent, Run.finished_at.is_(None))):
+        if _state(run) == "running":
+            run.finished_at = now
+            run.summary = summary.strip()[:SUMMARY_MAX_LENGTH]
+            db.add(run)
+    db.commit()
 
 
 def _checked_boards(db: Session, agent_viewer: Viewer, asked: list[str]) -> list[str]:

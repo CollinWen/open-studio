@@ -3,7 +3,8 @@ Tests for agents: only the owner adds, changes, pauses and removes agents; a
 new agent has no token of its own (the owner issues it one, as a run), and
 none is ever listed; an agent's boards can be set in one change; a paused
 agent's tokens are treated as a visitor's, and removing an agent takes it
-off its boards and stops its tokens; its skills are picked from the list
+off its boards and ends its runs, so its tokens stay dead even for a new
+agent given the same name; its skills are picked from the list
 (each a folder in skills/), and its manifest is written into its runs.
 """
 
@@ -74,6 +75,24 @@ def test_removing_an_agent_takes_it_off_its_boards(client):
     assert client.get(f"/api/agents/{name}").status_code == 404
     assert name not in client.get(f"/api/boards/{AGENT_BOARD}").json()["agents"]
     assert client.post("/api/entries", json=_entry(), headers=headers).status_code == 401
+
+
+def test_a_removed_agents_tokens_stay_dead_when_its_name_is_used_again(client):
+    name, old_headers = _add_agent(client)
+    added = client.post("/api/entries", json=_entry(), headers=old_headers)
+    assert added.status_code == 200, added.text
+    assert client.delete(f"/api/agents/{name}", headers=OWNER_HEADERS).status_code == 204
+
+    again = client.post("/api/agents", json={"name": name, "boards": [AGENT_BOARD]}, headers=OWNER_HEADERS)
+    assert again.status_code == 200, again.text
+    assert client.post("/api/entries", json=_entry(), headers=old_headers).status_code == 401
+    assert client.post("/api/entries", json=_entry(), headers=issue_token(name)).status_code == 200
+
+    # The old run stays as a record: finished, saying why, with what it added.
+    old_run = client.get("/api/runs", params={"agent": name}, headers=OWNER_HEADERS).json()[-1]
+    assert old_run["state"] == "finished"
+    assert old_run["summary"] == "ended: its agent was removed"
+    assert old_run["added"] == [added.json()["id"]]
 
 
 def test_an_agents_skills_are_picked_from_the_list_and_named_in_its_runs(client):

@@ -5,11 +5,13 @@ boards, or all its agent's boards ("*"), and each call is checked against the
 agent's boards too; it records the run on what it adds, can't edit or link
 entries on other boards, logs only on its boards (a line that names none
 lands on a one-board run's board), and stops working when the run is
-finished, runs out or its agent is paused; it lasts 4 hours unless asked, at
-most 90 days; a run can't be given outside tools the agent wasn't granted
-(unless picked, it gets all it was granted); a run leaves a link to its harness's
-session (a web address, while it's live, on an allowed site) that only the
-owner and the run's agent see, and the log narrows to one run's lines.
+finished, runs out or its agent is paused or removed (removing it finishes
+only the runs still live, leaving the others' records as they were); it
+lasts 4 hours unless asked, at most 90 days; a run can't be given outside
+tools the agent wasn't granted (unless picked, it gets all it was granted); a
+run leaves a link to its harness's session (a web address, while it's live,
+on an allowed site) that only the owner and the run's agent see, and the log
+narrows to one run's lines.
 """
 
 import uuid
@@ -91,6 +93,30 @@ def test_pausing_the_agent_stops_its_runs(client):
     kit = _start(client, name).json()
     client.patch(f"/api/agents/{name}", json={"active": False}, headers=OWNER_HEADERS)
     assert client.post("/api/entries", json=_entry(), headers=_bearer(kit)).status_code == 401
+
+
+def test_removing_the_agent_finishes_only_its_live_runs(client):
+    from datetime import timedelta
+
+    from sqlmodel import Session
+
+    from app.database import engine
+    from app.features.runs.models import Run
+
+    name, _ = _add_agent(client)
+    live, done, ran_out = [_start(client, name).json()["run"]["id"] for _ in range(3)]
+    client.post(f"/api/runs/{done}/finish", json={"summary": "done"}, headers=OWNER_HEADERS)
+    with Session(engine) as db:
+        run = db.get(Run, ran_out)
+        run.expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        db.add(run)
+        db.commit()
+
+    assert client.delete(f"/api/agents/{name}", headers=OWNER_HEADERS).status_code == 204
+    runs = {run["id"]: run for run in client.get(f"/api/runs?agent={name}", headers=OWNER_HEADERS).json()}
+    assert (runs[live]["state"], runs[live]["summary"]) == ("finished", "ended: its agent was removed")
+    assert (runs[done]["state"], runs[done]["summary"]) == ("finished", "done")
+    assert (runs[ran_out]["state"], runs[ran_out]["summary"]) == ("expired", "")
 
 
 def test_a_run_gets_only_tools_the_agent_was_granted(client):

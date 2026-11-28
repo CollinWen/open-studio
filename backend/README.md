@@ -138,7 +138,9 @@ particular harnesses; today `setups.claude_code.command` runs the agent in Claud
 The token reads `run.<scopes>.<signature>`: the middle part is plain JSON (decode it to
 see the run, agent, scopes and expiry), signed with `RUN_TOKEN_SECRET` so it can't be
 widened. It stops when it runs out, when the agent calls `finish_run`, when you finish it
-(`POST /api/runs/{id}/finish`), or when you pause or remove the agent. Entries and log lines
+(`POST /api/runs/{id}/finish`), or when you pause or remove the agent. Removing it finishes
+its live runs ("ended: its agent was removed"), so their tokens stay dead even if you add an
+agent with the same name again. Entries and log lines
 made on it carry its `run_id`; `GET /api/runs/{id}` shows what it added and its summary, and
 the studio's runs list shows every run with its log. Outside tools aren't run by the studio,
 so the harness enforces them (a setup's `allowed_tools`), and any keys they need (GitHub,

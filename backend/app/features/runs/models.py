@@ -41,10 +41,11 @@ class Run(SQLModel, table=True):
     started_by: str
     created_at: datetime = Field(default_factory=_now, index=True)
     expires_at: datetime
-    # Set when the agent (or the owner) finishes it; its token stops working then.
+    # Set when the agent or the owner finishes it, or when its agent is removed;
+    # its token stops working then.
     finished_at: datetime | None = None
     # A link to the harness's own record of this run (e.g. a claude.ai/code session),
     # so the owner can watch how the agent works. Set by the agent; may stay empty.
     session_url: str = ""
-    # What the agent says it did, left when it finishes.
+    # What the agent says it did, left when it finishes (or a note that its agent was removed).
     summary: str = ""
