@@ -1,6 +1,6 @@
 /**
  * AgentList: every agent as one line of a Ledger: its name (a link to its
- * lines in the log), what it says it's doing now (with what it's for
+ * lines in the log) and id, what it says it's doing now (with what it's for
  * underneath), the boards it's signed on to, and when it last called the
  * studio. A paused agent says so and fades.
  *
@@ -32,7 +32,9 @@ export function AgentList({ agents }: { agents: Agent[] }) {
           key={agent.name}
           className={agent.active ? undefined : "is-faded"}
           cells={[
-            <Link to={`/agents?agent=${agent.name}`}>{agent.name}</Link>,
+            <>
+              <Link to={`/agents?agent=${agent.name}`}>{agent.name}</Link> <span className="quiet">{agent.id}</span>
+            </>,
             <>
               {agent.active ? agent.status || <span className="quiet">no status yet</span> : "paused"}
               {agent.description && <span className="quiet ledger-note">{agent.description}</span>}
