@@ -30,6 +30,9 @@ def _new_id() -> str:
 class Run(SQLModel, table=True):
     id: str = Field(default_factory=_new_id, primary_key=True)
     agent: str = Field(index=True)
+    # The id of the agent it was issued to: its token works only while that same agent is
+    # there, not a later one given the same name (auth/viewer.py).
+    agent_id: str = ""
 
     # The boards it may add to and log on: slugs, or ["*"] for every board its agent is
     # signed on to. Either way, each call is also checked against the agent's boards then.

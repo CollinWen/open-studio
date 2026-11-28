@@ -68,7 +68,8 @@ def test_a_pi_setup_holds_the_prompt_the_skills_and_the_studio(client):
     assert setup["skills"] == ["open-studio", "studio-collaborator", "studio-writeup"]
     assert files[".open-studio/prompt.md"].decode() == kit["prompt"]
     agents_md = files["AGENTS.md"].decode()
-    assert agents_md.startswith(f"# What you have, {kit['run']['agent']}\n\nFinds sources for the research board")
+    agent_id = kit["run"]["agent_id"]
+    assert agents_md.startswith(f"# What you have, {kit['run']['agent']} ({agent_id})\n\nFinds sources for the research board")
     assert "### web" in agents_md and "**What it is:** the web" in agents_md
     assert "Prefer primary sources; quote the passage you rely on." in agents_md
     assert f"You may add to and log on: {AGENT_BOARD}." in agents_md

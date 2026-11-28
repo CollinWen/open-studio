@@ -6,8 +6,9 @@ this agent), then its skills, its boards and how to reach the studio.
 Pi reads AGENTS.md on its own when it starts; Claude Code gets the same
 text as CLAUDE.md.
 
-Each run's sandbox gets it, narrowed to that run's boards and add-ons
-(runs/sandbox_setup.py); the agent window shows the same text as a preview.
+It opens with the agent's name and id. Each run's sandbox gets it, narrowed
+to that run's boards and add-ons (runs/sandbox_setup.py); the agent window
+shows the same text as a preview.
 """
 
 from app.features.addons.schemas import AddonOut
@@ -16,6 +17,7 @@ from app.features.runs.schemas import ALL_BOARDS
 
 def write_agents_md(
     agent: str,
+    agent_id: str,
     description: str,
     boards: list[str],
     addons: list[AddonOut],
@@ -23,7 +25,7 @@ def write_agents_md(
     skills: list[str],
 ) -> str:
     sections = [
-        f"# What you have, {agent}",
+        f"# What you have, {agent} ({agent_id})",
         description.strip() or "An agent working for an Open Studio.",
         "This lists everything you can use on this run. You have nothing else: if you need more, "
         "write a question in the agent log and carry on with what you have.",

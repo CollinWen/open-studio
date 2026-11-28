@@ -102,10 +102,25 @@ def test_an_agents_manifest_is_kept_and_written_into_its_runs(client):
     assert changed.json()["manifest"] == "Tidy descriptions."
 
 
+def test_an_agent_has_an_id_and_a_new_agent_of_its_name_starts_without_its_runs(client):
+    name, headers = _add_agent(client)
+    first = client.get(f"/api/agents/{name}").json()["id"]
+    assert len(first) == 8 and int(first, 16) >= 0
+    changed = client.patch(f"/api/agents/{name}", json={"description": "still me"}, headers=OWNER_HEADERS)
+    assert changed.json()["id"] == first
+    assert client.post("/api/entries", json=_entry(), headers=headers).status_code == 200
+
+    client.delete(f"/api/agents/{name}", headers=OWNER_HEADERS)
+    again = client.post("/api/agents", json={"name": name, "boards": [AGENT_BOARD]}, headers=OWNER_HEADERS).json()
+    assert again["id"] != first
+    assert client.post("/api/entries", json=_entry(), headers=headers).status_code == 401
+    assert client.post("/api/entries", json=_entry(), headers=issue_token(name)).status_code == 200
+
+
 def test_the_owner_exports_every_agent_as_yaml_without_tokens(client):
     name, _ = _add_agent(client)
     changes = {"description": 'says "hi"', "skills": ["building"], "addons": ["web"], "addon_instructions": {"web": "Cite pages."}}
-    client.patch(f"/api/agents/{name}", json=changes, headers=OWNER_HEADERS)
+    agent_id = client.patch(f"/api/agents/{name}", json=changes, headers=OWNER_HEADERS).json()["id"]
     assert client.get("/api/agents/export").status_code == 401
     response = client.get("/api/agents/export", headers=OWNER_HEADERS)
     assert response.status_code == 200
@@ -113,7 +128,8 @@ def test_the_owner_exports_every_agent_as_yaml_without_tokens(client):
     text = response.text
     assert "version: 1" in text and "run." not in text
     block = text[text.index(f"  - name: {name}"):]
-    assert block.splitlines()[1:8] == [
+    assert block.splitlines()[1:9] == [
+        f'    id: "{agent_id}"',
         '    description: "says \\"hi\\""',
         '    manifest: ""',
         "    active: true",

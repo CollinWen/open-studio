@@ -13,6 +13,8 @@ export const ALL_BOARDS = "*";
 export interface Run {
   id: string;
   agent: string;
+  /** The id of the agent it was issued to (types/agent.ts). */
+  agent_id: string;
   /** Slugs, or ["*"]: every board its agent is signed on to. */
   boards: string[];
   /** The add-ons it may use, by name: its agent's, or fewer. */

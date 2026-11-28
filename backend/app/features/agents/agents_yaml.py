@@ -1,6 +1,6 @@
 """
 Agents as YAML: every agent written out as one agents.yaml file, so the
-owner can see (and keep) the whole setup in one place: each agent's
+owner can see (and keep) the whole setup in one place: each agent's id,
 description, manifest, whether it's active, its boards, skills, add-ons
 and the owner's instructions for each add-on.
 
@@ -29,6 +29,7 @@ def write_agents_yaml(agents: list[AgentOut]) -> str:
     for agent in sorted(agents, key=lambda one: one.name):
         lines += [
             f"  - name: {agent.name}",
+            f"    id: {json.dumps(agent.id)}",
             f"    description: {json.dumps(agent.description, ensure_ascii=False)}",
             f"    manifest: {json.dumps(agent.manifest, ensure_ascii=False)}",
             f"    active: {'true' if agent.active else 'false'}",

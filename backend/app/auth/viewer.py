@@ -7,7 +7,8 @@ session, a research bot, any harness. An agent comes in only on a run token
 (auth/run_tokens.py), which the owner issues: one session, whose scopes name
 the boards it may reach (or all its agent's boards) and its add-ons.
 It stops working when it expires, when its run is finished, or when its
-agent is paused or removed; then it counts as a visitor. Everything the agent
+agent is paused or removed (a later agent given the same name has another
+id, and the run isn't its); then it counts as a visitor. Everything the agent
 writes on it carries the run's id. Agents can read the studio and add
 entries, which arrive unlisted for the owner to publish.
 Used by every route that reads or writes entries, and by agent_server/.
@@ -88,7 +89,10 @@ def _run_viewer(token: str) -> Viewer:
     if claims is None:
         return Viewer(role="visitor")
     with Session(engine) as db:
-        if find_live_run(db, claims.run_id) is None or find_active_agent_by_name(db, claims.agent) is None:
+        run = find_live_run(db, claims.run_id)
+        agent = find_active_agent_by_name(db, claims.agent) if run else None
+        # The run must be this agent's, not one issued to an earlier agent of the same name.
+        if run is None or agent is None or run.agent_id != agent.id:
             return Viewer(role="visitor")
     return Viewer(role="agent", agent_name=claims.agent, run_id=claims.run_id, scopes=claims.scopes)
 

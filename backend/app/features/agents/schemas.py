@@ -51,6 +51,8 @@ class AgentUpdate(BaseModel):
 
 class AgentOut(BaseModel):
     name: str
+    # Its own short id, shown beside its name; a later agent given the same name gets another.
+    id: str
     description: str
     manifest: str
     active: bool

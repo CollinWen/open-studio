@@ -88,7 +88,8 @@ one line on what it's for, its **manifest** (its standing job: objective, focus,
 for what, what it hands back; written into every run's prompt), the boards it may add to, its
 skills (picked from the agent resources, below) and its add-ons (below), each with your
 instructions for how this agent should use it. "AGENTS.md" beside it shows the file its runs
-get from all of that. There you also change, pause (its tokens can only read) or remove one
+get from all of that. Each agent has a short id of its own, shown beside its name; its runs
+belong to that id, so an agent added later under the same name starts with none of them. There you also change, pause (its tokens can only read) or remove one
 (its tokens stop working), and download every agent's setup as `agents.yaml`
 (`GET /api/agents/export`; no tokens in it, and nothing reads it back).
 

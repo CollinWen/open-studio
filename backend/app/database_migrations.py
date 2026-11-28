@@ -56,6 +56,13 @@ MIGRATIONS: list[str] = [
     "ALTER TABLE run ADD COLUMN addons JSON NOT NULL DEFAULT '[]'",
     "UPDATE run SET addons = COALESCE(tools, '[]')",
     "ALTER TABLE run DROP COLUMN tools",
+    # Agents get an id of their own, and each run the id of the agent it was issued to, so a
+    # later agent given the same name doesn't inherit an earlier one's runs.
+    "ALTER TABLE agent ADD COLUMN id VARCHAR NOT NULL DEFAULT ''",
+    "UPDATE agent SET id = lower(hex(randomblob(4))) WHERE id = ''",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ix_agent_id ON agent (id)",
+    "ALTER TABLE run ADD COLUMN agent_id VARCHAR NOT NULL DEFAULT ''",
+    "UPDATE run SET agent_id = COALESCE((SELECT agent.id FROM agent WHERE agent.name = run.agent), '')",
 ]
 
 

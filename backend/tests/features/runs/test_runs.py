@@ -56,6 +56,7 @@ def test_the_owner_starts_a_run_and_gets_a_kit(client):
     assert kit["token"].startswith("run.")
     assert kit["mcp_url"] == kit["api_url"] + "/mcp"
     assert kit["run"]["scopes"] == ["addon:web", f"board:{AGENT_BOARD}"]
+    assert kit["run"]["agent_id"] == client.get(f"/api/agents/{name}").json()["id"]
     assert kit["run"]["boards"] == [AGENT_BOARD]
     assert kit["run"]["state"] == "running"
     assert "Your manifest" in kit["prompt"] and "studio-collaborator" in kit["prompt"]

@@ -1,9 +1,9 @@
 /**
  * AgentManager: the studio's "agents". The control band holds "add agent"
  * and "agents.yaml" (every agent's setup as one file to download, no tokens).
- * Below, a Ledger of every agent: what it's for, the boards it may add to,
- * its add-ons and skills, when it was last seen, and "edit", "AGENTS.md",
- * "issue token", its runs, pause / resume and remove.
+ * Below, a Ledger of every agent: its name and id, what it's for, the boards
+ * it may add to, its add-ons and skills, when it was last seen, and "edit",
+ * "AGENTS.md", "issue token", its runs, pause / resume and remove.
  *
  * Adding or changing an agent opens AgentForm in a window (?add-agent,
  * ?agent=<name>); "AGENTS.md" shows what its runs get from all of it
@@ -100,7 +100,7 @@ export function AgentManager({ agents, boards, addons, onChanged }: Props) {
               className={agent.active ? undefined : "is-faded"}
               cells={[
                 <>
-                  {agent.name}
+                  {agent.name} <span className="quiet">{agent.id}</span>
                   {agent.description && <span className="quiet ledger-note">{agent.description}</span>}
                 </>,
                 <span className="quiet">{agent.boards.join(", ") || "none yet"}</span>,
@@ -146,7 +146,7 @@ export function AgentManager({ agents, boards, addons, onChanged }: Props) {
 
       <PaperWindow
         open={windows.isAddingAgent || editing !== null}
-        title={editing ? `Change ${editing.name}` : "Add an agent"}
+        title={editing ? `Change ${editing.name} (${editing.id})` : "Add an agent"}
         onClose={windows.closeAgentWindows}
       >
         {(windows.isAddingAgent || editing) && (

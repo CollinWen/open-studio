@@ -51,6 +51,8 @@ class RunSession(BaseModel):
 class RunOut(BaseModel):
     id: str
     agent: str
+    # The id of the agent it was issued to (agents/models.py).
+    agent_id: str
     # Slugs, or ["*"]: every board its agent is signed on to.
     boards: list[str]
     # The add-ons it may use, by name.

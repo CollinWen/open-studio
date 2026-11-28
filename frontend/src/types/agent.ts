@@ -5,6 +5,8 @@
 
 export interface Agent {
   name: string;
+  /** Its own short id, shown beside its name and never changed; a later agent given the same name gets another. */
+  id: string;
   /** One line on what it's for, for the agent lists. */
   description: string;
   /** Its standing job, written into every run's prompt: objective, focus, which tools for what, what it hands back. */

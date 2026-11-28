@@ -5,12 +5,13 @@ it's doing.
 
 An agent has no token of its own: it works on run tokens the owner issues,
 one per session (features/runs/). Which boards an agent
-may add to is kept on the board (boards/models.py, Board.agents); its
-manifest (its standing job), its skills, the add-ons it uses (defined once
-for the studio, addons/models.py) and the owner's instructions for each are
-kept here.
+may add to is kept on the board (boards/models.py, Board.agents); its own
+short id, its manifest (its standing job), its skills, the add-ons it uses
+(defined once for the studio, addons/models.py) and the owner's
+instructions for each are kept here.
 """
 
+import uuid
 from datetime import datetime, timezone
 
 from sqlmodel import JSON, Column, Field, SQLModel
@@ -20,9 +21,17 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _new_id() -> str:
+    return uuid.uuid4().hex[:8]
+
+
 class Agent(SQLModel, table=True):
     # Short, lowercase, used in links and in an entry's added_by ("agent:scout").
     name: str = Field(primary_key=True)
+
+    # Its own short id, shown beside its name and never changed. Its runs belong to this id,
+    # so a later agent given the same name starts with none of them (auth/viewer.py).
+    id: str = Field(default_factory=_new_id, unique=True, index=True)
 
     # One line on what it's for, in the owner's words, for the agent lists.
     description: str = ""
