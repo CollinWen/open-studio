@@ -2,7 +2,8 @@
  * Run data shapes, matching backend/app/features/runs/schemas.py: a run is
  * one session of one agent, which is one token: what it may reach and for how
  * long; what the owner sends to issue one; and the kit that comes back once,
- * with the token. What the agent is for is its manifest (types/agent.ts).
+ * with the token; and a run's notes (its plans). What the agent is for is its
+ * manifest (types/agent.ts).
  */
 
 export type RunState = "running" | "finished" | "expired";
@@ -32,6 +33,22 @@ export interface Run {
   scopes: string[];
   /** Ids of the entries it added. */
   added: string[];
+  /** How many plans and comments it wrote. */
+  plans: number;
+  comments: number;
+  /** When it last did anything: started, wrote, added or finished. */
+  last_active_at: string;
+}
+
+/** One line of a run's own record: a plan (older ones may be a thought, finding or question about no entry). */
+export interface RunNote {
+  id: string;
+  run_id: string | null;
+  agent: string;
+  board: string | null;
+  type: string;
+  text: string;
+  created_at: string;
 }
 
 /** What the owner sends to issue a token. */

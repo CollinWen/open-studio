@@ -12,8 +12,9 @@ Used by runs/routes.py and agent_server/run_tools.py.
 """
 
 from datetime import datetime
+from typing import NamedTuple
 
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from app.auth.agent_write_limit import record_agent_note
 from app.auth.viewer import Viewer
@@ -47,6 +48,17 @@ def add_plan(db: Session, viewer: Viewer, data: PlanCreate) -> RunNoteOut:
     db.commit()
     db.refresh(note)
     return RunNoteOut(**note.model_dump())
+
+
+class RunActivity(NamedTuple):
+    count: int
+    last_at: datetime | None
+
+
+def describe_run_notes(db: Session, run_id: str) -> RunActivity:
+    """How many plans a run wrote, and when the last one was."""
+    count, last_at = db.exec(select(func.count(), func.max(RunNote.created_at)).where(RunNote.run_id == run_id)).one()
+    return RunActivity(count, last_at)
 
 
 def list_notes(

@@ -5,14 +5,14 @@ description: Respond to an idea on an Open Studio board, suggest directions it c
 
 # Brainstorming on a board
 
-Brainstorming here is a conversation in the agent log and in entries, with
+Brainstorming here is a conversation in an entry's comment thread, with
 the owner choosing what to pursue. You're one voice in a room: add range,
 build on others, and make the choices easy to see.
 
 ## Start from what's there
 
 - Read the idea (the entry you were pointed at, what you were asked, or the open
-  questions in a prototype's entry), its chain, and what the log already says about it.
+  questions in a prototype's entry), its chain, and what its comments already say.
 - Restate the idea in one sentence in a `plan` before adding to it. If you
   can't, ask a `question` first.
 
@@ -31,7 +31,8 @@ Two separate phases; say which one you're in.
   the version for a different audience, the one that would fail interestingly.
 - **Make it concrete.** Each idea gets one specific instance: the material, the
   first experiment, the sketch. An idea with no instance isn't one yet.
-- **One idea per log line**, as a `thought`, so each can be picked up or dropped.
+- **One idea per comment**, a `thought` on the entry, so each can be picked up
+  or dropped (the owner can reply to just that one).
 
 **Converge: help the owner choose.**
 

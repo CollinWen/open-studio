@@ -69,6 +69,11 @@ class RunOut(BaseModel):
     scopes: list[str]
     # Entries it added.
     added: list[str]
+    # How many plans and comments it wrote.
+    plans: int
+    comments: int
+    # When it last did anything: started, wrote, added or finished.
+    last_active_at: datetime
 
 
 class HarnessSetup(BaseModel):

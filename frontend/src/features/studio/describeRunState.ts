@@ -1,22 +1,27 @@
 /**
  * describeRunState: a run's state in a few plain words, with how long ago:
- * "running, started 2 h ago, until Dec 24, 9:30 PM", "finished 5 min ago",
- * "ran out 3 days ago".
+ * "running, active 2 h ago", "finished 5 min ago", "ran out 3 days ago".
+ * When a running one ends is on its own page (RunDetail).
  *
- * Used by RunList.
+ * Used by RunList, RunCard, RunDetail and AgentDetail.
  */
 
 import type { Run } from "../../types/run";
-import { formatTimeAgo, parseServerTime } from "../agents/formatTimeAgo";
+import { formatTimeAgo } from "../entries/formatTimeAgo";
 
 export function describeRunState(run: Run, now = Date.now()): string {
   if (run.state === "finished" && run.finished_at) return `finished ${formatTimeAgo(run.finished_at, now)}`;
   if (run.state === "expired") return `ran out ${formatTimeAgo(run.expires_at, now)}`;
-  const until = parseServerTime(run.expires_at).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return `running, started ${formatTimeAgo(run.created_at, now)}, until ${until}`;
+  return `running, active ${formatTimeAgo(run.last_active_at, now)}`;
+}
+
+/** What a run did, counted: "3 entries · 2 comments · 1 plan", or "nothing yet". */
+export function describeRunWork(run: Run): string {
+  const counted: [number, string, string][] = [
+    [run.added.length, "entry", "entries"],
+    [run.comments, "comment", "comments"],
+    [run.plans, "plan", "plans"],
+  ];
+  const words = counted.filter(([count]) => count > 0).map(([count, one, many]) => `${count} ${count === 1 ? one : many}`);
+  return words.join(" · ") || "nothing yet";
 }

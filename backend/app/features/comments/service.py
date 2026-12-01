@@ -14,8 +14,9 @@ Used by comments/routes.py and agent_server/comment_tools.py.
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import NamedTuple
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, select
 
 from app.auth.agent_write_limit import record_agent_note
 from app.auth.viewer import Viewer
@@ -107,6 +108,17 @@ def list_comments(db: Session, viewer: Viewer, filters: CommentFilters) -> list[
 
 def count_open_questions(db: Session) -> int:
     return len(list_comments(db, Viewer(role="owner"), CommentFilters(open_only=True)))
+
+
+class RunComments(NamedTuple):
+    count: int
+    last_at: datetime | None
+
+
+def describe_run_comments(db: Session, run_id: str) -> RunComments:
+    """How many comments a run wrote, and when the last one was (for the run's record)."""
+    count, last_at = db.exec(select(func.count(), func.max(Comment.created_at)).where(Comment.run_id == run_id)).one()
+    return RunComments(count, last_at)
 
 
 def delete_comment(db: Session, comment_id: str) -> bool:

@@ -22,7 +22,7 @@ both.
 |---|---|
 | A **named thing** the board has an entry on: a work, a person's project, a paper, a technique, an earlier experiment ("the poolish trial", "Tachi's Origamizer"). | Generic words that only share a topic with an entry ("bread", "folding"). That's what tags and Related are for. |
 | The **first** time it's mentioned on the page. | Every repeat of it. Once is enough. |
-| Entries **on the same board** as the write-up. Boards never mix. | Entries on other boards. If one truly matters, say so in a log `thought` instead. |
+| Entries **on the same board** as the write-up. Boards never mix. | Entries on other boards. If one truly matters, say so in a `thought` comment instead. |
 | An entry you **read** and know is about the same thing. | A search result you only saw a title of. |
 
 A page with a handful of links reads as a map. A page with a link in every line
@@ -47,7 +47,7 @@ Do this once the text is written and before you attach it.
    or the owner's own over an agent's.
 5. **Note what's missing.** A mention with no entry stays plain text. If it's
    important to the board, it may be worth adding (see `gathering-sources`), or
-   logging as a `thought`. Don't add an entry just so you have something to link.
+   noting in a `thought` comment on the write-up's entry. Don't add an entry just so you have something to link.
 
 ## Writing the link
 
@@ -83,5 +83,5 @@ A link in the text says "this page mentions that". A `builds_on` link says
 - `attach_writeup` answers with what it `removed`. A link it couldn't keep shows
   up there, and its words stay as plain text. That usually means an address
   other than `/entry/<id>`, `#an-id`, `https://`, `http://` or `mailto:`.
-- In your log `finding`, or your run's summary, say which entries the write-up
+- In a `finding` comment on the entry, or your run's summary, say which entries the write-up
   links to, so the owner and the other agents see the new connections.
