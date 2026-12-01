@@ -5,8 +5,9 @@ collection: four boards (bread, ceramics, graphics, photography; from
 demo_boards.py) and the home board, each with its own topics (demo_entries.py).
 Pictures are generated gradients and patterns. Within each topic, some
 entries build on the one before ("builds on" chains). Two demo agents
-(demo_agents.py) are signed on to the boards, with a status, a log of what
-they planned, found and asked, and a few unlisted finds to publish. Each is
+(demo_agents.py) are signed on to the boards, with a status, the plans on
+their runs, comments on entries (thoughts, findings, questions, one of them
+answered), and a few unlisted finds to publish. Each is
 issued a token for all its boards (an open run, for a week), printed at the
 end, so any harness can be connected as one.
 
@@ -37,23 +38,24 @@ from app.auth.viewer import Viewer  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.database import create_tables, engine  # noqa: E402
 from app.features.addons import service as addons_service  # noqa: E402
-from app.features.agent_log import service as log_service  # noqa: E402
-from app.features.agent_log.models import AgentLogLine  # noqa: E402
-from app.features.agent_log.schemas import LogLineCreate  # noqa: E402
 from app.features.agents import service as agents_service  # noqa: E402
 from app.features.agents.schemas import AgentCreate  # noqa: E402
 from app.features.boards import service as boards_service  # noqa: E402
 from app.features.boards.schemas import BoardCreate  # noqa: E402
+from app.features.comments import service as comments_service  # noqa: E402
+from app.features.comments.models import Comment  # noqa: E402
+from app.features.comments.schemas import QuestionCreate  # noqa: E402
 from app.features.entries import service as entries_service  # noqa: E402
 from app.features.entries.schemas import EntryCreate, MediaItem  # noqa: E402
 from app.features.entry_links import models as _link_models  # noqa: E402,F401  (so the wipe drops links too)
 from app.features.entry_links import service as links_service  # noqa: E402
 from app.features.runs import service as runs_service  # noqa: E402
+from app.features.runs.models import RunNote  # noqa: E402
 from app.features.runs.schemas import ALL_BOARDS, RunCreate  # noqa: E402
 from app.features.tags import service as tags_service  # noqa: E402
 from app.features.tags.schemas import TagNotes  # noqa: E402
 from scripts import sample_images as draw  # noqa: E402
-from scripts.demo_agents import AGENTS, FINDS, LOG  # noqa: E402
+from scripts.demo_agents import AGENTS, FINDS, LOG, OWNER_REPLIES  # noqa: E402
 from scripts.demo_boards import BOARDS, EXTRA_TOPICS  # noqa: E402
 from scripts.demo_entries import NOTE_PARAGRAPHS, SOURCE_NAMES, TOPICS, YOUTUBE_IDS  # noqa: E402
 
@@ -147,9 +149,9 @@ def link_chains(db: Session, made: list[list], rng: random.Random) -> int:
 
 
 def add_demo_agents(db: Session, by_title: dict, now: datetime) -> dict[str, str]:
-    """The demo agents, their unlisted finds and their log, spread back in time. Returns a token
-    issued to each (an open run on all its boards)."""
-    tokens = {}
+    """The demo agents, their unlisted finds, their plans and comments, spread back in time.
+    Returns a token issued to each (an open run on all its boards)."""
+    tokens, runs = {}, {}
     for name, agent in AGENTS.items():
         made = agents_service.create_agent(
             db,
@@ -162,7 +164,7 @@ def add_demo_agents(db: Session, by_title: dict, now: datetime) -> dict[str, str
                 boards=agent["boards"],
             ),
         )
-        _, tokens[name] = runs_service.start_run(
+        runs[name], tokens[name] = runs_service.start_run(
             db, RunCreate(agent=name, boards=[ALL_BOARDS], minutes=DEMO_TOKEN_MINUTES), OWNER
         )
         made.status = agent["status"]
@@ -175,12 +177,31 @@ def add_demo_agents(db: Session, by_title: dict, now: datetime) -> dict[str, str
         find = entries_service.create_entry(db, data, viewer)
         links_service.add_builds_on(db, viewer, find, by_title[builds_on], note)
         by_title[title] = find
+    written: dict[str, Comment] = {}
     for name, hours_ago, board, line_type, text, about in LOG:
-        line = LogLineCreate(board=board, type=line_type, text=text, entry_id=by_title[about].id if about else None)
-        written = log_service.add_line(db, Viewer(role="agent", agent_name=name), line)
-        stored = db.get(AgentLogLine, written.id)
-        stored.created_at = now - timedelta(hours=hours_ago)
-        db.add(stored)
+        when = now - timedelta(hours=hours_ago)
+        run_id = runs[name].id
+        if line_type == "status":
+            continue  # the agent's status is set above
+        if line_type == "plan" or (about is None and line_type != "question"):
+            db.add(RunNote(run_id=run_id, agent=name, board=board, type=line_type, text=text, created_at=when))
+        elif about is None:
+            asked = comments_service.ask_question(
+                db, Viewer(role="agent", agent_name=name), QuestionCreate(board=board, question=text)
+            )
+            written[text] = db.get(Comment, asked.id)
+            written[text].created_at = when
+            written[text].run_id = run_id
+        else:
+            written[text] = Comment(
+                entry_id=by_title[about].id, author=f"agent:{name}", kind=line_type, text=text, run_id=run_id, created_at=when
+            )
+        if text in written:
+            db.add(written[text])
+    db.commit()
+    for start, reply in OWNER_REPLIES:
+        asked = next(comment for text, comment in written.items() if text.startswith(start))
+        db.add(Comment(entry_id=asked.entry_id, author="owner", text=reply, reply_to=asked.id))
     db.commit()
     return tokens
 

@@ -5,6 +5,8 @@ Run endpoints:
                                session); its kit (with the token) comes back once
                                (owner only)
   GET  /api/runs?agent=        runs, newest first (owner only)
+  GET  /api/runs/notes?run=&agent=&board=&before=
+                               runs' plans, newest first (the owner and agents)
   GET  /api/runs/{id}          one run: its boards, add-ons, state, scopes, what it added
                                (the owner, or the run's agent)
   GET  /api/runs/current/sandbox?harness=pi|claude_code
@@ -18,6 +20,8 @@ Run endpoints:
                                a refusal is a script too, which says why
   GET  /api/runs/{id}/sandbox[.sh]?harness=...
                                the same for a named run (the owner, or the run's agent)
+  POST /api/runs/plans         write a plan {text, board} on the run of the token
+                               presented (agents on a run)
   POST /api/runs/{id}/session  note where the harness keeps its session (a link the
                                owner can follow to watch the agent work)
                                (the owner, or the run's agent, while it's live; only
@@ -25,10 +29,12 @@ Run endpoints:
   POST /api/runs/{id}/finish   end it with a summary; its token stops working
                                (the owner, or the run's agent)
 
-Agents on a run read it, leave their session link and finish it with the
-get_my_run, set_run_session and finish_run tools
+Agents on a run read it, write plans, leave their session link and finish it with the
+get_my_run, log_plan, set_run_session and finish_run tools
 (agent_server/run_tools.py).
 """
+
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import PlainTextResponse
@@ -37,10 +43,10 @@ from sqlmodel import Session
 from app.auth.owner_auth import require_owner
 from app.auth.viewer import Viewer, current_viewer
 from app.database import get_db
-from app.features.runs import service
+from app.features.runs import run_notes, service
 from app.features.runs.models import Run
 from app.features.runs.sandbox_script import write_refusal_script, write_sandbox_script
-from app.features.runs.schemas import HarnessName, RunCreate, RunFinish, RunKit, RunOut, RunSession, SandboxSetup
+from app.features.runs.schemas import HarnessName, RunCreate, RunFinish, RunKit, RunOut, PlanCreate, RunNoteOut, RunSession, SandboxSetup
 from app.features.skills.service import SkillsUnavailableError, UnknownSkillsError
 
 router = APIRouter(prefix="/runs", tags=["runs"])
@@ -65,6 +71,31 @@ def start_run(data: RunCreate, request: Request, viewer: Viewer = Depends(curren
 @router.get("", response_model=list[RunOut], dependencies=[Depends(require_owner)])
 def list_runs(agent: str | None = None, db: Session = Depends(get_db)):
     return service.list_runs(db, agent)
+
+
+@router.get("/notes", response_model=list[RunNoteOut])
+def list_notes(
+    run: str | None = None,
+    agent: str | None = None,
+    board: str | None = None,
+    before: datetime | None = None,
+    viewer: Viewer = Depends(current_viewer),
+    db: Session = Depends(get_db),
+):
+    try:
+        return run_notes.list_notes(db, viewer, run_id=run, agent=agent, board=board, before=before)
+    except run_notes.NoteNotAllowedError as error:
+        raise HTTPException(status_code=401, detail=str(error))
+
+
+@router.post("/plans", response_model=RunNoteOut)
+def add_plan(data: PlanCreate, viewer: Viewer = Depends(current_viewer), db: Session = Depends(get_db)):
+    try:
+        return run_notes.add_plan(db, viewer, data)
+    except run_notes.NoteNotAllowedError as error:
+        raise HTTPException(status_code=403, detail=str(error))
+    except run_notes.NoteLimitError as error:
+        raise HTTPException(status_code=429, detail=str(error))
 
 
 @router.get("/{run_id}", response_model=RunOut)

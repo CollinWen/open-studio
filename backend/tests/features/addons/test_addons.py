@@ -85,7 +85,7 @@ def test_an_agent_gets_add_ons_by_name_with_its_own_instructions(client):
     assert preview.status_code == 200 and client.get(f"/api/agents/{name}/agents-md").status_code == 401
     text = preview.text
     assert f"### {mail}" in text and "Not connected yet" in text and "Draft replies; never send." in text
-    assert "### web" in text and f"You may add to and log on: {AGENT_BOARD}." in text
+    assert "### web" in text and f"You may add to and comment on: {AGENT_BOARD}." in text
 
 
 def test_a_removed_add_on_is_taken_off_its_agents_and_its_name_starts_fresh(client):

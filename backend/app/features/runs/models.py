@@ -10,7 +10,8 @@ carries the same scopes as `boards` and `addons` here. This row is the record:
 who started it, where to watch the agent work (its harness's own session
 link, set by the agent; owner-only), and the summary it leaves when it
 finishes.
-Entries and agent log lines made during a run carry its id (run_id).
+Entries and comments made during a run carry its id (run_id); its plans are
+its own notes (RunNote, below).
 """
 
 import uuid
@@ -51,3 +52,22 @@ class Run(SQLModel, table=True):
     session_url: str = ""
     # What the agent says it did, left when it finishes.
     summary: str = ""
+
+
+class RunNote(SQLModel, table=True):
+    """One line of a run's own record: a plan, what the agent set out to do before a piece of
+    work. (Lines kept from the old agent log that were about no entry are here too, as the
+    thought, finding or question they were.) What an agent says about an entry is a comment
+    on it (comments/models.py), not a note here."""
+
+    __tablename__ = "run_note"
+
+    id: str = Field(default_factory=lambda: uuid.uuid4().hex, primary_key=True)
+    # None only for lines kept from before every token was a run.
+    run_id: str | None = Field(default=None, index=True)
+    agent: str = Field(index=True)
+    # The board it's about, when it's about one.
+    board: str | None = Field(default=None, index=True)
+    type: str = "plan"
+    text: str
+    created_at: datetime = Field(default_factory=_now, index=True)

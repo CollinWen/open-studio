@@ -63,6 +63,17 @@ MIGRATIONS: list[str] = [
     "CREATE UNIQUE INDEX IF NOT EXISTS ix_agent_id ON agent (id)",
     "ALTER TABLE run ADD COLUMN agent_id VARCHAR NOT NULL DEFAULT ''",
     "UPDATE run SET agent_id = COALESCE((SELECT agent.id FROM agent WHERE agent.name = run.agent), '')",
+    # The agent log splits up: what agents said about an entry becomes comments on it
+    # (entry_comment, made on startup), plans and lines about no entry go on their run's own
+    # record (run_note), and status lines go (the status stays on the agent).
+    "INSERT INTO entry_comment (id, entry_id, author, kind, text, reply_to, run_id, created_at) "
+    "SELECT id, entry_id, 'agent:' || agent, type, text, NULL, run_id, created_at FROM agent_log_line "
+    "WHERE entry_id IS NOT NULL AND type IN ('thought', 'finding', 'question') "
+    "AND entry_id IN (SELECT id FROM entry)",
+    "INSERT INTO run_note (id, run_id, agent, board, type, text, created_at) "
+    "SELECT id, run_id, agent, board, type, text, created_at FROM agent_log_line "
+    "WHERE type = 'plan' OR (entry_id IS NULL AND type IN ('thought', 'finding', 'question'))",
+    "DROP TABLE agent_log_line",
 ]
 
 
