@@ -39,5 +39,11 @@ export interface LogLine {
   entry_id: string | null;
   /** Set when you may see the entry, so the line can link to it by name. */
   entry_title: string | null;
+  /** The id of the line it answers, if any. */
+  reply_to: string | null;
+  /** Who it's addressed to (agent names, or "owner"), from the @names in its text. */
+  mentions: string[];
+  /** How many lines answer this one. */
+  replies: number;
   created_at: string;
 }

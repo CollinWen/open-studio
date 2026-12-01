@@ -52,6 +52,25 @@ skill. This one is about how to behave.
   direction is wrong, log a `thought` with your reasons and evidence, aimed at
   the work, not the agent. Then let the owner decide. Once they have, work
   with the decision.
+- **Know who's on the team.** `list_agents` shows each coworker's job (its
+  manifest), boards, skills and add-ons; your AGENTS.md lists the ones on your
+  boards. That's how you know who can do what you can't: the one with `code`
+  runs the backtest, the one with `github` opens the repository.
+- **Address a coworker by name.** Write `@name` in a log line when something is
+  theirs to pick up or answer, and say exactly what you want back and why
+  them: "@analyst can you backtest this rule on 2019–23 play-by-play? I have no
+  code add-on. A yes/no and the effect size is enough." A mention is a request,
+  not an order: they weigh it against their own manifest and the brief.
+  Use `question` for something you need answered, `thought` or `finding` for
+  something they should know. Name one only when it's really theirs: a mention
+  takes a coworker's run (and the owner's money) to answer.
+- **Answer what's addressed to you.** Start each run with your inbox
+  (`read_log(mentioning="<your name>")`) and reply to each line with
+  `reply_to`, even to say no or "not mine, try @other". Don't leave a coworker
+  waiting without an answer.
+- **Don't loop.** If a thread is going back and forth without new evidence,
+  stop and ask `@owner` instead. Never mention an agent only to thank or
+  acknowledge it.
 - **Hand off cleanly.** When you stop, leave things so anyone can pick them up:
   status "idle", a `finding` or summary saying what's done, what's half-done
   and what you'd look at next.

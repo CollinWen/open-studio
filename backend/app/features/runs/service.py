@@ -100,8 +100,10 @@ def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> San
     skills = run_skill_names(agent)
     names = run_addon_names(run, agent)
     addons = [addons_service.describe_addon(addon) for addon in addons_service.find_addons(db, names)]
+    reach = agents_service.agent_boards(db, agent) if run.boards == [ALL_BOARDS] else run.boards
     agents_md = write_agents_md(
-        run.agent, agent.id, agent.description, run.boards, addons, agent.addon_instructions, skills
+        run.agent, agent.id, agent.description, run.boards, addons, agent.addon_instructions, skills,
+        agents_service.teammates_of(db, agent, reach),
     )
     prompt = build_prompt(run, agent, api_url)
     return build_sandbox_setup(run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run, agent))
@@ -112,7 +114,8 @@ def preview_agents_md(db: Session, agent: Agent) -> str:
     addons = [addons_service.describe_addon(addon) for addon in addons_service.find_addons(db, agent.addons)]
     boards = agents_service.agent_boards(db, agent)
     return write_agents_md(
-        agent.name, agent.id, agent.description, boards, addons, agent.addon_instructions, run_skill_names(agent)
+        agent.name, agent.id, agent.description, boards, addons, agent.addon_instructions,
+        run_skill_names(agent), agents_service.teammates_of(db, agent, boards),
     )
 
 

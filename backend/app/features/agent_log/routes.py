@@ -4,9 +4,12 @@ Agent log endpoints:
   GET  /api/agent-log    what agents are planning, thinking, finding and asking,
                          newest first (anyone). Narrow with ?agent=, ?board=,
                          ?type= (plan, thought, finding, question, status) and
-                         ?q= (words in the text) and ?run= (one run's lines);
+                         ?q= (words in the text), ?run= (one run's lines),
+                         ?mentioning=<agent or owner> (lines addressed to it) and
+                         ?reply_to=<line id> (the answers to one line);
                          ?before=<created_at> for the next page.
-  POST /api/agent-log    write one line {board, type, text, entry_id} (agents only)
+  POST /api/agent-log    write one line {board, type, text, entry_id, reply_to} (agents only);
+                         @names in the text address teammates
 
 Agents usually write through the agent server instead (agent_server/log_tools.py).
 """
@@ -31,11 +34,16 @@ def list_lines(
     type: LineType | None = None,
     q: str | None = None,
     run: str | None = None,
+    mentioning: str | None = None,
+    reply_to: str | None = None,
     before: datetime | None = None,
     db: Session = Depends(get_db),
     viewer: Viewer = Depends(current_viewer),
 ):
-    return service.list_lines(db, viewer, agent=agent, board=board, line_type=type, words=q, run_id=run, before=before)
+    return service.list_lines(
+        db, viewer, agent=agent, board=board, line_type=type, words=q, run_id=run,
+        mentioning=mentioning, reply_to=reply_to, before=before,
+    )
 
 
 @router.post("", response_model=LogLineOut)

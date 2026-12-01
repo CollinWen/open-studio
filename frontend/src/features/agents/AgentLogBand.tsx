@@ -36,7 +36,7 @@ const TYPE_WORDS: Record<LogLineType, string> = {
 };
 
 export function AgentLogBand({ agents, boards, filters }: Props) {
-  const { agent, board, type, query, run, setFilter, clearFilters, hasFilters } = filters;
+  const { agent, board, type, query, run, mentioning, replyTo, setFilter, clearFilters, hasFilters } = filters;
 
   /** One line of pick-one words, "all" first, which also says what the line picks. */
   const choices = (name: "agent" | "board" | "type", all: string, options: [string, string][], current: string) => (
@@ -48,11 +48,13 @@ export function AgentLogBand({ agents, boards, filters }: Props) {
     </div>
   );
 
-  const picks: [string, "agent" | "board" | "type" | "run"][] = [
+  const picks: [string, "agent" | "board" | "type" | "run" | "mentioning" | "reply_to"][] = [
     [agent, "agent"],
     [board, "board"],
     [type && TYPE_WORDS[type], "type"],
     [run && `run ${run}`, "run"],
+    [mentioning && `to @${mentioning}`, "mentioning"],
+    [replyTo && "replies", "reply_to"],
   ];
 
   return (

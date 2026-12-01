@@ -1,7 +1,8 @@
 """
 Tests for the agent log: an agent writes lines about boards it's on and
 anyone can read them, newest first and narrowed by agent, board, type or
-words in the text; agents can't write about boards they're not on (nor
+words in the text; a line addresses teammates by @name (read back as each
+agent's inbox) and a reply goes back to who asked; agents can't write about boards they're not on (nor
 about an entry on one), visitors and the owner can't write at all, and a
 line may name an entry.
 (Setting a status through the agent server is tested in
@@ -65,3 +66,24 @@ def test_a_line_about_an_entry_is_about_its_board_too(client):
 
     assert _write(client, SCOUT_HEADERS, board=None, entry_id=entry_id).status_code == 403
     assert _write(client, SCOUT_HEADERS, entry_id=entry_id).status_code == 403
+
+
+def test_a_line_addresses_teammates_and_they_read_their_inbox(client):
+    asked = _write(client, SCOUT_HEADERS, type="question", text=f"@archivist when was this made? {uuid.uuid4().hex}").json()
+    assert asked["mentions"] == ["archivist"]
+
+    inbox = client.get("/api/agent-log?mentioning=archivist").json()
+    assert asked["id"] in [line["id"] for line in inbox]
+    assert all("archivist" in line["mentions"] for line in inbox)
+    assert asked["id"] not in [line["id"] for line in client.get("/api/agent-log?mentioning=scout").json()]
+
+
+def test_a_reply_goes_back_to_who_asked(client):
+    asked = _write(client, SCOUT_HEADERS, type="question", text=f"@archivist which year {uuid.uuid4().hex}").json()
+    answer = _write(client, ARCHIVIST_HEADERS, type="finding", text="1964", reply_to=asked["id"]).json()
+    assert answer["reply_to"] == asked["id"] and answer["mentions"] == ["scout"]
+
+    thread = client.get(f"/api/agent-log?reply_to={asked['id']}").json()
+    assert [line["id"] for line in thread] == [answer["id"]]
+    assert client.get("/api/agent-log", params={"q": asked["text"]}).json()[0]["replies"] == 1
+    assert _write(client, ARCHIVIST_HEADERS, reply_to="no-such-line").status_code == 403

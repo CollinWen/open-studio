@@ -75,6 +75,7 @@ def test_a_pi_setup_holds_the_prompt_the_skills_and_the_studio(client):
     assert "in Pi there is no web tool" in agents_md  # no code add-on, so no shell to reach the web
     assert "Prefer primary sources; quote the passage you rely on." in agents_md
     assert f"You may add to and log on: {AGENT_BOARD}." in agents_md
+    assert "## Your teammates" in agents_md and "**@archivist**" in agents_md
     assert setup["exports"] == {"OPEN_STUDIO_API_URL": kit["api_url"], "OPEN_STUDIO_MCP_URL": kit["mcp_url"],
                                 "OPEN_STUDIO_RUN": kit["run"]["id"]}
     assert ".pi/skills/studio-writeup/example.html" in files

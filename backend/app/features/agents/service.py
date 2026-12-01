@@ -10,7 +10,10 @@ Which boards an agent may add to is kept on each board, so setting an
 agent's boards, and removing one, go through boards/service.py. Agents have
 no token of their own: the owner issues each session's token as a run
 (runs/service.py).
-Used by agents/routes.py and agent_server/log_tools.py.
+Every agent can see the others (as visitors do, without the owner's
+instructions), so they know whom to hand work to (agent_server/team_tools.py,
+and the teammates in each run's AGENTS.md).
+Used by agents/routes.py, agent_log/service.py, runs/service.py and agent_server/.
 """
 
 from sqlmodel import Session, select
@@ -39,6 +42,19 @@ def list_agents(db: Session, for_owner: bool = False) -> list[AgentOut]:
 
 def get_agent(db: Session, name: str) -> Agent | None:
     return db.get(Agent, name)
+
+
+def agent_names(db: Session) -> set[str]:
+    """Every agent's name, so a log line's @names can be checked (agent_log/mentions.py)."""
+    return set(db.exec(select(Agent.name)))
+
+
+def teammates_of(db: Session, agent: Agent, boards: list[str]) -> list[AgentOut]:
+    """The other agents signed on to any of these boards, as anyone may see them, for a run's
+    AGENTS.md: who else works here, what each is for and what it can use."""
+    shared = set(boards)
+    others = [other for other in list_agents(db) if other.name != agent.name]
+    return [other for other in others if shared & set(other.boards)]
 
 
 def describe_agent(db: Session, agent: Agent, for_owner: bool = False) -> AgentOut:

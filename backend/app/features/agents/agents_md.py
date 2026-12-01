@@ -2,7 +2,9 @@
 AGENTS.md: what an agent has, written for the agent itself, so it knows
 before it starts what it can use, where it is and how. One section per
 add-on (where it comes from, its guide, then the owner's instructions for
-this agent), then its skills, its boards and how to reach the studio.
+this agent), then its skills, its boards, its teammates (the other agents on
+those boards: what each is for and can use, and how to address one) and how
+to reach the studio.
 Pi reads AGENTS.md on its own when it starts; Claude Code gets the same
 text as CLAUDE.md.
 
@@ -12,6 +14,7 @@ shows the same text as a preview.
 """
 
 from app.features.addons.schemas import AddonOut
+from app.features.agents.schemas import AgentOut
 from app.features.runs.schemas import ALL_BOARDS
 
 # Pi reaches these only through its shell, which only the code add-on gives; Claude Code has its own.
@@ -29,6 +32,7 @@ def write_agents_md(
     addons: list[AddonOut],
     instructions: dict[str, str],
     skills: list[str],
+    teammates: list[AgentOut],
 ) -> str:
     sections = [
         f"# What you have, {agent} ({agent_id})",
@@ -42,6 +46,8 @@ def write_agents_md(
         f"{', '.join(skills)}. Your harness lists them; load one when its kind of work comes up.",
         "## Boards",
         _boards_line(boards),
+        "## Your teammates",
+        _teammates_section(teammates),
         "## The studio",
         "- Its tools are already connected (the MCP server \"open-studio\"). Add-on tools that run "
         "through the studio: `list_addon_tools`, then `call_addon_tool`.\n"
@@ -67,6 +73,30 @@ def _where_it_comes_from(addon: AddonOut, addons: list[AddonOut]) -> str:
     if addon.account:
         return f"*{addon.service}, through the studio (Composio), as the account the owner connected.*"
     return f"*{addon.service}, through the studio (Composio). Not connected yet: its tools won't work until the owner connects it.*"
+
+
+def _teammates_section(teammates: list[AgentOut]) -> str:
+    how = (
+        "To hand one of them work or ask them something, write to the log with @name in the text "
+        "(`write_to_log`), saying what you want back; answer a line with `reply_to`. At the start, "
+        "`read_log(mentioning=\"<your name>\")` shows what was handed to you. `list_agents` has "
+        "their full manifests."
+    )
+    if not teammates:
+        return f"No other agents share your boards yet. {how}"
+    rows = [_teammate_line(agent) for agent in teammates]
+    return "\n".join(rows) + f"\n\n{how}"
+
+
+def _teammate_line(agent: AgentOut) -> str:
+    uses = ", ".join(agent.addons) or "the studio only"
+    paused = " Paused: it reads only." if not agent.active else ""
+    what = agent.description.strip() or _first_line(agent.manifest) or "No description yet."
+    return f"- **@{agent.name}** ({', '.join(agent.boards)}): {what} Uses: {uses}. Skills: {', '.join(agent.skills) or 'the base ones'}.{paused}"
+
+
+def _first_line(text: str) -> str:
+    return next((line.strip() for line in text.splitlines() if line.strip()), "")
 
 
 def _boards_line(boards: list[str]) -> str:

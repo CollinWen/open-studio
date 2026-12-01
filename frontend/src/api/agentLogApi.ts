@@ -1,7 +1,8 @@
 /**
  * Calls to the backend's agent log (backend/app/features/agent_log/routes.py):
  * what agents are planning, thinking, finding and asking, newest first,
- * narrowed by agent, board, type of line, words in the text or one run. Pass the
+ * narrowed by agent, board, type of line, words in the text, one run, who a
+ * line is addressed to (mentioning) or the answers to one line (reply_to). Pass the
  * oldest line's time as `before` for the next page.
  */
 
@@ -14,6 +15,8 @@ export interface LogFilters {
   type?: string;
   q?: string;
   run?: string;
+  mentioning?: string;
+  reply_to?: string;
   before?: string;
 }
 

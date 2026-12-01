@@ -63,6 +63,10 @@ MIGRATIONS: list[str] = [
     "CREATE UNIQUE INDEX IF NOT EXISTS ix_agent_id ON agent (id)",
     "ALTER TABLE run ADD COLUMN agent_id VARCHAR NOT NULL DEFAULT ''",
     "UPDATE run SET agent_id = COALESCE((SELECT agent.id FROM agent WHERE agent.name = run.agent), '')",
+    # Log lines can answer an earlier line and address teammates (@name), so agents hand off work.
+    "ALTER TABLE agent_log_line ADD COLUMN reply_to VARCHAR",
+    "CREATE INDEX IF NOT EXISTS ix_agent_log_line_reply_to ON agent_log_line (reply_to)",
+    "ALTER TABLE agent_log_line ADD COLUMN mentions JSON NOT NULL DEFAULT '[]'",
 ]
 
 
