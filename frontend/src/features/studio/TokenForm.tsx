@@ -1,22 +1,26 @@
 /**
- * TokenForm: issue an agent a token, which starts a run (one session).
- * Pick what it's for (open: no set task, or study, references, prototype),
- * leave a note in your own words, pick the boards it may reach (all its
- * boards, which follows the agent's boards later, or some of them), the
- * outside tools it may use (the task's usual ones unless you pick) and how
- * long it lasts (20 minutes to 90 days; 4 hours unless you pick).
- * "issue token", a solid ink square, sends it; the kit comes back to onIssued.
+ * TokenForm: start a run for an agent (one session). First where it runs:
+ * "on the launcher" (the studio starts its sandbox on Fly now; such a run is
+ * short, 20 minutes to 2 hours) or "by hand" (you get its token and kit, to
+ * run it in a harness yourself; 20 minutes to 90 days). Then its task (a
+ * TextEditor; what this session is for, written into its prompt; empty: you
+ * tell it in its harness), the boards it may reach (all its boards, which
+ * follows the agent's boards later, or some of them), the add-ons it may use
+ * (all its agent's unless you pick fewer) and how long it lasts. The main
+ * button, a solid ink square, says what happens: "start" or "issue token".
+ * The kit comes back to onIssued either way.
  *
- * Used by AgentManager, in a PaperWindow; TokenNotice then shows the token once.
+ * Used by AgentWindows, in a PaperWindow; TokenNotice then shows the token once.
  */
 
 import { useState } from "react";
 import { issueToken } from "../../api/runsApi";
 import { LoadingWord } from "../../components/LoadingWord";
+import { TextEditor } from "../../components/TextEditor";
 import { WordChoice } from "../../components/WordChoice";
-import type { Agent, OutsideTool } from "../../types/agent";
-import { ALL_BOARDS, RUN_KINDS, type RunKind, type RunKit } from "../../types/run";
-import { TOKEN_LENGTHS, DEFAULT_TOKEN_LENGTH } from "./tokenLengths";
+import type { Agent } from "../../types/agent";
+import { ALL_BOARDS, type RunKit } from "../../types/run";
+import { DEFAULT_LAUNCHED_LENGTH, DEFAULT_TOKEN_LENGTH, LAUNCHED_LENGTHS, TOKEN_LENGTHS } from "./tokenLengths";
 
 interface Props {
   agent: Agent;
@@ -24,15 +28,21 @@ interface Props {
   onCancel: () => void;
 }
 
-const ISSUING = "issuing";
+const ISSUING = "starting";
 
 export function TokenForm({ agent, onIssued, onCancel }: Props) {
-  const [kind, setKind] = useState<RunKind>("open");
-  const [brief, setBrief] = useState("");
   const [boards, setBoards] = useState<string[]>([ALL_BOARDS]);
-  // null: the task's usual tools (an open run: all the agent was granted).
-  const [tools, setTools] = useState<OutsideTool[] | null>(null);
-  const [minutes, setMinutes] = useState(DEFAULT_TOKEN_LENGTH.minutes);
+  // null: all its agent's add-ons.
+  const [addons, setAddons] = useState<string[] | null>(null);
+  const [launch, setLaunch] = useState(true);
+  const [minutes, setMinutes] = useState(DEFAULT_LAUNCHED_LENGTH.minutes);
+  const lengths = launch ? LAUNCHED_LENGTHS : TOKEN_LENGTHS;
+
+  const pickWhere = (onLauncher: boolean) => {
+    setLaunch(onLauncher);
+    setMinutes((onLauncher ? DEFAULT_LAUNCHED_LENGTH : DEFAULT_TOKEN_LENGTH).minutes);
+  };
+  const [task, setTask] = useState("");
   const [status, setStatus] = useState("");
 
   const toggleBoard = (slug: string) => {
@@ -41,31 +51,27 @@ export function TokenForm({ agent, onIssued, onCancel }: Props) {
     setBoards(next.length ? next : [ALL_BOARDS]);
   };
 
-  const toggleTool = (tool: OutsideTool) => {
-    const current = tools ?? agent.tools;
-    setTools(current.includes(tool) ? current.filter((one) => one !== tool) : [...current, tool]);
+  const toggleAddon = (name: string) => {
+    const current = addons ?? [];
+    const next = current.includes(name) ? current.filter((one) => one !== name) : [...current, name];
+    setAddons(next.length ? next : null);
   };
 
   const issue = () => {
     setStatus(ISSUING);
-    issueToken({ agent: agent.name, kind, boards, brief: brief.trim(), minutes, ...(tools ? { tools } : {}) })
+    issueToken({ agent: agent.name, boards, minutes, task: task.trim(), launch, ...(addons ? { addons } : {}) })
       .then(onIssued)
       .catch((error) => setStatus(error instanceof Error ? error.message : String(error)));
   };
 
   return (
     <form className="studio-form" onSubmit={(event) => (event.preventDefault(), issue())}>
-      <p className="word-list" role="group" aria-label="what it's for">
-        {RUN_KINDS.map((one) => (
-          <WordChoice key={one} label={one} active={kind === one} onPick={() => setKind(one)} />
-        ))}
+      <p className="word-list" role="group" aria-label="where it runs">
+        <span className="quiet">runs</span>
+        <WordChoice label="on the launcher" active={launch} onPick={() => pickWhere(true)} />
+        <WordChoice label="by hand (a token)" active={!launch} onPick={() => pickWhere(false)} />
       </p>
-      <textarea
-        rows={3}
-        placeholder="a note: what to do, in your words (may hold a link)"
-        value={brief}
-        onChange={(e) => setBrief(e.target.value)}
-      />
+      <TextEditor rows={3} label="task" placeholder="its task this session (optional)" value={task} onChange={setTask} />
       <p className="word-list is-ovals" role="group" aria-label="boards it may reach">
         <span className="quiet">boards</span>
         <WordChoice
@@ -84,24 +90,24 @@ export function TokenForm({ agent, onIssued, onCancel }: Props) {
           />
         ))}
       </p>
-      {agent.tools.length > 0 && (
-        <p className="word-list is-ovals" role="group" aria-label="outside tools">
-          <span className="quiet">outside tools</span>
-          <WordChoice label="the usual" look="oval" active={tools === null} onPick={() => setTools(null)} />
-          {agent.tools.map((tool) => (
+      {agent.addons.length > 0 && (
+        <p className="word-list is-ovals" role="group" aria-label="add-ons it may use">
+          <span className="quiet">add-ons</span>
+          <WordChoice label="all its add-ons" look="oval" active={addons === null} onPick={() => setAddons(null)} />
+          {agent.addons.map((name) => (
             <WordChoice
-              key={tool}
-              label={tool}
+              key={name}
+              label={name}
               look="oval"
-              active={!!tools?.includes(tool)}
-              onPick={() => toggleTool(tool)}
+              active={!!addons?.includes(name)}
+              onPick={() => toggleAddon(name)}
             />
           ))}
         </p>
       )}
       <p className="word-list" role="group" aria-label="how long it lasts">
         <span className="quiet">lasts</span>
-        {TOKEN_LENGTHS.map((length) => (
+        {lengths.map((length) => (
           <WordChoice
             key={length.minutes}
             label={length.label}
@@ -112,7 +118,7 @@ export function TokenForm({ agent, onIssued, onCancel }: Props) {
       </p>
       <p className="word-list studio-form-actions">
         <button type="submit" className="square is-primary" disabled={status === ISSUING}>
-          issue token
+          {launch ? "start" : "issue token"}
         </button>
         <button type="button" className="square quiet" onClick={onCancel}>
           cancel

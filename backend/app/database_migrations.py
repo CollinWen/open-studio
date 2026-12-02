@@ -35,6 +35,57 @@ MIGRATIONS: list[str] = [
     "DROP INDEX IF EXISTS ix_agent_token_hash",
     "ALTER TABLE agent DROP COLUMN token_hash",
     "ALTER TABLE agent ADD COLUMN skills JSON NOT NULL DEFAULT '[]'",
+    # An agent's standing job lives on the agent; runs lose their task kind, note and
+    # starting entry. SQLite can't drop a foreign-key column, so the run table is rebuilt.
+    "ALTER TABLE agent ADD COLUMN manifest VARCHAR NOT NULL DEFAULT ''",
+    "CREATE TABLE run_rebuilt (id VARCHAR NOT NULL PRIMARY KEY, agent VARCHAR NOT NULL, "
+    "boards JSON, tools JSON, started_by VARCHAR NOT NULL, created_at DATETIME NOT NULL, "
+    "expires_at DATETIME NOT NULL, finished_at DATETIME, session_url VARCHAR NOT NULL, summary VARCHAR NOT NULL)",
+    "INSERT INTO run_rebuilt SELECT id, agent, boards, tools, started_by, created_at, expires_at, "
+    "finished_at, session_url, summary FROM run",
+    "DROP TABLE run",
+    "ALTER TABLE run_rebuilt RENAME TO run",
+    "CREATE INDEX IF NOT EXISTS ix_run_agent ON run (agent)",
+    "CREATE INDEX IF NOT EXISTS ix_run_created_at ON run (created_at)",
+    # Add-ons: an agent's outside tools (web, code, github) become its first add-ons, of the
+    # same names (made on startup as built-in add-ons), and its runs' with them.
+    "ALTER TABLE agent ADD COLUMN addons JSON NOT NULL DEFAULT '[]'",
+    "UPDATE agent SET addons = COALESCE(tools, '[]')",
+    "ALTER TABLE agent DROP COLUMN tools",
+    "ALTER TABLE agent ADD COLUMN addon_instructions JSON NOT NULL DEFAULT '{}'",
+    "ALTER TABLE run ADD COLUMN addons JSON NOT NULL DEFAULT '[]'",
+    "UPDATE run SET addons = COALESCE(tools, '[]')",
+    "ALTER TABLE run DROP COLUMN tools",
+    # Agents get an id of their own, and each run the id of the agent it was issued to, so a
+    # later agent given the same name doesn't inherit an earlier one's runs.
+    "ALTER TABLE agent ADD COLUMN id VARCHAR NOT NULL DEFAULT ''",
+    "UPDATE agent SET id = lower(hex(randomblob(4))) WHERE id = ''",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ix_agent_id ON agent (id)",
+    "ALTER TABLE run ADD COLUMN agent_id VARCHAR NOT NULL DEFAULT ''",
+    "UPDATE run SET agent_id = COALESCE((SELECT agent.id FROM agent WHERE agent.name = run.agent), '')",
+    # The agent log splits up: what agents said about an entry becomes comments on it
+    # (entry_comment, made on startup), plans and lines about no entry go on their run's own
+    # record (run_note), and status lines go (the status stays on the agent).
+    "INSERT INTO entry_comment (id, entry_id, author, kind, text, reply_to, run_id, created_at) "
+    "SELECT id, entry_id, 'agent:' || agent, type, text, NULL, run_id, created_at FROM agent_log_line "
+    "WHERE entry_id IS NOT NULL AND type IN ('thought', 'finding', 'question') "
+    "AND entry_id IN (SELECT id FROM entry)",
+    "INSERT INTO run_note (id, run_id, agent, board, type, text, created_at) "
+    "SELECT id, run_id, agent, board, type, text, created_at FROM agent_log_line "
+    "WHERE type = 'plan' OR (entry_id IS NULL AND type IN ('thought', 'finding', 'question'))",
+    "DROP TABLE agent_log_line",
+    # A comment can address teammates (@name), and a trigger (agent_trigger, made on startup) can
+    # start a run for an agent; a run carries its task, how many hand-offs led to it, where its
+    # sandbox was started, when its agent first called in and its status. The status moves from
+    # the agent to its runs.
+    "ALTER TABLE entry_comment ADD COLUMN mentions JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE run ADD COLUMN task VARCHAR NOT NULL DEFAULT ''",
+    "ALTER TABLE run ADD COLUMN depth INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE run ADD COLUMN launched_on VARCHAR NOT NULL DEFAULT ''",
+    "ALTER TABLE run ADD COLUMN started_at DATETIME",
+    "ALTER TABLE run ADD COLUMN status VARCHAR NOT NULL DEFAULT ''",
+    "UPDATE run SET started_at = created_at",
+    "ALTER TABLE agent DROP COLUMN status",
 ]
 
 

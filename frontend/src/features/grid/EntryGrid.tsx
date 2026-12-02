@@ -8,8 +8,8 @@
  * medium, large) and the screen set how many columns (--grid-columns, read
  * by useGridColumns; see .entry-grid in styles/board.css).
  *
- * The board's brief, when given, is dealt first, so it heads the first
- * column. A card with a place in arriveOrder rises in when its page
+ * The board's brief, when given, heads the grid across every column, set
+ * apart from the cards under it. A card with a place in arriveOrder rises in when its page
  * arrives; one without (a board's first page) comes in with the whole view.
  */
 
@@ -24,7 +24,7 @@ interface Props {
   highlight: Highlight;
   size: "small" | "medium" | "large";
   arriveOrder?: (entry: Entry) => number | undefined;
-  /** The board's brief, set as the first card. */
+  /** The board's brief, set across the top. */
   lead?: ReactNode;
 }
 
@@ -34,12 +34,12 @@ export function EntryGrid({ entries, highlight, size, arriveOrder, lead }: Props
   const cards: ReactNode[] = entries.map((entry) => (
     <EntryCard key={entry.id} entry={entry} faded={isFaded(entry, highlight)} arriveOrder={arriveOrder?.(entry)} />
   ));
-  if (lead) cards.unshift(<div key="brief">{lead}</div>);
   const columns: ReactNode[][] = Array.from({ length: columnCount }, () => []);
   cards.forEach((card, index) => columns[index % columnCount].push(card));
 
   return (
     <div ref={grid} className={`entry-grid entry-grid-${size}`}>
+      {lead && <div className="entry-grid-lead">{lead}</div>}
       {columns.map((column, index) => (
         <div key={index} className="entry-grid-column">
           {column}

@@ -1,15 +1,20 @@
 """
-Run table: one session of one agent, which is one token: what it was asked
-to do (an open session, or a task: study a source, gather references, start
-a project), what it may do, and how it ended. Every token an agent works
-with is a run; only the owner issues them.
+Run table: one session of one agent, which is one token: what it may reach
+(its boards and add-ons), how long, and how it ended. Every token an
+agent works with is a run; only the owner issues them, by hand or through a
+trigger (runs/trigger_firing.py: a mention, a new entry or a time the owner
+set for the agent).
+What the agent is for is its manifest (agents/models.py), not the run's. A
+run may carry its task: what this one session is for (the owner's note, or
+what set it off), written into its prompt; otherwise whatever runs it says.
 
 The run's token is never stored; it is signed (auth/run_tokens.py) and
-carries the same scopes as `tools` and `boards` here. This row is the record:
-who started it, the brief, where to watch the agent work (its harness's own
-session link, set by the agent; owner-only), and the summary it leaves when
-it finishes.
-Entries and agent log lines made during a run carry its id (run_id).
+carries the same scopes as `boards` and `addons` here. This row is the record:
+who started it, where to watch the agent work (its harness's own session
+link, set by the agent; owner-only), and the summary it leaves when it
+finishes.
+Entries and comments made during a run carry its id (run_id); its plans are
+its own notes (RunNote, below).
 """
 
 import uuid
@@ -29,21 +34,31 @@ def _new_id() -> str:
 class Run(SQLModel, table=True):
     id: str = Field(default_factory=_new_id, primary_key=True)
     agent: str = Field(index=True)
+    # The id of the agent it was issued to: its token works only while that same agent is
+    # there, not a later one given the same name (auth/viewer.py).
+    agent_id: str = ""
 
-    # One of task_kinds.TASK_KINDS: open (no set task), study, references, prototype.
-    kind: str
     # The boards it may add to and log on: slugs, or ["*"] for every board its agent is
     # signed on to. Either way, each call is also checked against the agent's boards then.
     boards: list[str] = Field(default_factory=list, sa_column=Column(JSON))
-    # The owner's note: what to do, in their words (may hold a link).
-    brief: str = ""
-    # Where to start, e.g. the entry holding the link to study.
-    entry_id: str | None = Field(default=None, foreign_key="entry.id", ondelete="SET NULL")
-    # Outside tools it may use (task_kinds.OUTSIDE_TOOLS).
-    tools: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    # The add-ons it may use (features/addons/), by name: its agent's, or fewer.
+    addons: list[str] = Field(default_factory=list, sa_column=Column(JSON))
 
-    # "owner" or "agent:<name>": who started it.
+    # Who started it: "owner", or "trigger:mention" / "trigger:entry" / "trigger:schedule".
     started_by: str
+    # What this session is for: the owner's note, or what set it off. Empty: its harness says.
+    task: str = ""
+    # How many hand-offs led to it: 0 when the owner started it; a run started by a comment or
+    # entry from a run of depth d has d + 1. Triggers stop at TRIGGER_DEPTH_MAX.
+    depth: int = 0
+    # Where its sandbox was started ("fly:<machine id>", "stopped fly:<machine id>" once the
+    # studio stopped it), or why it couldn't be ("failed: ..."). Empty when no one asked the
+    # studio to start it.
+    launched_on: str = ""
+    # When the agent first called in on this run's token: until then the run is "starting".
+    started_at: datetime | None = None
+    # The agent's one line on what this run is doing now (reporting-run-status skill).
+    status: str = ""
     created_at: datetime = Field(default_factory=_now, index=True)
     expires_at: datetime
     # Set when the agent (or the owner) finishes it; its token stops working then.
@@ -53,3 +68,22 @@ class Run(SQLModel, table=True):
     session_url: str = ""
     # What the agent says it did, left when it finishes.
     summary: str = ""
+
+
+class RunNote(SQLModel, table=True):
+    """One line of a run's own record: a plan, what the agent set out to do before a piece of
+    work. (Lines kept from the old agent log that were about no entry are here too, as the
+    thought, finding or question they were.) What an agent says about an entry is a comment
+    on it (comments/models.py), not a note here."""
+
+    __tablename__ = "run_note"
+
+    id: str = Field(default_factory=lambda: uuid.uuid4().hex, primary_key=True)
+    # None only for lines kept from before every token was a run.
+    run_id: str | None = Field(default=None, index=True)
+    agent: str = Field(index=True)
+    # The board it's about, when it's about one.
+    board: str | None = Field(default=None, index=True)
+    type: str = "plan"
+    text: str
+    created_at: datetime = Field(default_factory=_now, index=True)

@@ -20,9 +20,10 @@
   --focus-ring: 1px solid var(--ink);
   --focus-offset: 2px;
 
-  /* The controls' two small accents: a Swiss red for where you are, and a
-     slightly shaded paper under the view and filter lines. */
-  --accent: #c43a22;
+  /* The controls' two small accents: a vibrant reddish orange (auburn
+     leaning to orange) for where you are, and a slightly shaded paper
+     under the view and filter lines. */
+  --accent: #d9481c;
   --paper-shade: #ebe8e1;
 
   --font: "Inter Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -43,6 +44,10 @@
   --line: 22px;
   --gutter: 22px;
   --margin: 22px;
+  /* The space between framed cards in the picture grid, across and down:
+     one graph-paper square, closer than the page's gutter, so the work
+     reads as one wall of pictures. */
+  --card-gap: var(--grid-square);
   /* The site header's height (a line above, a line of words, a line below,
      the double rule), so things that stick under it know where it ends. */
   --header-height: calc(3 * var(--line));
@@ -68,8 +73,13 @@
   --underline: inset 0 -1px 0 var(--ink);
   --underline-faint: inset 0 -1px 0 var(--ink-faint);
 
-  /* How many of its large lines a board's brief shows before "read all". */
-  --brief-lines: 4;
+  /* The least height of a card with no picture (a note, a write-up), so
+     cards of words read as tiles rather than strips. */
+  --text-card-height: calc(8 * var(--line));
+  /* How many of its large lines a board's brief shows before "read all",
+     and how wide those lines run across the top of the board. */
+  --brief-lines: 3;
+  --brief-measure: 48em;
 
   /* Write-ups: running text keeps a readable measure (about 60 characters);
      the whole write-up, its columns and rules included, keeps a page width. */
@@ -106,6 +116,15 @@
   --dot-large: 15px;
   --time-bar-height: calc(1.5 * var(--line));
   --time-handle: 11px;
+  /* The widest the time slider and the entry page's Related list grow, so
+     a month bar or a title line stays easy to follow on a wide screen. */
+  --time-filter-width: 640px;
+  --related-width: 720px;
+  /* An entry's comment thread, and how far in each reply steps. */
+  --thread-width: 720px;
+  --reply-step: calc(2 * var(--grid-square));
+  /* A picture's or write-up's thumbnail in the entry form's media list. */
+  --media-thumb-width: 96px;
   /* The studio mark (components/StudioMark.tsx), by its height: beside a
      word, and standing in for a view still on its way. */
   --mark-small: calc(0.6 * var(--line));
@@ -126,7 +145,7 @@
   --ink: #ebe8e1;
   --ink-soft: rgba(235, 232, 225, 0.55);
   --ink-faint: rgba(235, 232, 225, 0.2);
-  --accent: #e2593d;
+  --accent: #f06232;
   --paper-shade: #1f1d1a;
 }
 

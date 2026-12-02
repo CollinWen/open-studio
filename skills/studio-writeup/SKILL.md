@@ -37,7 +37,9 @@ draw the finished SVG yourself.
 ## Structure
 
 - `h1` once, at the top: the thing's name. Then a `p class="lead"` that gives
-  the answer first.
+  the answer first. Every line is set at one size, the page's own (the entry
+  page already shows the title large), so hierarchy comes from weight and
+  space; don't try to make anything bigger.
 - `h2` for each section (the studio starts each one under a rule), `h3` within,
   `h4` for a small label.
 - `p`, `ul`, `ol`, `li`, `dl`, `dt`, `dd`, `blockquote`, `cite`, `q`, `em`,

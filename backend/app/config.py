@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+# This repository's own skills folder: where skills are read from when AGENT_RESOURCES is empty.
+REPO_SKILLS_DIR = BACKEND_DIR.parent / "skills"
 
 
 def _load_dotenv() -> None:
@@ -36,8 +38,11 @@ class Settings:
 
     # How many entries one agent may add or edit per hour. Each write costs an LLM call.
     agent_writes_per_hour: int = int(os.environ.get("AGENT_WRITES_PER_HOUR", "60"))
-    # How many lines one agent may write to the agent log per hour (plans, thoughts, findings).
-    agent_log_lines_per_hour: int = int(os.environ.get("AGENT_LOG_LINES_PER_HOUR", "120"))
+    # How many comments and plans one agent may write per hour.
+    agent_notes_per_hour: int = int(os.environ.get("AGENT_NOTES_PER_HOUR", "120"))
+    # How many add-on tools one agent may call per hour (features/addons/): each may cost a
+    # paid API call (an Exa search, say) on one of your accounts.
+    agent_addon_calls_per_hour: int = int(os.environ.get("AGENT_ADDON_CALLS_PER_HOUR", "200"))
 
     # Runs: every token an agent works with is a run (features/runs/): one session, with
     # what it may do written into it. Tokens are signed with RUN_TOKEN_SECRET; left empty, a
@@ -54,9 +59,65 @@ class Settings:
         for site in os.environ.get("SESSION_LINK_SITES", "claude.ai").split(",")
         if site.strip()
     )
+    # Triggers (runs/trigger_firing.py): a mention of an agent, a new entry on its board or a
+    # time of day starts a run for it, if the owner gave it a trigger for that. How long a
+    # triggered run's token
+    # works; how many triggered runs one agent may have a day (each costs a model's session);
+    # and how many hand-offs deep a chain of them may go (A mentions B mentions C...), so agents
+    # can't keep starting each other.
+    trigger_run_minutes: int = int(os.environ.get("TRIGGER_RUN_MINUTES", "60"))
+    trigger_runs_per_day: int = int(os.environ.get("TRIGGER_RUNS_PER_DAY", "6"))
+    trigger_depth_max: int = int(os.environ.get("TRIGGER_DEPTH_MAX", "3"))
+    # A run whose sandbox the studio starts (a trigger, or the owner's "start now") is always
+    # short: at most this long, so nothing left running can go on and on.
+    launched_run_minutes_max: int = int(os.environ.get("LAUNCHED_RUN_MINUTES_MAX", "120"))
+    # The studio's clock (runs/run_clock.py): once a minute it fires schedule triggers and stops
+    # the sandboxes of runs that ran out. Off in tests. Fires only while the backend is awake.
+    run_clock: bool = os.environ.get("RUN_CLOCK", "true").lower() != "false"
+
+    # The launcher (runs/launcher.py): where a triggered run, or one the owner starts now, gets a
+    # sandbox. A Fly machine in its own app (SANDBOX_FLY_APP) from the sandbox/ image, which
+    # destroys itself when the harness exits. The harness's model key is a Fly secret on that
+    # app, never here. FLY_API_TOKEN may only reach that app (fly tokens create deploy -a <app>).
+    # Leave either empty to turn launching off: runs are then only started by hand from a kit.
+    fly_api_token: str = os.environ.get("FLY_API_TOKEN", "")
+    sandbox_fly_app: str = os.environ.get("SANDBOX_FLY_APP", "")
+    # The image its machines run; empty: the app's own, registry.fly.io/<app>:latest.
+    sandbox_image: str = os.environ.get("SANDBOX_IMAGE", "")
+    # The harness the sandbox starts (pi or claude_code), and the machine's size and region.
+    sandbox_harness: str = os.environ.get("SANDBOX_HARNESS", "pi")
+    sandbox_memory_mb: int = int(os.environ.get("SANDBOX_MEMORY_MB", "1024"))
+    sandbox_region: str = os.environ.get("SANDBOX_REGION", "")
+    # Start sandboxes without making the request wait on Fly. Off in tests.
+    launch_in_background: bool = os.environ.get("LAUNCH_IN_BACKGROUND", "true").lower() != "false"
+    fly_machines_url: str = os.environ.get("FLY_MACHINES_URL", "https://api.machines.dev/v1")
+
     # This API's public address, put in each run's kit so the agent knows where to connect
     # (e.g. https://api.yourdomain.com). Empty: the address the request came in on.
     public_api_url: str = os.environ.get("PUBLIC_API_URL", "")
+
+    # Agent resources: where the skills agents can be given are read from (features/skills/),
+    # comma separated, first source winning when two hold the same skill. Each is a folder
+    # on this machine, or a folder in a public GitHub repository at a branch, tag or commit:
+    # "github:owner/repo@ref/path" (e.g. github:CollinWen/open-studio@main/skills).
+    # Empty: this repository's own skills/ folder, when it's there (local development).
+    agent_resources: tuple[str, ...] = tuple(
+        source.strip() for source in os.environ.get("AGENT_RESOURCES", "").split(",") if source.strip()
+    ) or ((str(REPO_SKILLS_DIR),) if REPO_SKILLS_DIR.is_dir() else ())
+    # How long the skills read from those sources are kept before they're read again.
+    agent_resources_cache_minutes: int = int(os.environ.get("AGENT_RESOURCES_CACHE_MINUTES", "10"))
+
+    # Composio (integrations/composio_client.py): runs the tools of outside services (email,
+    # search, ...) for agents' add-ons, as accounts you connected. The key stays here: agents call
+    # through the studio (features/addons/), which checks each call against the run first.
+    # Leave the key empty to turn Composio add-ons off.
+    composio_api_key: str = os.environ.get("COMPOSIO_API_KEY", "")
+    # The Composio user your connected accounts belong to (one for the whole studio).
+    composio_user_id: str = os.environ.get("COMPOSIO_USER_ID", "open-studio")
+    # Optional: the saved session policy ("sc_...") built in Composio's dashboard (Sessions,
+    # Configs) that every run's session starts from: what's too risky for any agent lives there.
+    composio_policy: str = os.environ.get("COMPOSIO_POLICY", "")
+    composio_base_url: str = os.environ.get("COMPOSIO_BASE_URL", "https://backend.composio.dev")
 
     # OpenRouter: one key covers both the tag model and the embedding model.
     openrouter_api_key: str = os.environ.get("OPENROUTER_API_KEY", "")

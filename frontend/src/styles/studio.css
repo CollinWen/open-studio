@@ -1,6 +1,9 @@
 /*
  * Studio: the owner's pieces (features/studio/). The lines of the studio's
- * forms (entry, agent, token), the media list editor, and a token, shown once.
+ * forms (entry, add-on, agent with its add-on instructions, token), the
+ * media list editor, an add-on's tools, text shown whole (a token, shown
+ * once, and an agent's AGENTS.md), the cards for agents and runs, and an
+ * agent's and a run's pages.
  *
  * Part of global.css. The window the forms open in is paper-window.css.
  */
@@ -23,15 +26,12 @@
   margin-top: calc(var(--line) / 2);
 }
 
-.studio-form input,
-.studio-form textarea {
+.studio-form input {
   width: 100%;
-  resize: vertical;
   box-shadow: var(--underline-faint);
 }
 
-.studio-form input:focus,
-.studio-form textarea:focus {
+.studio-form input:focus {
   box-shadow: var(--underline);
 }
 
@@ -58,7 +58,7 @@
 
 .media-editor-item img,
 .media-editor-writeup {
-  width: 96px;
+  width: var(--media-thumb-width);
   height: auto;
   flex-shrink: 0;
 }
@@ -67,11 +67,114 @@
   flex: 1;
 }
 
-/* A token, shown once in its window, and the setups beside it. */
-.token-notice pre {
+/* The owner's instructions for one add-on, in the agent window: a caption over its box. */
+.addon-instructions {
+  display: flex;
+  flex-direction: column;
+}
+
+/* A Composio add-on's tools, under its guide: a line of room above, set off by a faint rule. */
+.addon-tools {
+  margin-top: var(--line);
+  padding-top: calc(var(--line) / 2);
+  background: var(--rule-above-faint);
+}
+
+.addon-tools > p {
   margin: 0 0 calc(var(--line) / 2);
+}
+
+/* Text shown whole in its window, in the one typeface: a token and its
+   setups, an agent's AGENTS.md. Lines wrap between words; only a word too
+   long for the line (a token) breaks inside. */
+.token-notice pre,
+.agents-md pre {
+  margin: 0 0 calc(var(--line) / 2);
+  font-family: var(--font);
   font-size: var(--size-small);
   line-height: var(--leading-small);
   white-space: pre-wrap;
-  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Cards in the studio's grid views (StudioCard: agents, runs, boards,
+   tags, add-ons, comments) ----
+   The entry grid's columns (board.css), filled in order, row by row: three
+   cards across, two on a tablet, one on a phone. Each is an entry card's
+   frame with only words in it: its title set large, as a card with no
+   picture is, over at least the same room, so it reads as a tile. */
+.studio-cards {
+  --grid-columns: 3;
+}
+
+.studio-card {
+  width: 100%;
+  min-height: var(--text-card-height);
+  text-align: start;
+}
+
+/* A card that opens a window (an add-on) is a button: its words start at the top, as a link card's do. */
+button.studio-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.studio-card .entry-card-title {
+  font-size: var(--size-large);
+  line-height: calc(1.5 * var(--line));
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  padding-bottom: calc(var(--line) / 2);
+}
+
+/* Its running text at the body size, to read rather than glance at. */
+.studio-card .entry-card-why {
+  font-size: var(--size-body);
+  line-height: var(--line);
+  -webkit-line-clamp: 6;
+}
+
+@media (max-width: 1100px) {
+  .studio-cards {
+    --grid-columns: 2;
+  }
+}
+
+@media (max-width: 720px) {
+  .studio-cards {
+    --grid-columns: 1;
+  }
+}
+
+/* ---- The studio's settings (StudioSettings): a caption over each, a line apart ---- */
+.settings-list {
+  gap: var(--line);
+}
+
+/* ---- An agent's page and a run's page (AgentDetail, RunDetail) ---- */
+
+/* What an agent is for, or a run's summary: the first thing to read, at the
+   size of an entry's notes. */
+.detail-lead {
+  margin: 0;
+  max-width: var(--thread-width);
+}
+
+/* "all 12 runs" under an agent's latest few: a line of room above. */
+.detail-more {
+  margin: calc(var(--line) / 2) 0 0;
+}
+
+/* An agent's parts (about · triggers · runs · comments): a line of pick-one
+   words under its control band, a line of room below, the plus beside them. */
+.detail-parts {
+  margin: 0 0 var(--line);
+}
+
+/* A fact with several values on their own lines: an agent's live runs, each
+   linked by its status. */
+.fact-lines {
+  display: flex;
+  flex-direction: column;
 }

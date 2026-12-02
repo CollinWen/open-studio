@@ -99,12 +99,13 @@ and a README that says what it doesn't handle.
 Steps 1–2 describe the source. This describes the reader; keep them apart, so
 a great source that's off-path is recorded as exactly that.
 
-- **Match it to an open problem.** The board's brief (and the run's note) is
+- **Match it to an open problem.** The board's brief (and what you were asked this session) is
   the owner's problem file: the questions they're working on. Feynman's test:
   does this hit one of my open problems? A source that matches none is cut,
-  however good it is. Log it as a `finding` in case the questions change.
+  however good it is. Note it in a `finding` comment on the nearest entry in
+  case the questions change.
 - **No open questions written down?** Read the brief, the entries and their
-  chains, then log a `question` proposing five to fifteen open questions for
+  chains, then `ask_question` proposing five to fifteen open questions for
   the owner to confirm or rewrite. Work from your list, marked as a guess,
   until they do.
 - **Generative beats exhaustive.** Prefer what leaves room to explore, draws a
@@ -115,7 +116,7 @@ a great source that's off-path is recorded as exactly that.
 
 Unless the brief or note says otherwise, add **at most three sources per run**
 (or per session of work). Scarcity forces real ranking: if a fourth is better
-than one of your three, swap it in and log why. If nothing passes, say so with
+than one of your three, swap it in and say why in a comment on it. If nothing passes, say so with
 what you searched; that is a useful result.
 
 ## Step 5. Hand it over: not a summary
@@ -128,17 +129,18 @@ In the entry's **description** give:
 3. **The single claim worth testing**: the one thing to check, argue with, or try.
 4. **A question to hold while reading.**
 
-Then log a `finding` with the entry's id and your **evidence**: the quotes
+Then comment a `finding` on the entry with your **evidence**: the quotes
 that earned each score, and a line on why it beat the ones you didn't add.
 
 ## Step 6. The calibration loop
 
-- **Rejection log.** For every strong candidate you turned down, log a
-  `finding` with the test it failed ("Passed on X: well made, but restates Y,
+- **Rejections, written down.** For every strong candidate you turned down,
+  write a `finding` on the entry it would have built on (or in your run's
+  summary) with the test it failed ("Passed on X: well made, but restates Y,
   already on the board"). The owner spot-checks these for false negatives.
 - **Learn from what they do.** Which of your entries the owner published, left
   unlisted or built a note on (`list_entries`, by `visibility`). When their
-  choices disagree with your scores, log a `thought` saying what you'll weigh
+  choices disagree with your scores, write a `thought` on that entry saying what you'll weigh
   differently.
 - **Reading order.** End your summary with the order you'd read the finds in,
   and why.

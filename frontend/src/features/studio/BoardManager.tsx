@@ -1,8 +1,11 @@
 /**
- * BoardManager: the studio's "boards" (spaces). The control band adds one:
- * a name (its address, /b/<slug>, is made from it), a brief (what agents
- * read as what to look for), and a plus. Below, a Ledger of every board,
- * whose name and brief can be changed in place, saved when you click away.
+ * BoardManager: the studio's "boards" (spaces). The control band searches
+ * them (name, address, brief, agents), picks rows or grid, and, on its
+ * second line, adds one: a name (its address, /b/<slug>, is made from it),
+ * a brief (what agents read as what to look for), and a plus. Below, a
+ * Ledger of every board, whose name and brief can be changed in place,
+ * saved when you click away; or, with ?view=grid, a card for each (its
+ * name, address, entry count, agents and brief) that opens the board.
  * Which agents may add to a board is set in the studio's "agents".
  *
  * Used by StudioPage, which loads the boards.
@@ -19,9 +22,18 @@ import { Ledger } from "../../components/Ledger";
 import { LedgerRow } from "../../components/LedgerRow";
 import type { Board } from "../../types/entry";
 import { boardPath } from "../grid/boardPath";
+import { SearchField } from "../../components/SearchField";
+import { TextEditor } from "../../components/TextEditor";
+import { matchesSearch } from "./matchesSearch";
+import { StudioCard, StudioCards } from "./StudioCard";
+import { StudioViewChoice, useStudioView } from "./StudioViewChoice";
 
 interface Props {
   boards: Board[];
+  /** How many entries each board holds, by its slug. */
+  entryCounts: Record<string, number>;
+  query: string;
+  onSearch: (words: string) => void;
   onChanged: () => void;
 }
 
@@ -30,7 +42,11 @@ const COLUMNS = [
   { label: "brief: what belongs here (agents read this)", span: 9 },
 ];
 
-export function BoardManager({ boards, onChanged }: Props) {
+export function BoardManager({ boards, entryCounts, query, onSearch, onChanged }: Props) {
+  const view = useStudioView();
+  const shown = boards.filter((board) =>
+    matchesSearch(query, board.name, board.slug, board.description, board.agents.join(" ")),
+  );
   const [name, setName] = useState("");
   const [brief, setBrief] = useState("");
   const [message, setMessage] = useState("");
@@ -48,8 +64,15 @@ export function BoardManager({ boards, onChanged }: Props) {
   return (
     <>
       <ControlBand
-        label="Add"
+        label="Boards"
         controls={
+          <div className="browse-controls">
+            <SearchField value={query} onSearch={onSearch} placeholder="names and briefs" />
+            <StudioViewChoice />
+          </div>
+        }
+      >
+        <LabelRow>
           <form
             className="browse-controls"
             onSubmit={(event) => {
@@ -69,14 +92,30 @@ export function BoardManager({ boards, onChanged }: Props) {
             </button>
             <span className="quiet">{message || (slugFor(name) && `/b/${slugFor(name)}`)}</span>
           </form>
-        }
-      />
+        </LabelRow>
+      </ControlBand>
       <LabelRow wide>
-        <Ledger columns={COLUMNS}>
-          {boards.map((board) => (
-            <BoardRow key={board.slug} board={board} />
-          ))}
-        </Ledger>
+        {shown.length === 0 && <p className="quiet">No board matches that.</p>}
+        {view === "grid" && (
+          <StudioCards>
+            {shown.map((board) => (
+              <StudioCard key={board.slug} to={boardPath(board.slug)} title={board.name}>
+                <span className="quiet">
+                  {boardPath(board.slug)} · {entryCounts[board.slug] ?? 0} entries
+                </span>
+                <span className="quiet">{board.agents.length ? `agents: ${board.agents.join(", ")}` : "no agents"}</span>
+                {board.description && <span className="entry-card-why">{board.description}</span>}
+              </StudioCard>
+            ))}
+          </StudioCards>
+        )}
+        {view === "rows" && shown.length > 0 && (
+          <Ledger columns={COLUMNS}>
+            {shown.map((board) => (
+              <BoardRow key={board.slug} board={board} />
+            ))}
+          </Ledger>
+        )}
       </LabelRow>
     </>
   );
@@ -121,11 +160,12 @@ function BoardRow({ board }: { board: Board }) {
             <span className="quiet"> {status === SAVING ? <LoadingWord>{status}</LoadingWord> : status}</span>
           </span>
         </>,
-        <textarea
+        <TextEditor
+          compact
           rows={2}
           placeholder="what this board is for (saved when you click away)"
           value={description}
-          onChange={(event) => setDescription(event.target.value)}
+          onChange={setDescription}
           onBlur={() => description !== board.description && save({ description })}
         />,
       ]}

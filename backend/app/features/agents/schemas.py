@@ -5,52 +5,114 @@ anyone gets back. Agents have no token of their own; their tokens are runs
 """
 
 from datetime import datetime
-
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.features.runs.schemas import OutsideToolName
+from app.features.addons.schemas import AddonName
 
 # Lowercase letters, digits and dashes, like a board's slug.
 NAME_PATTERN = r"^[a-z0-9][a-z0-9-]{0,39}$"
-# A skill's name: its folder in the agent resources, e.g. "gathering-sources".
+# A skill's name: its folder in the agent resources, e.g. "gathering-sources"; it must be
+# in the skill catalog (features/skills/) when saved.
 SkillName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,59}$")]
+# The owner's instructions for one add-on, in markdown.
+Instructions = Annotated[str, StringConstraints(max_length=10_000)]
+MANIFEST_MAX_LENGTH = 8000
+# What can start a run for an agent on its own (agents/models.py AgentTrigger).
+TriggerKind = Literal["mention", "entry", "schedule"]
+# A schedule's time of day, in UTC.
+TIME_PATTERN = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
+INSTRUCTIONS_MAX_LENGTH = 4000
 
 
 class AgentCreate(BaseModel):
     name: str = Field(pattern=NAME_PATTERN)
     description: str = ""
+    # Its standing job, written into every run's prompt (agents/models.py).
+    manifest: str = Field(default="", max_length=MANIFEST_MAX_LENGTH)
     # Boards it may add to from the start; changed later on each board.
     boards: list[str] = []
-    # Outside tools its runs may be given.
-    tools: list[OutsideToolName] = []
     # Skills it works with, by name.
     skills: list[SkillName] = []
+    # The add-ons it uses, by name, and the owner's instructions for any of them.
+    addons: list[AddonName] = []
+    addon_instructions: dict[AddonName, Instructions] = {}
 
 
 class AgentUpdate(BaseModel):
     """Every field is optional: only the fields sent are changed."""
 
     description: str | None = None
+    manifest: str | None = Field(default=None, max_length=MANIFEST_MAX_LENGTH)
     # The boards it's signed on to, all at once (each board keeps its own list).
     boards: list[str] | None = None
     active: bool | None = None
-    tools: list[OutsideToolName] | None = None
     skills: list[SkillName] | None = None
+    # All its add-ons at once; instructions for add-ons it no longer has are dropped.
+    addons: list[AddonName] | None = None
+    addon_instructions: dict[AddonName, Instructions] | None = None
 
 
 class AgentOut(BaseModel):
     name: str
+    # Its own short id, shown beside its name; a later agent given the same name gets another.
+    id: str
     description: str
+    manifest: str
     active: bool
-    status: str
-    # Outside tools its runs may be given.
-    tools: list[str]
     # Skills it works with, by name.
     skills: list[str]
+    # The add-ons it uses, by name.
+    addons: list[str]
+    # The owner's instructions for its add-ons. Only the owner sees them; everyone else gets {}.
+    addon_instructions: dict[str, str]
     last_seen_at: datetime | None
     created_at: datetime
     # Boards it's signed on to (from each board's agents list).
     boards: list[str]
 
+
+
+class TriggerCreate(BaseModel):
+    """A condition that starts a run for the agent on its own, and how it should respond."""
+
+    kind: TriggerKind
+    # Only on these boards (of the agent's own); empty: any of its boards.
+    boards: list[str] = []
+    # For a mention or a new entry: only from these writers ("owner", agent names); empty: anyone.
+    from_authors: list[str] = []
+    # For a new entry: only with one of these tags; empty: any.
+    tags: list[str] = []
+    # For a schedule: the days (0 is Monday) and the time of day, in UTC.
+    days: list[Annotated[int, Field(ge=0, le=6)]] = []
+    time: str = Field(default="", pattern=f"(^$)|{TIME_PATTERN}")
+    instructions: str = Field(default="", max_length=INSTRUCTIONS_MAX_LENGTH)
+    active: bool = True
+
+
+class TriggerUpdate(BaseModel):
+    """Every field is optional: only the fields sent are changed. Its kind stays."""
+
+    boards: list[str] | None = None
+    from_authors: list[str] | None = None
+    tags: list[str] | None = None
+    days: list[Annotated[int, Field(ge=0, le=6)]] | None = None
+    time: str | None = Field(default=None, pattern=f"(^$)|{TIME_PATTERN}")
+    instructions: str | None = Field(default=None, max_length=INSTRUCTIONS_MAX_LENGTH)
+    active: bool | None = None
+
+
+class TriggerOut(BaseModel):
+    id: str
+    agent: str
+    kind: str
+    boards: list[str]
+    from_authors: list[str]
+    tags: list[str]
+    days: list[int]
+    time: str
+    instructions: str
+    active: bool
+    last_fired_at: datetime | None
+    created_at: datetime

@@ -1,0 +1,85 @@
+/*
+ * Comments: an entry's thread (features/entries/EntryComments.tsx) and the
+ * studio's list of comments (features/studio/CommentList.tsx). A small
+ * caption (who, what, when) over the text; replies step in under what they
+ * answer. An open question, waiting on the owner, is set in full ink; the
+ * rest of the captions are soft.
+ *
+ * Part of global.css.
+ */
+
+/* An entry's comments: a small caption, the thread, the field at its foot.
+   Beside the entry or under it (entry-page.css places it). */
+.entry-comments {
+  max-width: var(--thread-width);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--line) / 2);
+  padding-top: calc(var(--line) / 2);
+  background: var(--rule-above-faint);
+}
+
+.entry-comments-label {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: var(--leading-small);
+  color: var(--ink-soft);
+}
+
+.entry-comments-scroll > p {
+  margin: 0;
+}
+
+.comment-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--line);
+}
+
+.comment-thread.is-replies {
+  margin-top: calc(var(--line) / 2);
+  padding-left: var(--reply-step);
+}
+
+.comment-caption,
+.comment-said {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: var(--leading-small);
+  color: var(--ink-soft);
+}
+
+.comment.is-open > .comment-caption,
+.ledger-row.is-open .comment-said {
+  color: var(--ink);
+}
+
+.comment-text > :first-child {
+  margin-top: 0;
+}
+
+.comment-text > :last-child {
+  margin-bottom: 0;
+}
+
+.comment-actions {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: var(--leading-small);
+}
+
+.comment-form {
+  margin-top: calc(var(--line) / 2);
+}
+
+/* In the studio's list: a comment's text, cut off after three lines. */
+.comment-said + .comment-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 34em;
+}

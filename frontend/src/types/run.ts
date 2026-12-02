@@ -1,16 +1,14 @@
 /**
  * Run data shapes, matching backend/app/features/runs/schemas.py: a run is
- * one session of one agent, which is one token (open, or with a task); what
- * the owner sends to issue one; and the kit that comes back once, with the token.
+ * one session of one agent, which is one token: what it may reach and for how
+ * long; what the owner sends to issue one; and the kit that comes back once,
+ * with the token; and a run's notes (its plans). What the agent is for is its
+ * manifest (types/agent.ts).
  */
 
-import type { OutsideTool } from "./agent";
-
-export type RunState = "running" | "finished" | "expired";
-
-/** What a run is: no set task (open), or one of the task kinds. */
-export const RUN_KINDS = ["open", "study", "references", "prototype"] as const;
-export type RunKind = (typeof RUN_KINDS)[number];
+/** starting (issued, nothing heard yet), working (its agent has called in), done (finished:
+ * token retired, sandbox stopped) or expired (ran out first). */
+export type RunState = "starting" | "working" | "done" | "expired";
 
 /** In a run's boards: every board its agent is signed on to, now or later. */
 export const ALL_BOARDS = "*";
@@ -18,16 +16,20 @@ export const ALL_BOARDS = "*";
 export interface Run {
   id: string;
   agent: string;
-  /** open, study, references or prototype (backend/app/features/runs/task_kinds.py). */
-  kind: RunKind;
+  /** The id of the agent it was issued to (types/agent.ts). */
+  agent_id: string;
   /** Slugs, or ["*"]: every board its agent is signed on to. */
   boards: string[];
-  /** The owner's note: what to do, in their words. */
-  brief: string;
-  entry_id: string | null;
-  tools: OutsideTool[];
-  /** "owner" or "agent:<name>". */
+  /** The add-ons it may use, by name: its agent's, or fewer. */
+  addons: string[];
+  /** "owner", or "trigger:mention" / "trigger:entry" / "trigger:schedule". */
   started_by: string;
+  /** What this session is for: the owner's note, or what set it off. "" when its harness says. */
+  task: string;
+  /** How many hand-offs led to it: 0 when the owner started it. */
+  depth: number;
+  /** Where its sandbox was started ("fly:<machine id>"), or why it couldn't be ("failed: ..."). */
+  launched_on: string;
   created_at: string;
   expires_at: string;
   finished_at: string | null;
@@ -36,25 +38,49 @@ export interface Run {
   /** What the agent says it did, left when it finished. */
   summary: string;
   state: RunState;
+  /** The agent's one line on what this run is doing now. */
+  status: string;
+  /** When its agent first called in; null while it's starting. */
+  started_at: string | null;
   scopes: string[];
   /** Ids of the entries it added. */
   added: string[];
+  /** How many plans and comments it wrote. */
+  plans: number;
+  comments: number;
+  /** When it last did anything: started, wrote, added or finished. */
+  last_active_at: string;
+}
+
+/** One line of a run's own record: a plan (older ones may be a thought, finding or question about no entry). */
+export interface RunNote {
+  id: string;
+  run_id: string | null;
+  agent: string;
+  board: string | null;
+  type: string;
+  text: string;
+  created_at: string;
 }
 
 /** What the owner sends to issue a token. */
 export interface RunCreate {
   agent: string;
-  kind: RunKind;
   boards: string[];
-  brief: string;
-  /** Leave out for the kind's usual tools (an open run: all its agent was granted). */
-  tools?: OutsideTool[];
+  /** Leave out for all its agent's add-ons. */
+  addons?: string[];
   minutes: number;
+  /** What this session is for, written into its prompt. */
+  task?: string;
+  /** Start its sandbox now, on the studio's launcher (a Fly machine); such a run is short. */
+  launch?: boolean;
 }
 
 /** A ready way to run the kit in one particular harness. */
 export interface HarnessSetup {
+  /** One line to paste in an empty folder where that harness is installed: it sets up the run's sandbox there and starts it. */
   command: string;
+  /** That harness's names for the tools the run may use. */
   allowed_tools: string[];
 }
 
@@ -65,6 +91,8 @@ export interface RunKit {
   mcp_url: string;
   api_url: string;
   prompt: string;
-  /** By harness name ("claude_code"): optional ready-made commands. */
+  /** The script that sets up a sandbox for whichever run's token fetches it (?harness=claude_code for Claude Code). */
+  sandbox_url: string;
+  /** By harness name ("pi", "claude_code"): one line that sets up a sandbox and starts the agent. */
   setups: Record<string, HarnessSetup>;
 }

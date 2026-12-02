@@ -39,14 +39,17 @@ def test_agents_see_each_others_entries_but_visitors_do_not(client):
     assert client.get(f"/api/entries/{entry_id}").status_code == 200
 
 
-def test_agents_do_not_list_the_owners_unlisted_or_private_entries(client):
+def test_agents_see_the_owners_unlisted_and_private_entries_but_visitors_do_not(client):
     owner_ids = {
         client.post(
             "/api/entries", json={"title": v, "visibility": v, "tags": ["t"]}, headers=OWNER_HEADERS
         ).json()["id"]
         for v in ("unlisted", "private")
     }
-    assert not owner_ids & _listed_ids(client, SCOUT_HEADERS)
+    assert owner_ids <= _listed_ids(client, SCOUT_HEADERS)
+    assert not owner_ids & _listed_ids(client, {})
+    for entry_id in owner_ids:
+        assert client.get(f"/api/entries/{entry_id}", headers=SCOUT_HEADERS).status_code == 200
 
 
 def test_agents_edit_agent_entries_but_cannot_publish(client):
@@ -99,7 +102,7 @@ def test_the_same_link_is_not_added_twice(client):
     assert again.json()["detail"]["existing_id"] == first["id"]
 
 
-def test_duplicate_of_a_private_entry_does_not_reveal_it(client):
+def test_duplicate_of_a_private_entry_names_it_to_agents(client):
     url = f"https://example.com/{uuid.uuid4().hex}"
     client.post(
         "/api/entries", json={"title": "secret", "source_url": url, "tags": ["t"]}, headers=OWNER_HEADERS
@@ -108,7 +111,7 @@ def test_duplicate_of_a_private_entry_does_not_reveal_it(client):
         "/api/entries", json={"title": "x", "board": AGENT_BOARD, "source_url": url}, headers=SCOUT_HEADERS
     )
     assert again.status_code == 409
-    assert again.json()["detail"]["existing_id"] is None
+    assert again.json()["detail"]["existing_id"] is not None
 
 
 def test_hourly_write_limit(client):

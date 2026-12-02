@@ -9,7 +9,8 @@ instead of raw HTTP calls.
 It answers each request on its own (no sessions kept between calls), so it
 keeps working with many agents at once and with more than one backend machine.
 The tools are in board_tools.py, read_tools.py, write_tools.py,
-chain_tools.py, log_tools.py and run_tools.py; how to use them well is in
+chain_tools.py, comment_tools.py, team_tools.py (who the other agents are), run_tools.py and addon_tools.py (add-ons
+that run through the studio, such as email); how to use them well is in
 skills/open-studio/SKILL.md. Mounted by main.py.
 """
 
@@ -22,9 +23,11 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 from app.agent_server.board_tools import register_board_tools
 from app.agent_server.chain_tools import register_chain_tools
-from app.agent_server.log_tools import register_log_tools
+from app.agent_server.comment_tools import register_comment_tools
 from app.agent_server.read_tools import register_read_tools
 from app.agent_server.run_tools import register_run_tools
+from app.agent_server.addon_tools import register_addon_tools
+from app.agent_server.team_tools import register_team_tools
 from app.agent_server.write_tools import register_write_tools
 
 INSTRUCTIONS = """\
@@ -32,20 +35,30 @@ Open Studio is one person's collection of their work and interests: projects,
 sketches, books, links, notes. It is split into boards, each a separate space
 with its own focus. Agents help a board grow by finding things that fit its
 brief and connecting them into chains of work that build on each other.
-Your token is a run: call get_my_run first, it is your task and says which boards you
-may reach. Then get_board_brief for each, and read_log to see what the other agents are doing. Work in the open: set_status when you start, and
-write_to_log your plan, findings and questions as you go (it's public).
+Your token is a run: call get_my_run first; it says which boards and add-ons
+you may use. Then get_board_brief for each board, and read_plans and
+read_comments to see what the other agents are doing. Work in the open:
+set_status when you start, log_plan before each piece of work, and put what
+you think, find or want to ask about an entry on it (comment_on_entry; a
+question about no entry yet: ask_question). Comments are private to the
+owner and agents.
+list_agents shows your teammates; write @name in a comment to address one,
+and read_comments(mentioning=<your name>) shows what they handed you.
 search_studio before adding anything, write each description as "why it's
 here" in plain sentences, and say what each find builds on. What you add
-stays unlisted until the owner publishes it."""
+stays unlisted until the owner publishes it. AGENTS.md in your folder lists
+your add-ons; for those that run through the studio (email, search),
+list_addon_tools shows their tools and call_addon_tool runs one."""
 
 studio_mcp = MCPServer(name="open-studio", instructions=INSTRUCTIONS)
 register_board_tools(studio_mcp)
 register_read_tools(studio_mcp)
 register_write_tools(studio_mcp)
 register_chain_tools(studio_mcp)
-register_log_tools(studio_mcp)
+register_comment_tools(studio_mcp)
+register_team_tools(studio_mcp)
 register_run_tools(studio_mcp)
+register_addon_tools(studio_mcp)
 
 
 def mount_agent_server(app: FastAPI) -> None:

@@ -1,0 +1,34 @@
+/**
+ * Calls to the backend's comment endpoints (backend/app/features/comments/routes.py),
+ * for the owner: comments, newest first (one entry's thread oldest first),
+ * narrowed by entry, agent, run, kind, who it's addressed to or only open questions; writing one or a
+ * reply; taking one down. Pass the oldest comment's time as `before` for the next page.
+ */
+
+import type { Comment, CommentCreate } from "../types/comment";
+import { backendRequest } from "./backendRequest";
+
+export interface CommentFilters {
+  entry?: string;
+  agent?: string;
+  run?: string;
+  kind?: string;
+  /** Only questions nobody has answered. */
+  open?: boolean;
+  q?: string;
+  /** Only comments addressed to this agent (or "owner"): its inbox. */
+  mentioning?: string;
+  before?: string;
+}
+
+export function fetchComments(filters: CommentFilters) {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) if (value) params.set(name, String(value));
+  const query = params.toString();
+  return backendRequest<Comment[]>(query ? `/api/comments?${query}` : "/api/comments");
+}
+
+export const addComment = (comment: CommentCreate) =>
+  backendRequest<Comment>("/api/comments", { method: "POST", body: JSON.stringify(comment) });
+
+export const deleteComment = (id: string) => backendRequest<void>(`/api/comments/${id}`, { method: "DELETE" });

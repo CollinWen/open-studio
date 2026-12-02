@@ -11,14 +11,15 @@ asked for something specific; build that, show it works, and leave it so they
 
 ## Before writing code
 
-- **Restate the ask.** Log a `plan`: what you'll build, what "done" means, and
+- **Restate the ask.** Write a plan (`log_plan`): what you'll build, what "done" means, and
   what you'll leave out. For a prototype, the smallest version that shows
   whether the idea works. For a feature, exactly what the owner asked for.
 - **Read the repository's own rules first.** Its README, CLAUDE.md or
   contributing guide win over your habits: structure, naming, style, tests.
   Match what's there.
 - **Ask about anything structural.** New dependencies, new top-level folders,
-  data model changes, anything hard to undo: log a `question` and build the
+  data model changes, anything hard to undo: ask a `question` on the project's
+  entry (`comment_on_entry`, or `ask_question` if there's none) and build the
   rest while you wait. Ambiguous asks too: one good question beats a day
   building the wrong thing.
 
@@ -26,14 +27,14 @@ asked for something specific; build that, show it works, and leave it so they
 
 - **Smallest working thing first**, then improve. A sketch that runs beats a
   design that doesn't.
-- **Stay in scope.** Something else worth fixing goes in the log as a
-  `thought`, not in this change.
+- **Stay in scope.** Something else worth fixing goes in a `thought` comment on
+  the project's entry, not in this change.
 - **Show it working.** Run it. Run the tests, add tests for what you built
   where the repository has them. A screenshot, an output, a number.
 - **Commit as you go**, with messages that say what changed and why. Push only
   to the branch or repository you were given; never to a main branch unless
   told to, and don't open pull requests unasked.
-- Secrets never go in code, commits, entries or the log.
+- Secrets never go in code, commits, entries, comments or plans.
 
 ## Reporting
 

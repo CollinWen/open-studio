@@ -1,8 +1,10 @@
 """
 Run API shapes: what the owner sends to issue a token (start a run), what
-anyone allowed gets back about one, the link to the harness's session an
-agent leaves on its run, and the kit: everything any harness needs to set an
-agent to work, plus optional ready-made setups for particular harnesses.
+anyone allowed gets back about one (with its task, if it has one), the link to the harness's session an
+agent leaves on its run, the kit (everything any harness needs to set an
+agent to work, plus one line per harness that sets up a sandbox for it),
+and that sandbox setup itself: the files a fresh sandbox writes and the
+command that starts its harness.
 A run token only goes over the wire once, in the kit.
 """
 
@@ -11,30 +13,37 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-RunKindName = Literal["open", "study", "references", "prototype"]
 # In a run's boards: every board its agent is signed on to, now or later.
 ALL_BOARDS = "*"
-OutsideToolName = Literal["web", "code", "github"]
+# The harnesses a sandbox can be set up for (runs/sandbox_setup.py).
+HarnessName = Literal["pi", "claude_code"]
 SESSION_URL_MAX_LENGTH = 500
+TASK_MAX_LENGTH = 4000
 
 
 class RunCreate(BaseModel):
     agent: str
-    # "open" (no set task) unless it's one of the task kinds.
-    kind: RunKindName = "open"
     # The boards it may add to and log on: slugs, or ["*"] for all its agent's boards.
     boards: list[str] = Field(min_length=1)
-    brief: str = ""
-    entry_id: str | None = None
-    # Leave out for the kind's usual tools (an open run: all its agent was granted);
-    # a narrower list gives fewer.
-    tools: list[OutsideToolName] | None = None
+    # Leave out for all its agent's add-ons; a narrower list gives fewer.
+    addons: list[str] | None = None
     # How long its token works; the default and the most allowed are in config.py.
     minutes: int | None = Field(default=None, ge=1)
+    # What this session is for, written into its prompt. Empty: whatever runs it says.
+    task: str = Field(default="", max_length=TASK_MAX_LENGTH)
+    # Start its sandbox now, on the launcher (runs/launcher.py), instead of by hand from the kit.
+    # Such a run is short: TRIGGER_RUN_MINUTES unless asked, at most LAUNCHED_RUN_MINUTES_MAX.
+    launch: bool = False
 
 
 class RunFinish(BaseModel):
     summary: str = ""
+
+
+class RunStatus(BaseModel):
+    """The agent's one line on what its run is doing now."""
+
+    text: str = Field(min_length=1, max_length=200)
 
 
 class RunSession(BaseModel):
@@ -54,30 +63,46 @@ class RunSession(BaseModel):
 class RunOut(BaseModel):
     id: str
     agent: str
-    kind: str
+    # The id of the agent it was issued to (agents/models.py).
+    agent_id: str
     # Slugs, or ["*"]: every board its agent is signed on to.
     boards: list[str]
-    brief: str
-    entry_id: str | None
-    tools: list[str]
+    # The add-ons it may use, by name.
+    addons: list[str]
     started_by: str
+    # What this session is for (the owner's note, or what set it off), and how many hand-offs led to it.
+    task: str
+    depth: int
+    # Where its sandbox was started ("fly:<machine id>"), or why it couldn't be ("failed: ...").
+    launched_on: str
     created_at: datetime
     expires_at: datetime
     finished_at: datetime | None
     # Where to watch the agent work, in its harness; empty until the agent sets it.
     session_url: str
     summary: str
-    state: Literal["running", "finished", "expired"]
+    # starting (issued, nothing heard yet), working (its agent has called in), done (finished:
+    # its token retired, its sandbox stopped) or expired (its time ran out first).
+    state: Literal["starting", "working", "done", "expired"]
+    # The agent's one line on what it's doing now.
+    status: str
+    started_at: datetime | None
     # What it may do, as written in its token.
     scopes: list[str]
     # Entries it added.
     added: list[str]
+    # How many plans and comments it wrote.
+    plans: int
+    comments: int
+    # When it last did anything: started, wrote, added or finished.
+    last_active_at: datetime
 
 
 class HarnessSetup(BaseModel):
     """A ready way to run the kit in one particular harness."""
 
-    # A command that runs the whole task, start to finish.
+    # One line to paste into a shell where that harness is installed: it sets up a sandbox
+    # folder for the run (prompt, AGENTS.md, skills, studio connection) and starts the agent.
     command: str
     # That harness's names for the tools the run may use.
     allowed_tools: list[str]
@@ -92,7 +117,59 @@ class RunKit(BaseModel):
     token: str
     mcp_url: str
     api_url: str
-    # The run's instructions: the task kind, the owner's brief, its limits.
+    # Who the agent is (its manifest), how to reach the studio, the run's limits.
     prompt: str
-    # Optional, by harness name ("claude_code"): ready-made commands. Never needed.
+    # The shell script that sets up a sandbox for the run whose token fetches it;
+    # add ?harness=claude_code for Claude Code (Pi otherwise).
+    sandbox_url: str
+    # By harness name ("pi", "claude_code"): one line that sets up a sandbox and starts the agent.
     setups: dict[str, HarnessSetup]
+
+
+class SandboxFile(BaseModel):
+    # Where it goes, inside the run's folder.
+    path: str
+    # Its bytes, base64 encoded (a skill may hold pictures).
+    content_base64: str
+
+
+class SandboxSetup(BaseModel):
+    """Everything a fresh sandbox needs to start one run in one harness. Holds no secret:
+    the token is read from OPEN_STUDIO_TOKEN only when the harness starts."""
+
+    run_id: str
+    harness: HarnessName
+    # The folder it all goes in, made where the setup runs.
+    folder: str
+    files: list[SandboxFile]
+    # The skills written into it, by name.
+    skills: list[str]
+    # What the sandbox must already have: the harness's program and these environment variables.
+    program: str
+    env: list[str]
+    # What the setup sets for the harness besides the token: where the studio is, and the run.
+    exports: dict[str, str]
+    # The shell command that starts the harness inside the folder.
+    command: str
+    # The harness's names for the tools the run may use.
+    allowed_tools: list[str]
+
+
+PLAN_MAX_LENGTH = 2000
+
+
+class PlanCreate(BaseModel):
+    text: str = Field(min_length=1, max_length=PLAN_MAX_LENGTH)
+    # The board it's about; left out on a run that reaches one board, it's that one.
+    board: str | None = None
+
+
+class RunNoteOut(BaseModel):
+    id: str
+    run_id: str | None
+    agent: str
+    board: str | None
+    # "plan" (older lines may be a thought, finding or question about no entry).
+    type: str
+    text: str
+    created_at: datetime

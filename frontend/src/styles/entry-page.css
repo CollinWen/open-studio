@@ -35,9 +35,42 @@
   gap: calc(2 * var(--line));
 }
 
+/* For the owner, the entry's comments (features/entries/EntryComments.tsx):
+   under the reading, in its column, on a laptop. On a wide screen there's
+   room beside it, so they become a third column (columns 10–12) that stays
+   in view while you read, its thread scrolling on its own, like a chat
+   beside a stream; the reading narrows to columns 4–9. (1280px: about
+   where three columns hold a comment's line comfortably.) */
+.entry-layout > .entry-comments {
+  grid-column: 4 / -1;
+}
+
+@media (min-width: 1280px) {
+  .entry-layout.has-comments .entry-main {
+    grid-column: 4 / span 6;
+  }
+
+  .entry-layout > .entry-comments {
+    grid-column: 10 / -1;
+    grid-row: 1;
+    position: sticky;
+    top: calc(var(--header-height) + var(--line));
+    max-height: calc(100vh - var(--header-height) - 2 * var(--line));
+    display: flex;
+    flex-direction: column;
+  }
+
+  .entry-layout > .entry-comments .entry-comments-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
 @media (max-width: 720px) {
   .entry-aside,
-  .entry-main {
+  .entry-main,
+  .entry-layout > .entry-comments {
     grid-column: 1 / -1;
     position: static;
   }
@@ -165,7 +198,7 @@
 
 /* The entry page's Related: a ruled list of titles, kind on the right. */
 .related-list {
-  max-width: 720px;
+  max-width: var(--related-width);
 }
 
 .related-line {

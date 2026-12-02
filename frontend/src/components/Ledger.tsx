@@ -3,7 +3,7 @@
  * column names. Each column says how many grid columns it spans; the first
  * usually spans 3, so it hangs where labels do. Rows are LedgerRows, which
  * read the spans from here. The one way to show a list of things: entries
- * (rows view, studio), agents, the agent log, boards, tags.
+ * (rows view, studio), agents, runs, comments, boards, tags.
  *
  * On phones the cells stack and the column names are hidden.
  * Looks: .ledger in styles/ledger.css.
