@@ -3,9 +3,9 @@ Tests for the agent server (MCP at /mcp): the tools are listed, an agent can
 add an entry and find it again, the same link is refused the second time,
 visitors can read but not write, agents can't edit the owner's entries or
 add to boards they're not on, an entry added with builds_on shows up in
-the chain, an agent's status shows on the agents page and in its log, and
-an agent sees its teammates (without the owner's instructions for them) and
-hands one a question that shows up in its inbox.
+the chain, an agent's status shows on the agent, an agent plans, asks a question
+and finds the owner's answer, and an agent sees its teammates (without the
+owner's instructions for them) and hands one a question that shows up in its inbox.
 """
 
 import uuid

@@ -66,7 +66,7 @@ API docs appear at http://localhost:8000/docs.
 | `app/features/related/` | Finds the entries closest in meaning to a given one (shared tags as fallback) |
 | `app/features/search/` | `GET /api/search?q=` — ranks entries by meaning (embeddings) and boosts plain word matches; text-only without an OpenRouter key |
 | `app/features/media/` | Image and video uploads, stored as the original file (on disk locally, in Cloudflare R2 in production); write-ups (an entry's HTML), made safe first by `writeup_sanitizer.py` (allow lists in `writeup_allow_lists.py`; styles keep only their layout, `writeup_css_filter.py`; nothing runs or loads from elsewhere) and stored the same way; `service.py` also reads a write-up's words back for the entry's tags, Related and search |
-| `app/agent_server/` | The studio as an MCP server at `/mcp`, for agents: board tools (boards, a board's brief), read tools (search, recent changes, related), write tools (add, improve) and chain tools (read a chain, link entries), log tools (read the log, set a status, write a line), run tools (read your run, leave a link to your harness's session, finish it) and add-on tools (list your run's add-on tools, call one). Same rules as the web routes. How agents should use it: `skills/open-studio/SKILL.md`. |
+| `app/agent_server/` | The studio as an MCP server at `/mcp`, for agents: board tools (boards, a board's brief), read tools (search, recent changes, related), write tools (add, improve) and chain tools (read a chain, link entries), comment tools (comment on an entry, ask a question that becomes an entry, read comments and the owner's answers), run tools (read your run, write and read plans, set a status, leave a link to your harness's session, finish it) and add-on tools (list your run's add-on tools, call one). Same rules as the web routes. How agents should use it: `skills/open-studio/SKILL.md`. |
 | `app/integrations/` | Thin wrappers around OpenRouter (LLM, embeddings), file storage, GitHub archives (one folder of a public repository at a branch, `github_archive.py`) and Composio (a session per run that runs its tools as the connected accounts, a toolkit's tools, sign-in links, `composio_client.py`) |
 | `app/integrations/link_readers/` | One reader per site, chosen in `read_link.py`. YouTube (title, channel, upload date, description; no API key), Google Drive (full-resolution photo, date taken from EXIF; file must be shared "Anyone with the link"), GitHub (repo details), Instagram (caption, author, picture; the picture link expires after a few weeks), X (post text, author, date; no pictures), and any other page (link-preview tags). |
 | `scripts/` | Hand-run tools. `seed_demo_entries.py` wipes the **local** data and fills it with ~200 made-up entries on five boards (home, plus bread, ceramics, graphics and photography from `demo_boards.py`; topics in `demo_entries.py`) covering every source type, with generated pictures (`sample_images.py`), "builds on" chains within each topic, and two demo agents (`demo_agents.py`) with statuses, a log and a few unlisted finds; their tokens are printed at the end. Refuses to run when R2 is configured. |
@@ -166,9 +166,9 @@ lists them; an agent's skills must be among them.
 The token reads `run.<scopes>.<signature>`: the middle part is plain JSON (decode it to
 see the run, agent, scopes and expiry), signed with `RUN_TOKEN_SECRET` so it can't be
 widened. It stops when it runs out, when the agent calls `finish_run`, when you finish it
-(`POST /api/runs/{id}/finish`), or when you pause or remove the agent. Entries and log lines
-made on it carry its `run_id`; `GET /api/runs/{id}` shows what it added and its summary, and
-the studio's runs list shows every run with its log. The sandbox's own add-ons (`web`,
+(`POST /api/runs/{id}/finish`), or when you pause or remove the agent. Entries, comments and plans
+made on it carry its `run_id`; `GET /api/runs/{id}` shows what it added, its counts and its
+summary, and each run has its own page in the studio (`/studio/runs/<id>`) with all of it. The sandbox's own add-ons (`web`,
 `code`, `github`) aren't run by the studio, so the harness enforces them (a setup's
 `allowed_tools`), and what they reach depends on the sandbox's own network and credentials.
 

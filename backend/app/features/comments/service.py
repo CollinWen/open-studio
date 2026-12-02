@@ -133,10 +133,6 @@ def list_comments(db: Session, viewer: Viewer, filters: CommentFilters) -> list[
     return [_describe(db, comment) for comment in db.exec(query)]
 
 
-def count_open_questions(db: Session) -> int:
-    return len(list_comments(db, Viewer(role="owner"), CommentFilters(open_only=True)))
-
-
 class RunComments(NamedTuple):
     count: int
     last_at: datetime | None
