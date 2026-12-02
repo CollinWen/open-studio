@@ -6,9 +6,10 @@
  * The large studio mark holds the page until the entry itself arrives.
  * The owner also sees "edit" at the top of the wall label (it opens the
  * entry form over this page, ?edit=<id>, and the page reloads after a save),
- * then the entry's comments (EntryComments, at #comments: private, so only the
- * owner sees them here), and a quiet row at the foot saying what the studio
- * read (EntryReading).
+ * and the entry's comments (EntryComments, at #comments: private, so only the
+ * owner sees them here): a third column beside the reading on a wide
+ * screen, under it on a narrower one. A quiet row at the foot says what the
+ * studio read (EntryReading).
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -66,7 +67,7 @@ export function EntryPage() {
               <h1 className="display">{entry.title}</h1>
             </LabelRow>
             <LabelRow>
-              <div className="entry-layout">
+              <div className={isOwnerSignedIn() ? "entry-layout has-comments" : "entry-layout"}>
                 <aside className="entry-aside">
                   <WallLabel
                     entry={entry}
@@ -84,10 +85,10 @@ export function EntryPage() {
                   <EntryNotes text={entry.description} />
                   <MediaSeries media={entry.media} title={entry.title} />
                 </div>
+                {isOwnerSignedIn() && <EntryComments entryId={entry.id} />}
               </div>
             </LabelRow>
             <RelatedEntries entries={related ?? []} />
-            {isOwnerSignedIn() && <EntryComments entryId={entry.id} />}
             {isOwnerSignedIn() && (
               // A new key after each save (updated_at), so it checks again whether a reading is under way.
               <EntryReading key={entry.updated_at} entryId={entry.id} onReadingDone={load} />

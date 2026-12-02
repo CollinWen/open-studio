@@ -43,6 +43,10 @@
   --line: 22px;
   --gutter: 22px;
   --margin: 22px;
+  /* The space between framed cards in the picture grid, across and down:
+     one graph-paper square, closer than the page's gutter, so the work
+     reads as one wall of pictures. */
+  --card-gap: var(--grid-square);
   /* The site header's height (a line above, a line of words, a line below,
      the double rule), so things that stick under it know where it ends. */
   --header-height: calc(3 * var(--line));
@@ -68,8 +72,13 @@
   --underline: inset 0 -1px 0 var(--ink);
   --underline-faint: inset 0 -1px 0 var(--ink-faint);
 
-  /* How many of its large lines a board's brief shows before "read all". */
-  --brief-lines: 4;
+  /* The least height of a card with no picture (a note, a write-up), so
+     cards of words read as tiles rather than strips. */
+  --text-card-height: calc(8 * var(--line));
+  /* How many of its large lines a board's brief shows before "read all",
+     and how wide those lines run across the top of the board. */
+  --brief-lines: 3;
+  --brief-measure: 48em;
 
   /* Write-ups: running text keeps a readable measure (about 60 characters);
      the whole write-up, its columns and rules included, keeps a page width. */
@@ -137,6 +146,36 @@
   --ink-faint: rgba(235, 232, 225, 0.2);
   --accent: #e2593d;
   --paper-shade: #1f1d1a;
+}
+
+/* The accent the owner can pick instead, in the studio's settings
+   (components/AccentChoice.tsx), set as <html data-accent="...">; none
+   means the Swiss red. Each has a light and a dark version (below and in
+   the dark block), so it reads on both papers; the swatches show them. */
+:root {
+  --accent-red: #c43a22;
+  --accent-orange: #d2581a;
+  --accent-blue: #2b55c0;
+  --accent-green: #2e7a46;
+  --accent-ink: var(--ink);
+}
+:root[data-theme="dark"] {
+  --accent-red: #e2593d;
+  --accent-orange: #ec7a3c;
+  --accent-blue: #6b8cf0;
+  --accent-green: #5cb27a;
+}
+:root[data-accent="orange"] {
+  --accent: var(--accent-orange);
+}
+:root[data-accent="blue"] {
+  --accent: var(--accent-blue);
+}
+:root[data-accent="green"] {
+  --accent: var(--accent-green);
+}
+:root[data-accent="ink"] {
+  --accent: var(--accent-ink);
 }
 
 @media (max-width: 1100px) {

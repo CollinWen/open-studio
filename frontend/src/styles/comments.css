@@ -8,11 +8,26 @@
  * Part of global.css.
  */
 
-.comments {
+/* An entry's comments: a small caption, the thread, the field at its foot.
+   Beside the entry or under it (entry-page.css places it). */
+.entry-comments {
   max-width: var(--thread-width);
   display: flex;
   flex-direction: column;
-  gap: var(--line);
+  gap: calc(var(--line) / 2);
+  padding-top: calc(var(--line) / 2);
+  background: var(--rule-above-faint);
+}
+
+.entry-comments-label {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: var(--leading-small);
+  color: var(--ink-soft);
+}
+
+.entry-comments-scroll > p {
+  margin: 0;
 }
 
 .comment-thread {

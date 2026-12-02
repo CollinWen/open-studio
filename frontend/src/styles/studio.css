@@ -97,12 +97,42 @@
   overflow-wrap: anywhere;
 }
 
-/* ---- Cards for agents and runs (?view=grid; AgentCard, RunCard) ----
+/* ---- Cards in the studio's grid views (StudioCard: agents, runs, boards,
+   tags, add-ons, comments) ----
    The entry grid's columns (board.css), filled in order, row by row: three
    cards across, two on a tablet, one on a phone. Each is an entry card's
-   frame with only words in it, its title first. */
+   frame with only words in it: its title set large, as a card with no
+   picture is, over at least the same room, so it reads as a tile. */
 .studio-cards {
   --grid-columns: 3;
+}
+
+.studio-card {
+  width: 100%;
+  min-height: var(--text-card-height);
+  text-align: start;
+}
+
+/* A card that opens a window (an add-on) is a button: its words start at the top, as a link card's do. */
+button.studio-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.studio-card .entry-card-title {
+  font-size: var(--size-large);
+  line-height: calc(1.5 * var(--line));
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  padding-bottom: calc(var(--line) / 2);
+}
+
+/* Its running text at the body size, to read rather than glance at. */
+.studio-card .entry-card-why {
+  font-size: var(--size-body);
+  line-height: var(--line);
+  -webkit-line-clamp: 6;
 }
 
 @media (max-width: 1100px) {
@@ -115,6 +145,11 @@
   .studio-cards {
     --grid-columns: 1;
   }
+}
+
+/* ---- The studio's settings (StudioSettings): a caption over each, a line apart ---- */
+.settings-list {
+  gap: var(--line);
 }
 
 /* ---- An agent's page and a run's page (AgentDetail, RunDetail) ---- */

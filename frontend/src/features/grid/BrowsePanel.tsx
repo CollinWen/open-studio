@@ -1,7 +1,7 @@
 /**
  * BrowsePanel: every way to move around a board, above the work, in the
  * shape every page shares (components/SectionLine + ControlBand), right
- * under the header's rule (a board has no intro; its brief is the first card):
+ * under the header's rule (a board has no intro; its brief heads its work):
  *
  *   the boards, as larger words; the one you're in sits on the accent,
  *   with its entry count in brackets. Each is its own page, so spaces never

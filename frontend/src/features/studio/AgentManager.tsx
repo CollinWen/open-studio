@@ -1,5 +1,6 @@
 /**
- * AgentManager: the studio's "agents". The control band holds rows or grid
+ * AgentManager: the studio's "agents". The control band holds a search
+ * (name, id, status, what it's for, boards), rows or grid
  * (StudioViewChoice), "add agent" and "agents.yaml" (every agent's setup as
  * one file to download, no tokens). Below, every agent, as rows of a Ledger
  * (its name and id with what it's for, what it's doing now, the boards it's
@@ -23,7 +24,10 @@ import type { Addon } from "../../types/addon";
 import type { Agent } from "../../types/agent";
 import type { Board } from "../../types/entry";
 import { formatTimeAgo } from "../entries/formatTimeAgo";
+import { SearchField } from "../../components/SearchField";
 import { AgentCard } from "./AgentCard";
+import { matchesSearch } from "./matchesSearch";
+import { StudioCards } from "./StudioCard";
 import { AgentWindows } from "./AgentWindows";
 import { downloadText } from "./downloadText";
 import { StudioViewChoice, useStudioView } from "./StudioViewChoice";
@@ -33,6 +37,8 @@ interface Props {
   agents: Agent[];
   boards: Board[];
   addons: Addon[];
+  query: string;
+  onSearch: (words: string) => void;
   onChanged: () => void;
 }
 
@@ -43,10 +49,13 @@ const COLUMNS = [
   { label: "last seen", span: 2 },
 ];
 
-export function AgentManager({ agents, boards, addons, onChanged }: Props) {
+export function AgentManager({ agents, boards, addons, query, onSearch, onChanged }: Props) {
   const windows = useAgentWindowParam();
   const view = useStudioView();
   const [message, setMessage] = useState("");
+  const shown = agents.filter((agent) =>
+    matchesSearch(query, agent.name, agent.id, agent.status, agent.description, agent.boards.join(" ")),
+  );
 
   const downloadYaml = () =>
     fetchAgentsYaml()
@@ -60,6 +69,7 @@ export function AgentManager({ agents, boards, addons, onChanged }: Props) {
         label="Agents"
         controls={
           <div className="browse-controls">
+            <SearchField value={query} onSearch={onSearch} placeholder="names, boards, what they do" />
             <StudioViewChoice />
             <button type="button" className="square quiet" onClick={windows.openNewAgent}>
               <Icon name="plus" /> add agent
@@ -72,17 +82,17 @@ export function AgentManager({ agents, boards, addons, onChanged }: Props) {
         }
       />
       <LabelRow wide>
-        {agents.length === 0 && <p className="quiet">No agents yet.</p>}
+        {shown.length === 0 && <p className="quiet">{agents.length ? "No agent matches that." : "No agents yet."}</p>}
         {view === "grid" && (
-          <div className="entry-grid studio-cards">
-            {agents.map((agent) => (
+          <StudioCards>
+            {shown.map((agent) => (
               <AgentCard key={agent.id} agent={agent} />
             ))}
-          </div>
+          </StudioCards>
         )}
-        {view === "rows" && agents.length > 0 && (
+        {view === "rows" && shown.length > 0 && (
           <Ledger columns={COLUMNS}>
-            {agents.map((agent) => (
+            {shown.map((agent) => (
               <LedgerRow
                 key={agent.id}
                 to={`/studio/agents/${agent.id}`}

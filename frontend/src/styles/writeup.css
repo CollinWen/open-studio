@@ -94,12 +94,12 @@ details {
   max-width: none;
 }
 
-/* Hierarchy from size, weight and space, as on the site: never extra colors. */
+/* Hierarchy from weight and space, as on the site: never extra colors.
+   Every line of a write-up is the body size (the entry page already sets
+   its title large above it), so the text reads as one with the page's notes. */
 h1 {
-  font-size: var(--size-large);
-  line-height: calc(1.5 * var(--line));
-  font-weight: 560;
-  letter-spacing: -0.01em;
+  font-size: inherit;
+  font-weight: 600;
 }
 
 /* A new section starts like a ruled row: a blank line, a hairline, half a line, then the heading.
@@ -128,9 +128,9 @@ h4 {
   color: var(--ink-soft);
 }
 
+/* The answer first: the body size, in a little more weight. */
 .lead {
-  font-size: var(--size-large);
-  line-height: calc(1.5 * var(--line));
+  font-weight: 500;
 }
 
 .soft {

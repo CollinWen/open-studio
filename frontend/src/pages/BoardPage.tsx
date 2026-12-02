@@ -7,7 +7,7 @@
  * time: every way to move around, in one block), then the work, as medium
  * pictures by default, or small or large ones, or rows. There is no intro
  * above: the board's brief (its description, or a picked tag's) is the
- * first tile of the work (BoardBrief), beside the pinned entries; a board
+ * head of the work, across the top (BoardBrief), with the pinned entries under it; a board
  * with nothing on it yet (or a search with no match) still shows its brief,
  * with a line saying so under it. A picked
  * tag or span of months highlights its entries in whichever view is showing.

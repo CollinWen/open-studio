@@ -2,7 +2,10 @@
  * TagNotesEditor: the studio's "tags": every tag as a Ledger line, to write
  * its description (shown as a board's intro when the tag is picked) and set
  * its importance: key (listed first, in black), normal, or hidden (left off
- * the tag line). The control band searches the tags by name.
+ * the tag line). The control band searches the tags (name and description)
+ * and picks rows or grid; in the grid, each tag is a card (its count,
+ * importance and description) that opens the studio's entries searched
+ * for it.
  *
  * Used by StudioPage, which loads the tags.
  */
@@ -18,6 +21,9 @@ import { SearchField } from "../../components/SearchField";
 import { WordChoice } from "../../components/WordChoice";
 import type { Tag, TagImportance } from "../../types/entry";
 import { TextEditor } from "../../components/TextEditor";
+import { matchesSearch } from "./matchesSearch";
+import { StudioCard, StudioCards } from "./StudioCard";
+import { StudioViewChoice, useStudioView } from "./StudioViewChoice";
 
 interface Props {
   tags: Tag[];
@@ -38,17 +44,47 @@ const IMPORTANCE_LABELS: [TagImportance, string][] = [
 ];
 
 export function TagNotesEditor({ tags, query, onSearch }: Props) {
-  const shown = tags.filter((tag) => tag.name.includes(query.toLowerCase()));
+  const view = useStudioView();
+  const shown = tags.filter((tag) => matchesSearch(query, tag.name, tag.description));
+  const importanceOf = (tag: Tag) => IMPORTANCE_LABELS.find(([value]) => value === tag.importance)?.[1];
 
   return (
     <>
-      <ControlBand label="Search" controls={<SearchField value={query} onSearch={onSearch} placeholder="tag names" />} />
+      <ControlBand
+        label="Tags"
+        controls={
+          <div className="browse-controls">
+            <SearchField value={query} onSearch={onSearch} placeholder="tags and what they mean" />
+            <StudioViewChoice />
+          </div>
+        }
+      />
       <LabelRow wide>
-        <Ledger columns={COLUMNS}>
-          {shown.map((tag) => (
-            <TagNotesRow key={tag.name} tag={tag} />
-          ))}
-        </Ledger>
+        {shown.length === 0 && <p className="quiet">No tag matches that.</p>}
+        {view === "grid" && (
+          <StudioCards>
+            {shown.map((tag) => (
+              <StudioCard
+                key={tag.name}
+                to={`/studio?q=${encodeURIComponent(tag.name)}&view=grid`}
+                faded={tag.importance === -1}
+                title={tag.name}
+              >
+                <span className="quiet">
+                  {tag.count} entries · {importanceOf(tag)}
+                </span>
+                <span className="entry-card-why">{tag.description || "no description yet"}</span>
+              </StudioCard>
+            ))}
+          </StudioCards>
+        )}
+        {view === "rows" && shown.length > 0 && (
+          <Ledger columns={COLUMNS}>
+            {shown.map((tag) => (
+              <TagNotesRow key={tag.name} tag={tag} />
+            ))}
+          </Ledger>
+        )}
       </LabelRow>
     </>
   );

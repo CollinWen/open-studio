@@ -34,6 +34,20 @@
   color: var(--paper);
 }
 
+/* The accent pick's swatch (AccentChoice): a small square of each color
+   before its word, edged in paper when its word is picked. */
+.accent-swatch {
+  display: inline-block;
+  width: var(--dot-medium);
+  height: var(--dot-medium);
+  margin-right: 0.4em;
+  vertical-align: -0.05em;
+}
+
+.square.is-picked .accent-swatch {
+  outline: 1px solid var(--paper);
+}
+
 .square.is-primary {
   background: var(--ink);
   color: var(--paper);
@@ -225,6 +239,25 @@ button[type="submit"]:disabled {
 .text-editor-preview {
   cursor: text;
   padding-bottom: calc(var(--line) / 2);
+}
+
+/* Outside a list (an entry's notes, a comment, a manifest, a brief), the
+   field is a framed box, so it's plain where to write: a faint frame drawn
+   just inside its edge (taking no room), the words one square in, half a
+   square above and below (a whole square in all, so it stays on the
+   paper's lines). The frame turns to full ink while you write in it. */
+.text-editor:not(.is-compact) textarea,
+.text-editor:not(.is-compact) .text-editor-preview {
+  box-shadow: none;
+  outline: var(--rule-faint);
+  outline-offset: -1px;
+  padding: calc(var(--grid-square) / 2) var(--grid-square);
+  background: var(--paper);
+}
+
+.text-editor:not(.is-compact) textarea:focus {
+  box-shadow: none;
+  outline-color: var(--ink);
 }
 
 .text-editor-tools {

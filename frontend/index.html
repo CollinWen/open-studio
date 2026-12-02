@@ -12,6 +12,9 @@
         var pick = localStorage.getItem("open-studio-theme");
         var dark = pick ? pick === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
         document.documentElement.dataset.theme = dark ? "dark" : "light";
+        // The accent the owner picked (src/components/AccentChoice.tsx, same key).
+        var accent = localStorage.getItem("open-studio-accent");
+        if (accent) document.documentElement.dataset.accent = accent;
       } catch (e) {}
     </script>
   </head>

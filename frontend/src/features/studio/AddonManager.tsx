@@ -1,7 +1,9 @@
 /**
  * AddonManager: the studio's "add-ons": everything an agent can be given
  * beyond the studio, each defined once for every agent. The control band
- * holds "add add-on". Below, a Ledger of every add-on: its name and what it
+ * holds a search (name, service, guide), rows or grid, and "add add-on".
+ * Below, a Ledger of every add-on (or, with ?view=grid, a card for each,
+ * which opens its guide): its name and what it
  * is (the first line of its guide), what provides it (the sandbox's own
  * tool, or a Composio toolkit), the account it acts as (with "connect",
  * which signs in on Composio's own page), the agents that use it, and
@@ -31,6 +33,10 @@ import type { Agent } from "../../types/agent";
 import { AddonForm } from "./AddonForm";
 import { AddonGuideEditor } from "./AddonGuideEditor";
 import { AddonToolList } from "./AddonToolList";
+import { SearchField } from "../../components/SearchField";
+import { matchesSearch } from "./matchesSearch";
+import { StudioCard, StudioCards } from "./StudioCard";
+import { StudioViewChoice, useStudioView } from "./StudioViewChoice";
 import { summarizeAddon } from "./addonSummary";
 import { useAddonConnection } from "./useAddonConnection";
 import { useAddonWindowParam } from "./useAddonWindowParam";
@@ -38,6 +44,8 @@ import { useAddonWindowParam } from "./useAddonWindowParam";
 interface Props {
   addons: Addon[];
   agents: Agent[];
+  query: string;
+  onSearch: (words: string) => void;
   onChanged: () => void;
 }
 
@@ -49,8 +57,11 @@ const COLUMNS = [
   { label: "manage", span: 2 },
 ];
 
-export function AddonManager({ addons, agents, onChanged }: Props) {
+export function AddonManager({ addons, agents, query, onSearch, onChanged }: Props) {
   const windows = useAddonWindowParam();
+  const view = useStudioView();
+  const shown = addons.filter((addon) => matchesSearch(query, addon.name, addon.service, addon.guide));
+  const usersOf = (addon: Addon) => agents.filter((agent) => agent.addons.includes(addon.name));
   const connection = useAddonConnection(onChanged);
   const [message, setMessage] = useState("");
   // Just added: its window opens before the reloaded list has it.
@@ -72,6 +83,8 @@ export function AddonManager({ addons, agents, onChanged }: Props) {
         label="Add-ons"
         controls={
           <div className="browse-controls">
+            <SearchField value={query} onSearch={onSearch} placeholder="names and guides" />
+            <StudioViewChoice />
             <button type="button" className="square quiet" onClick={windows.openNewAddon}>
               <Icon name="plus" /> add add-on
             </button>
@@ -80,57 +93,76 @@ export function AddonManager({ addons, agents, onChanged }: Props) {
         }
       />
       <LabelRow wide>
-        <Ledger columns={COLUMNS}>
-          {addons.map((addon) => {
-            const users = agents.filter((agent) => agent.addons.includes(addon.name));
-            return (
-              <LedgerRow
-                key={addon.name}
-                cells={[
-                  <>
-                    {addon.name}
-                    <span className="quiet ledger-note">{summarizeAddon(addon.guide)}</span>
-                  </>,
-                  <span className="quiet">
-                    {addon.kind === "sandbox" ? "the sandbox" : "Composio"}
-                    <span className="ledger-note">{addon.service}</span>
-                  </span>,
-                  addon.kind === "sandbox" ? (
-                    <span className="quiet">nothing to connect</span>
-                  ) : (
+        {shown.length === 0 && <p className="quiet">No add-on matches that.</p>}
+        {view === "grid" && (
+          <StudioCards>
+            {shown.map((addon) => (
+              <StudioCard key={addon.name} title={addon.name} onOpen={() => windows.openAddonGuide(addon.name)}>
+                <span className="quiet">
+                  {addon.kind === "sandbox" ? "the sandbox" : "Composio"} · {addon.service}
+                </span>
+                <span className="quiet">
+                  {addon.kind === "sandbox" ? "nothing to connect" : addon.account || "not connected"} ·{" "}
+                  {usersOf(addon).map((agent) => agent.name).join(", ") || "no agent yet"}
+                </span>
+                <span className="entry-card-why">{summarizeAddon(addon.guide)}</span>
+              </StudioCard>
+            ))}
+          </StudioCards>
+        )}
+        {view === "rows" && shown.length > 0 && (
+          <Ledger columns={COLUMNS}>
+            {shown.map((addon) => {
+              const users = usersOf(addon);
+              return (
+                <LedgerRow
+                  key={addon.name}
+                  cells={[
+                    <>
+                      {addon.name}
+                      <span className="quiet ledger-note">{summarizeAddon(addon.guide)}</span>
+                    </>,
+                    <span className="quiet">
+                      {addon.kind === "sandbox" ? "the sandbox" : "Composio"}
+                      <span className="ledger-note">{addon.service}</span>
+                    </span>,
+                    addon.kind === "sandbox" ? (
+                      <span className="quiet">nothing to connect</span>
+                    ) : (
+                      <span className="word-list">
+                        <span className="quiet">{addon.account || "not connected"}</span>
+                        <button type="button" onClick={() => connection.connect(addon.name)}>
+                          {addon.account ? "reconnect" : "connect"}
+                        </button>
+                      </span>
+                    ),
+                    users.length ? (
+                      <span className="word-list">
+                        {users.map((agent) => (
+                          <Link key={agent.name} to={`/studio/agents/${agent.id}`}>
+                            {agent.name}
+                          </Link>
+                        ))}
+                      </span>
+                    ) : (
+                      <span className="quiet">no agent yet</span>
+                    ),
                     <span className="word-list">
-                      <span className="quiet">{addon.account || "not connected"}</span>
-                      <button type="button" onClick={() => connection.connect(addon.name)}>
-                        {addon.account ? "reconnect" : "connect"}
+                      <button type="button" className="quiet" onClick={() => windows.openAddonGuide(addon.name)}>
+                        guide
                       </button>
-                    </span>
-                  ),
-                  users.length ? (
-                    <span className="word-list">
-                      {users.map((agent) => (
-                        <Link key={agent.name} to={`/studio/agents/${agent.id}`}>
-                          {agent.name}
-                        </Link>
-                      ))}
-                    </span>
-                  ) : (
-                    <span className="quiet">no agent yet</span>
-                  ),
-                  <span className="word-list">
-                    <button type="button" className="quiet" onClick={() => windows.openAddonGuide(addon.name)}>
-                      guide
-                    </button>
-                    {!addon.built_in && (
-                      <button type="button" className="quiet" onClick={() => remove(addon)}>
-                        remove
-                      </button>
-                    )}
-                  </span>,
-                ]}
-              />
-            );
-          })}
-        </Ledger>
+                      {!addon.built_in && (
+                        <button type="button" className="quiet" onClick={() => remove(addon)}>
+                          remove
+                        </button>
+                      )}
+                    </span>,
+                  ]}
+                />
+              );
+            })}
+          </Ledger>
+        )}
       </LabelRow>
 
       <PaperWindow

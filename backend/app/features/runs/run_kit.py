@@ -22,7 +22,7 @@ from app.features.runs.sandbox_setup import HARNESSES, TOKEN_VARIABLE
 from app.features.runs.schemas import ALL_BOARDS, HarnessSetup, RunKit, RunOut
 
 # Every agent loads these, beside the skills its owner picked for it.
-BASE_SKILLS = ("open-studio", "studio-collaborator")
+BASE_SKILLS = ("open-studio", "studio-collaborator", "navigating-boards")
 
 
 def build_kit(

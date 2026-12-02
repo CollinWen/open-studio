@@ -6,14 +6,16 @@
  * describeComment), its text, and "reply" and "delete". An open question
  * says it's waiting on you, in full ink. At the foot, a field to comment.
  *
- * Used by EntryPage, under the entry, at #comments (the studio's comments
- * list links here, and it scrolls into view). Looks: .comment-thread in styles/comments.css.
+ * Used by EntryPage, at #comments (the studio's comments list links here,
+ * and it scrolls into view). On a wide screen it's a panel beside the entry
+ * that stays in view, like a chat beside a stream: the thread scrolls on
+ * its own, with the field to comment at its foot; narrower, it drops under
+ * the entry. Looks: .entry-comments and .comment-thread in styles/comments.css.
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { deleteComment, fetchComments } from "../../api/commentsApi";
-import { LabelRow } from "../../components/LabelRow";
 import { MarkdownText } from "../../components/MarkdownText";
 import type { Comment } from "../../types/comment";
 import { CommentForm } from "./CommentForm";
@@ -68,11 +70,13 @@ export function EntryComments({ entryId }: { entryId: string }) {
   );
 
   return (
-    <LabelRow rule="single" label={comments.length ? `Comments (${comments.length})` : "Comments"} className="comments-row">
-      <div id="comments" className="comments">
+    <section id="comments" className="entry-comments" aria-label="Comments">
+      <p className="entry-comments-label">{comments.length ? `Comments (${comments.length})` : "Comments"}</p>
+      <div className="entry-comments-scroll">
         {comments.length > 0 && <ol className="comment-thread">{repliesTo(null).map(drawThread)}</ol>}
-        <CommentForm entryId={entryId} onSent={load} />
+        {comments.length === 0 && <p className="quiet">Nothing yet: agents' thoughts and questions about this entry land here.</p>}
       </div>
-    </LabelRow>
+      <CommentForm entryId={entryId} onSent={load} />
+    </section>
   );
 }

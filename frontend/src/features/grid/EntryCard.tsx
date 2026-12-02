@@ -1,8 +1,10 @@
 /**
  * EntryCard: one entry in the home grid. Its cover picture (if any), then a
  * small wall label: title, "kind · date" (plus how many pictures, if several),
- * and the first lines of "why it's here" (its markdown marks dropped). A write-up has no picture: its
- * title is set large in its place, and its line says "write-up".
+ * led by its marks in the accent when it's new, a write-up or not public
+ * (EntryMarks), and the first lines of "why it's here" (its markdown marks
+ * dropped). An entry with no picture (a write-up, a note) has its title set
+ * large in the picture's place, so its card isn't a thin strip of words.
  * The whole card links to the entry's page.
  *
  * Faded (not hidden) when a tag filter is on and this entry doesn't match,
@@ -16,6 +18,7 @@ import type { Entry } from "../../types/entry";
 import { markdownToPlainText } from "../../components/markdownParser";
 import { formatDate } from "../entries/formatDate";
 import { EntryCover } from "./EntryCover";
+import { EntryMarks, isWriteup } from "./EntryMarks";
 
 interface Props {
   entry: Entry;
@@ -25,17 +28,21 @@ interface Props {
 
 export function EntryCard({ entry, faded, arriveOrder }: Props) {
   const arriving = arriveOrder !== undefined;
-  const writeup = entry.media[0]?.type === "html";
+  const writeup = isWriteup(entry);
+  const pictureless = writeup || entry.media.length === 0;
   return (
     <Link
       to={`/entry/${entry.id}`}
-      className={["entry-card", writeup && "is-writeup", faded && "is-faded", arriving && "is-arriving"].filter(Boolean).join(" ")}
+      className={["entry-card", pictureless && "is-text", faded && "is-faded", arriving && "is-arriving"]
+        .filter(Boolean)
+        .join(" ")}
       style={arriving ? ({ "--arrive-order": arriveOrder } as CSSProperties) : undefined}
     >
       <EntryCover media={entry.media} title={entry.title} />
       <span className="entry-card-title">{entry.title}</span>
       <span className="quiet">
-        {writeup ? "write-up" : entry.kind} · {formatDate(entry.occurred_at)}
+        <EntryMarks entry={entry} />
+        {entry.kind} · {formatDate(entry.occurred_at)}
         {!writeup && entry.media.length > 1 && ` · ${entry.media.length} pictures`}
       </span>
       {entry.description && <span className="entry-card-why">{markdownToPlainText(entry.description)}</span>}
