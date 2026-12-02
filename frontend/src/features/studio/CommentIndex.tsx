@@ -38,7 +38,7 @@ export function CommentIndex() {
 
   useEffect(() => {
     setComments(null);
-    fetchComments({ open: !showAll, q: query, agent, run })
+    fetchComments(filters)
       .then((page) => {
         setComments(page);
         setHasMore(page.length === PAGE_SIZE);

@@ -9,7 +9,7 @@
  * Used by StudioPage, which loads the entries.
  */
 
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { deleteEntry } from "../../api/entriesApi";
 import { ControlBand } from "../../components/ControlBand";
 import { Icon } from "../../components/Icon";
@@ -40,6 +40,9 @@ const COLUMNS = [
 
 export function EntryIndex({ entries, query, onSearch, onEdit, onChanged }: Props) {
   const view = useStudioView();
+  // The plus keeps the rest of the address (?view=grid, ?q=) and adds ?add.
+  const withAdd = new URLSearchParams(useLocation().search);
+  withAdd.set("add", "");
   const words = query.toLowerCase();
   const shown = entries.filter(
     (entry) => entry.title.toLowerCase().includes(words) || entry.tags.some((tag) => tag.includes(words)),
@@ -59,7 +62,7 @@ export function EntryIndex({ entries, query, onSearch, onEdit, onChanged }: Prop
           <div className="browse-controls">
             <SearchField value={query} onSearch={onSearch} placeholder="titles and tags" />
             <StudioViewChoice />
-            <Link to="?add" replace className="icon-button" aria-label="add an entry">
+            <Link to={{ search: withAdd.toString() }} replace className="icon-button" aria-label="add an entry">
               <Icon name="plus" />
             </Link>
           </div>
