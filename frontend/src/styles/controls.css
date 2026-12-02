@@ -34,20 +34,6 @@
   color: var(--paper);
 }
 
-/* The accent pick's swatch (AccentChoice): a small square of each color
-   before its word, edged in paper when its word is picked. */
-.accent-swatch {
-  display: inline-block;
-  width: var(--dot-medium);
-  height: var(--dot-medium);
-  margin-right: 0.4em;
-  vertical-align: -0.05em;
-}
-
-.square.is-picked .accent-swatch {
-  outline: 1px solid var(--paper);
-}
-
 .square.is-primary {
   background: var(--ink);
   color: var(--paper);

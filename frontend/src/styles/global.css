@@ -18,8 +18,8 @@
  * - One typeface (Inter), few sizes. Hierarchy comes from size, ink strength
  *   and space. The only color that isn't the work's is one accent (--accent)
  *   and one shaded paper (--paper-shade), kept for the controls, so moving
- *   around reads apart from the work itself. The accent (red unless the
- *   owner picks another, AccentChoice) also marks a few small words: what's
+ *   around reads apart from the work itself. The accent (a vibrant
+ *   reddish orange) also marks a few small words: what's
  *   new, a write-up, not public (EntryMarks), a board's brief label.
  * - Rules run the full width of the screen: a double rule for major breaks
  *   (under the header, before the footer), a single hairline for minor ones.

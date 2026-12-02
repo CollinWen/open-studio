@@ -23,8 +23,7 @@
  *   comments ( /studio/comments ) what agents wrote on entries: the questions
  *                                 waiting on you (their count is the section's),
  *                                 or every comment
- *   settings ( /studio/settings ) the cog at the end of the line: the accent
- *                                 color, and signing out
+ *   settings ( /studio/settings ) the cog at the end of the line: signing out
  *
  * The lists are loaded by useStudioLists; the large studio mark holds the
  * section until its own list is in. On an agent's or a run's page the
