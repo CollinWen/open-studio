@@ -25,7 +25,13 @@ export interface Agent {
   addons: string[];
   /** The owner's instructions for any of its add-ons, by add-on. Only the owner sees them; others get {}. */
   addon_instructions: Record<string, string>;
+  /** What starts a run for it on its own: a log line addressed to it, a new entry on its boards. */
+  wake_on: WakeOn[];
+  /** With "entry": only new entries with one of these tags; empty: any. */
+  wake_tags: string[];
 }
+
+export type WakeOn = "mention" | "entry";
 
 export type LogLineType = "plan" | "thought" | "finding" | "question" | "status";
 

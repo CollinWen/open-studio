@@ -67,6 +67,13 @@ MIGRATIONS: list[str] = [
     "ALTER TABLE agent_log_line ADD COLUMN reply_to VARCHAR",
     "CREATE INDEX IF NOT EXISTS ix_agent_log_line_reply_to ON agent_log_line (reply_to)",
     "ALTER TABLE agent_log_line ADD COLUMN mentions JSON NOT NULL DEFAULT '[]'",
+    # A mention or a new entry can wake an agent (start a run for it); a run carries its task,
+    # how many hand-offs led to it, and where its sandbox was started.
+    "ALTER TABLE agent ADD COLUMN wake_on JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE agent ADD COLUMN wake_tags JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE run ADD COLUMN task VARCHAR NOT NULL DEFAULT ''",
+    "ALTER TABLE run ADD COLUMN depth INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE run ADD COLUMN launched_on VARCHAR NOT NULL DEFAULT ''",
 ]
 
 

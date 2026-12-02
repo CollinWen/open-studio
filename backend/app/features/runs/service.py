@@ -4,7 +4,8 @@ with a token that says what it may do), describing one, setting up a sandbox
 for it, noting where its harness keeps the session, and finishing it.
 
 The rules for what a run may be given:
-  - only the owner issues tokens; a run token can't start more runs
+  - only the owner issues tokens, by hand or through a wake the owner set up
+    (wakes.py); a run token can't start runs itself
   - the agent must be active and signed on to each of the run's boards (or
     the run reaches all its boards, "*")
   - its add-ons must be its agent's (all of them, unless the owner picks fewer)
@@ -15,7 +16,7 @@ The rules for what a run may be given:
 Used by runs/routes.py and agent_server/run_tools.py. The token itself is
 made in auth/run_tokens.py; the kit's prompt and lines in run_kit.py; the
 sandbox's files and start command in sandbox_setup.py, its AGENTS.md in
-agents/agents_md.py.
+agents/agents_md.py; starting its sandbox on Fly in launcher.py.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -32,6 +33,7 @@ from app.features.agents.agents_md import write_agents_md
 from app.features.agents.models import Agent
 from app.features.boards import service as boards_service
 from app.features.entries import service as entries_service
+from app.features.runs import launcher
 from app.features.runs.models import Run
 from app.features.runs.run_kit import build_kit, build_prompt, run_addon_names, run_skill_names
 from app.features.runs.sandbox_setup import build_sandbox_setup
@@ -49,19 +51,38 @@ class SessionSiteNotAllowedError(RunNotAllowedError):
     """A session link goes to a site not in SESSION_LINK_SITES."""
 
 
-def start_run(db: Session, data: RunCreate, starter: Viewer) -> tuple[Run, str]:
-    """The new run and its token (shown once, in the kit)."""
+def start_run(db: Session, data: RunCreate, starter: Viewer, api_url: str) -> tuple[Run, str]:
+    """The new run and its token (shown once, in the kit). With `launch`, its sandbox is
+    started on the launcher too."""
     if not starter.is_owner:
         raise RunNotAllowedError("Only the owner issues tokens")
     agent = agents_service.get_agent(db, data.agent)
     if agent is None or not agent.active:
         raise RunNotAllowedError(f"No active agent {data.agent}")
+    run, token = issue_run(
+        db, agent, data.boards, data.addons, data.minutes or settings.run_minutes, starter.added_by, data.task
+    )
+    if data.launch:
+        launcher.launch_run(run.id, token, _public(api_url))
+        db.refresh(run)
+    return run, token
+
+
+def issue_run(
+    db: Session,
+    agent: Agent,
+    boards: list[str],
+    addons: list[str] | None,
+    minutes: int,
+    started_by: str,
+    task: str = "",
+    depth: int = 0,
+) -> tuple[Run, str]:
+    """A run for an active agent, checked against what it has: the owner's start_run, or a
+    wake (wakes.py) acting for the owner. Returns it with its token."""
     agent_viewer = Viewer(role="agent", agent_name=agent.name)
-    boards = _checked_boards(db, agent_viewer, data.boards)
-
-    addons = _checked_addons(db, agent, data.addons)
-
-    minutes = data.minutes or settings.run_minutes
+    boards = _checked_boards(db, agent_viewer, boards)
+    addons = _checked_addons(db, agent, addons)
     if minutes > settings.run_minutes_max:
         raise RunNotAllowedError(f"A token can last at most {settings.run_minutes_max // (24 * 60)} days")
     if not settings.run_token_secret:
@@ -72,7 +93,9 @@ def start_run(db: Session, data: RunCreate, starter: Viewer) -> tuple[Run, str]:
         agent_id=agent.id,
         boards=boards,
         addons=addons,
-        started_by=starter.added_by,
+        started_by=started_by,
+        task=task.strip(),
+        depth=depth,
         expires_at=datetime.now(timezone.utc) + timedelta(minutes=minutes),
     )
     db.add(run)
@@ -127,6 +150,21 @@ def scopes_of(run: Run) -> list[str]:
 
 def get_run(db: Session, run_id: str) -> Run | None:
     return db.get(Run, run_id)
+
+
+def is_live(run: Run) -> bool:
+    return _state(run) == "running"
+
+
+def count_runs_started_since(db: Session, agent: Agent, started_by_prefix: str, since: datetime) -> int:
+    """How many of this agent's runs were started this way since then (wakes.py's daily cap)."""
+    query = select(Run).where(Run.agent_id == agent.id, Run.created_at >= since)
+    return sum(1 for run in db.exec(query) if run.started_by.startswith(started_by_prefix))
+
+
+def has_live_run_started_by(db: Session, agent: Agent, started_by_prefix: str) -> bool:
+    query = select(Run).where(Run.agent_id == agent.id, Run.finished_at.is_(None))
+    return any(run.started_by.startswith(started_by_prefix) and is_live(run) for run in db.exec(query))
 
 
 def can_see_run(viewer: Viewer, run: Run) -> bool:

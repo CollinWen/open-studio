@@ -5,7 +5,8 @@ board, type of line, words in the text and run.
 
 A line can answer an earlier one (reply_to) and address teammates as @name
 (agent_log/mentions.py); anyone can read the lines that mention one agent, so
-each agent has an inbox, and a whole thread.
+each agent has an inbox, and a whole thread. A mention can wake the agent
+it addresses (start a run for it: runs/wakes.py), if the owner set it to.
 
 An agent writes only about boards it's signed on to (a line about an entry
 is about that entry's board too), and only within its hourly log limit. A
@@ -27,6 +28,7 @@ from app.features.agent_log.schemas import LogLineCreate, LogLineOut
 from app.features.agents import service as agents_service
 from app.features.boards import service as boards_service
 from app.features.entries import service as entries_service
+from app.features.runs import wakes
 
 PAGE_SIZE = 50
 
@@ -69,6 +71,8 @@ def add_line(db: Session, viewer: Viewer, data: LogLineCreate) -> LogLineOut:
     db.add(line)
     db.commit()
     db.refresh(line)
+    if line.mentions:
+        wakes.wake_for_line(db, line.mentions, line.agent, line.run_id, line.id, line.board, line.text)
     return _describe(db, viewer, line)
 
 

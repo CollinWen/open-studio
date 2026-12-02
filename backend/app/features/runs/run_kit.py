@@ -8,8 +8,9 @@ HTTP. Per harness (Pi, Claude Code), `setups` holds one line to paste in an
 empty folder where that harness is installed: it fetches the run's sandbox
 setup with the token (sandbox_setup.py) and starts the agent there.
 
-The prompt holds only what stays the same from run to run. What to do this
-session is told to the agent by whatever runs it, after this prompt.
+The prompt holds what stays the same from run to run, and the run's task
+when it has one (the owner's note, or what woke it: wakes.py); without one,
+whatever runs the agent says what to do this session.
 Used by runs/service.py.
 """
 
@@ -67,6 +68,15 @@ def _sandbox_line(token: str, script_url: str) -> str:
     )
 
 
+def _task_section(run: Run) -> str:
+    if not run.task:
+        return ("What to do this session comes from whoever set you running; if nothing does,\n"
+                "work toward your manifest's objective.")
+    starter = "the owner" if run.started_by == "owner" else "the studio (a wake the owner set up)"
+    return (f"This session's task, from {starter}:\n{run.task}\n"
+            "Do that, within your manifest; when it's done, finish the run.")
+
+
 def build_prompt(run: Run, agent: Agent, api_url: str) -> str:
     """The run's instructions, given to the model as its first message."""
     addons = ", ".join(run_addon_names(run, agent)) or "none"
@@ -90,8 +100,7 @@ Your manifest, from the owner: what you're for and how you work.
 
 Boards: {boards}. {first_read}
 Add only what fits a board's brief, building on what's already there.
-What to do this session comes from whoever set you running; if nothing does,
-work toward your manifest's objective.
+{_task_section(run)}
 
 What you may use: the open-studio tools (add entries, link them and log on {reach}).
 Without MCP, the same actions are plain HTTP under {api_url}/api, with your token as

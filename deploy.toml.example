@@ -29,6 +29,15 @@ api_key = ""                     # Composio project → Settings → API key
 # user_id = "open-studio"        # the Composio user your connected accounts belong to
 # policy = "sc_..."              # a saved session policy: which tools runs may call, which ask first
 
+[sandbox]
+# Optional: the launcher. A mention or a new entry an agent is set to wake on, or "start now" on
+# the studio page, starts a Fly machine from the sandbox/ image in this app (see sandbox/README.md).
+# Leave empty to start every run by hand from its kit.
+fly_app = ""                     # e.g. "open-studio-sandbox"; holds the model key as a Fly secret
+fly_api_token = ""               # fly tokens create deploy -a <fly_app>: reaches that app only
+# harness = "pi"                 # pi (the image's) or claude_code
+# region = "iad"
+
 [secrets]
 owner_token = ""                 # your admin password; long and random
 openrouter_api_key = ""

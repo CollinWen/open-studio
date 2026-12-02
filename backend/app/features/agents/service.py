@@ -1,7 +1,7 @@
 """
 Agent service: the owner adding, changing, pausing and removing agents
 (their description, manifest, boards, skills, add-ons and the instructions
-for each add-on), and an agent setting its own status line. An agent's
+for each add-on, and what wakes them), and an agent setting its own status line. An agent's
 skills must be in the skill catalog (skills/service.py) and its add-ons
 defined (addons/service.py), so a run can always set them up. Its
 instructions are shown only to the owner.
@@ -82,6 +82,8 @@ def create_agent(db: Session, data: AgentCreate) -> Agent:
         skills=data.skills,
         addons=list(dict.fromkeys(data.addons)),
         addon_instructions=_kept_instructions(data.addons, data.addon_instructions),
+        wake_on=list(dict.fromkeys(data.wake_on)),
+        wake_tags=_clean_tags(data.wake_tags),
     )
     db.add(agent)
     db.commit()
@@ -101,6 +103,10 @@ def update_agent(db: Session, agent: Agent, changes: AgentUpdate) -> Agent:
         fields["addon_instructions"] = _kept_instructions(
             fields.get("addons", agent.addons), fields.get("addon_instructions", agent.addon_instructions)
         )
+    if "wake_on" in fields:
+        fields["wake_on"] = list(dict.fromkeys(fields["wake_on"]))
+    if "wake_tags" in fields:
+        fields["wake_tags"] = _clean_tags(fields["wake_tags"])
     boards = fields.pop("boards", None)
     for field, value in fields.items():
         setattr(agent, field, value)
@@ -110,6 +116,10 @@ def update_agent(db: Session, agent: Agent, changes: AgentUpdate) -> Agent:
         _sign_on_to_boards(db, agent.name, boards)
     db.refresh(agent)
     return agent
+
+
+def _clean_tags(tags: list[str]) -> list[str]:
+    return list(dict.fromkeys(tag.strip().lower() for tag in tags if tag.strip()))
 
 
 def _kept_instructions(addons: list[str], instructions: dict[str, str]) -> dict[str, str]:

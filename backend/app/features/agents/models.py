@@ -8,7 +8,7 @@ one per session (features/runs/). Which boards an agent
 may add to is kept on the board (boards/models.py, Board.agents); its own
 short id, its manifest (its standing job), its skills, the add-ons it uses
 (defined once for the studio, addons/models.py) and the owner's
-instructions for each are kept here.
+instructions for each, and what wakes it (starts a run for it on its own), are kept here.
 """
 
 import uuid
@@ -52,6 +52,13 @@ class Agent(SQLModel, table=True):
     # The owner's instructions for this agent, by add-on name, in markdown: how they want it
     # used here, beside the add-on's own guide. Both go into each run's AGENTS.md.
     addon_instructions: dict = Field(default_factory=dict, sa_column=Column(JSON))
+
+    # What starts a run for it without the owner (runs/wakes.py): "mention" (a log line
+    # addressed to it) and "entry" (a new entry on one of its boards, by anyone but itself).
+    wake_on: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    # With "entry": only entries with one of these tags (as saved; suggested tags come later).
+    # Empty: any new entry.
+    wake_tags: list[str] = Field(default_factory=list, sa_column=Column(JSON))
 
     # A paused agent can still read, like any visitor, but can't add or log anything.
     active: bool = True

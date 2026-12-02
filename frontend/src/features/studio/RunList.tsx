@@ -1,7 +1,8 @@
 /**
  * RunList: the studio's "runs": every token issued, since each is a run (one
  * session). A Ledger of them, newest first: the run's id (and, once it's
- * done, the agent's summary), then links to its lines in the agent log and
+ * done, the agent's summary; its task, and why its sandbox couldn't be
+ * started, if so), then links to its lines in the agent log and
  * to each entry it added; the agent and its id, with the add-ons the run
  * may use; the boards; its state and how long ago; and a link to the
  * harness's own session (a claude.ai/code page, say) when the agent left
@@ -72,7 +73,12 @@ export function RunList({ runs, entries, agent }: Props) {
               className={run.state === "expired" ? "is-faded" : undefined}
               cells={[
                 <>
-                  <span className="quiet">{run.id}</span>
+                  <span className="quiet">
+                    {run.id}
+                    {run.started_by.startsWith("wake:") && ` · woken by ${run.started_by === "wake:entry" ? "an entry" : "a mention"}`}
+                  </span>
+                  {run.task && <span className="ledger-note">{run.task}</span>}
+                  {run.launched_on.startsWith("failed") && <span className="ledger-note quiet">{run.launched_on}</span>}
                   {run.summary && <span className="ledger-note">{run.summary}</span>}
                   <span className="ledger-note">
                     <span className="word-list">
