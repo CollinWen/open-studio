@@ -11,8 +11,8 @@ yet becomes an unlisted note entry, titled as the question, with the
 question as its first comment, so every conversation hangs off an entry.
 A comment addresses teammates as @name (comments/mentions.py; a reply also
 addresses whoever wrote what it answers); the comments that mention an agent
-are its inbox (mentioning=). A mention can wake the agent it addresses (start
-a run for it: runs/wakes.py), if the owner set it to.
+are its inbox (mentioning=). A mention can start a run for the agent it
+addresses, if it has a mention trigger (runs/trigger_firing.py).
 Used by comments/routes.py and agent_server/comment_tools.py.
 """
 
@@ -78,9 +78,9 @@ def add_comment(db: Session, viewer: Viewer, data: CommentCreate) -> CommentOut:
     db.refresh(comment)
     if mentions:
         # Imported here, not at the top, because runs reads comments through this file.
-        from app.features.runs import wakes
+        from app.features.runs import trigger_firing
 
-        wakes.wake_for_comment(db, mentions, writer, comment.run_id, comment.id, entry.id, entry.title, entry.board, comment.text)
+        trigger_firing.fire_for_comment(db, mentions, writer, comment.run_id, comment.id, entry.id, entry.title, entry.board, comment.text)
     return _describe(db, comment, entry)
 
 

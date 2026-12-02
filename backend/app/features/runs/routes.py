@@ -23,6 +23,8 @@ Run endpoints:
                                the same for a named run (the owner, or the run's agent)
   POST /api/runs/plans         write a plan {text, board} on the run of the token
                                presented (agents on a run)
+  POST /api/runs/{id}/status   the run's one line on what it's doing now {text}
+                               (the owner, or the run's agent, while it's live)
   POST /api/runs/{id}/session  note where the harness keeps its session (a link the
                                owner can follow to watch the agent work)
                                (the owner, or the run's agent, while it's live; only
@@ -47,7 +49,7 @@ from app.database import get_db
 from app.features.runs import run_notes, service
 from app.features.runs.models import Run
 from app.features.runs.sandbox_script import write_refusal_script, write_sandbox_script
-from app.features.runs.schemas import HarnessName, RunCreate, RunFinish, RunKit, RunOut, PlanCreate, RunNoteOut, RunSession, SandboxSetup
+from app.features.runs.schemas import HarnessName, RunCreate, RunFinish, RunKit, RunOut, PlanCreate, RunNoteOut, RunSession, RunStatus, SandboxSetup
 from app.features.skills.service import SkillsUnavailableError, UnknownSkillsError
 
 router = APIRouter(prefix="/runs", tags=["runs"])
@@ -185,6 +187,14 @@ def set_run_session(run_id: str, data: RunSession, viewer: Viewer = Depends(curr
     except service.RunNotAllowedError as error:
         raise HTTPException(status_code=409, detail=str(error))
     return service.describe_run(db, run)
+
+
+@router.post("/{run_id}/status", response_model=RunOut)
+def set_run_status(run_id: str, data: RunStatus, viewer: Viewer = Depends(current_viewer), db: Session = Depends(get_db)):
+    run = _visible(run_id, viewer, db)
+    if not service.is_live(run):
+        raise HTTPException(status_code=409, detail="This run is over")
+    return service.describe_run(db, service.set_run_status(db, run, data.text))
 
 
 @router.post("/{run_id}/finish", response_model=RunOut)

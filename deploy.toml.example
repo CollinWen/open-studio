@@ -30,7 +30,7 @@ api_key = ""                     # Composio project → Settings → API key
 # policy = "sc_..."              # a saved session policy: which tools runs may call, which ask first
 
 [sandbox]
-# Optional: the launcher. A mention or a new entry an agent is set to wake on, or "start now" on
+# Optional: the launcher. A trigger (a mention, a new entry, a schedule) or "start a run" on
 # the studio page, starts a Fly machine from the sandbox/ image in this app (see sandbox/README.md).
 # Leave empty to start every run by hand from its kit.
 fly_app = ""                     # e.g. "open-studio-sandbox"; holds the model key as a Fly secret

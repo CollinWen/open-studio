@@ -6,7 +6,9 @@
  * manifest (types/agent.ts).
  */
 
-export type RunState = "running" | "finished" | "expired";
+/** starting (issued, nothing heard yet), working (its agent has called in), done (finished:
+ * token retired, sandbox stopped) or expired (ran out first). */
+export type RunState = "starting" | "working" | "done" | "expired";
 
 /** In a run's boards: every board its agent is signed on to, now or later. */
 export const ALL_BOARDS = "*";
@@ -20,9 +22,9 @@ export interface Run {
   boards: string[];
   /** The add-ons it may use, by name: its agent's, or fewer. */
   addons: string[];
-  /** "owner", or "wake:mention" / "wake:entry" for a run a wake started. */
+  /** "owner", or "trigger:mention" / "trigger:entry" / "trigger:schedule". */
   started_by: string;
-  /** What this session is for: the owner's note, or what woke it. "" when its harness says. */
+  /** What this session is for: the owner's note, or what set it off. "" when its harness says. */
   task: string;
   /** How many hand-offs led to it: 0 when the owner started it. */
   depth: number;
@@ -36,6 +38,10 @@ export interface Run {
   /** What the agent says it did, left when it finished. */
   summary: string;
   state: RunState;
+  /** The agent's one line on what this run is doing now. */
+  status: string;
+  /** When its agent first called in; null while it's starting. */
+  started_at: string | null;
   scopes: string[];
   /** Ids of the entries it added. */
   added: string[];
@@ -66,7 +72,7 @@ export interface RunCreate {
   minutes: number;
   /** What this session is for, written into its prompt. */
   task?: string;
-  /** Start its sandbox now, on the studio's launcher (a Fly machine). */
+  /** Start its sandbox now, on the studio's launcher (a Fly machine); such a run is short. */
   launch?: boolean;
 }
 

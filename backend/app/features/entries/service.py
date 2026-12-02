@@ -11,8 +11,8 @@ media changes, the words of its write-ups are read back (media/service.py).
 After every save that changes an entry's meaning, its parts are read and it is
 tagged and embedded in the background (enrichment_queue.py), so saving never waits. An agent can't add a second entry for a link
 that is already in the studio; it gets the existing one back instead. A new
-entry can wake the agents set to wake on new entries on its board
-(runs/wakes.py).
+entry can start runs for the agents on its board with a new-entry trigger
+(runs/trigger_firing.py).
 
 Long collections can be read a page at a time (list_entry_page). Other
 features (related, search, tags, entry_links, runs, agent_server) read entries
@@ -114,16 +114,16 @@ def create_entry(db: Session, data: EntryCreate, viewer: Viewer) -> Entry:
     db.commit()
     queue_enrichment(entry.id)
     db.refresh(entry)
-    _wake_agents_for(db, entry)
+    _fire_entry_triggers(db, entry)
     return entry
 
 
-def _wake_agents_for(db: Session, entry: Entry) -> None:
-    """Start runs for the agents set to wake on new entries here (runs/wakes.py). Imported here,
-    not at the top, because runs reads entries through this file."""
-    from app.features.runs import wakes
+def _fire_entry_triggers(db: Session, entry: Entry) -> None:
+    """Start runs for the agents with a new-entry trigger here (runs/trigger_firing.py). Imported
+    here, not at the top, because runs reads entries through this file."""
+    from app.features.runs import trigger_firing
 
-    wakes.wake_for_entry(db, entry.board, entry.id, entry.title, entry.tags, entry.added_by, entry.run_id)
+    trigger_firing.fire_for_entry(db, entry.board, entry.id, entry.title, entry.tags, entry.added_by, entry.run_id)
 
 
 def list_entry_ids_added_in_run(db: Session, run_id: str) -> list[str]:

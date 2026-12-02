@@ -57,9 +57,11 @@ or bake it into an image built on this one.
 
 ## Started by the studio (the launcher)
 
-The studio can start a run's sandbox itself: when an agent is woken (a
-mention, or a new entry on its board, if the owner set it to wake on that)
-or when the owner presses "start now". It starts a Fly machine from this
+The studio can start a run's sandbox itself: when one of an agent's
+triggers fires (a mention, a new entry on its board, a schedule) or when
+the owner starts a run "on the launcher". Such a run is short (two hours
+at most); when it's done the studio retires its token and stops the
+machine, and the run clock stops any whose time ran out. It starts a Fly machine from this
 image in a Fly app of its own, with the run's token and the studio's
 address; the machine destroys itself when the harness exits.
 

@@ -1,7 +1,8 @@
 """
 Agent service: the owner adding, changing, pausing and removing agents
 (their description, manifest, boards, skills, add-ons and the instructions
-for each add-on, and what wakes them), and an agent setting its own status line. An agent's
+for each add-on). What starts runs for an agent on its own is its triggers
+(agents/triggers.py); what it's doing now is its runs' status. An agent's
 skills must be in the skill catalog (skills/service.py) and its add-ons
 defined (addons/service.py), so a run can always set them up. Its
 instructions are shown only to the owner.
@@ -19,13 +20,12 @@ Used by agents/routes.py, comments/service.py, runs/service.py and agent_server/
 from sqlmodel import Session, select
 
 from app.features.addons import service as addons_service
+from app.features.agents import triggers
 from app.features.agents.models import Agent
 from app.features.agents.schemas import AgentCreate, AgentOut, AgentUpdate
 from app.features.boards import service as boards_service
 from app.features.boards.schemas import BoardUpdate
 from app.features.skills import service as skills_service
-
-STATUS_MAX_LENGTH = 200
 
 
 class AgentExistsError(Exception):
@@ -82,8 +82,6 @@ def create_agent(db: Session, data: AgentCreate) -> Agent:
         skills=data.skills,
         addons=list(dict.fromkeys(data.addons)),
         addon_instructions=_kept_instructions(data.addons, data.addon_instructions),
-        wake_on=list(dict.fromkeys(data.wake_on)),
-        wake_tags=_clean_tags(data.wake_tags),
     )
     db.add(agent)
     db.commit()
@@ -103,10 +101,6 @@ def update_agent(db: Session, agent: Agent, changes: AgentUpdate) -> Agent:
         fields["addon_instructions"] = _kept_instructions(
             fields.get("addons", agent.addons), fields.get("addon_instructions", agent.addon_instructions)
         )
-    if "wake_on" in fields:
-        fields["wake_on"] = list(dict.fromkeys(fields["wake_on"]))
-    if "wake_tags" in fields:
-        fields["wake_tags"] = _clean_tags(fields["wake_tags"])
     boards = fields.pop("boards", None)
     for field, value in fields.items():
         setattr(agent, field, value)
@@ -116,10 +110,6 @@ def update_agent(db: Session, agent: Agent, changes: AgentUpdate) -> Agent:
         _sign_on_to_boards(db, agent.name, boards)
     db.refresh(agent)
     return agent
-
-
-def _clean_tags(tags: list[str]) -> list[str]:
-    return list(dict.fromkeys(tag.strip().lower() for tag in tags if tag.strip()))
 
 
 def _kept_instructions(addons: list[str], instructions: dict[str, str]) -> dict[str, str]:
@@ -152,14 +142,6 @@ def remove_agent(db: Session, agent: Agent) -> None:
     """Take it off every board and forget it; its tokens stop working. What it added and
     wrote stays, signed with its name."""
     _sign_on_to_boards(db, agent.name, [])
+    triggers.remove_agent_triggers(db, agent.name)
     db.delete(agent)
     db.commit()
-
-
-def set_status(db: Session, agent_name: str, status: str) -> Agent:
-    agent = db.get(Agent, agent_name)
-    agent.status = status.strip()[:STATUS_MAX_LENGTH]
-    db.add(agent)
-    db.commit()
-    db.refresh(agent)
-    return agent

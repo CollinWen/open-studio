@@ -13,8 +13,8 @@
  *                                 each defined once: its guide, the account it
  *                                 acts as (connected on Composio's page)
  *   agents   ( /studio/agents )   every agent, as rows or cards; add one
- *     one    ( /studio/agents/<id> )  its page: change, pause, issue tokens;
- *                                 its facts and manifest, latest runs and comments
+ *     one    ( /studio/agents/<id> )  its page: start a run, change, pause;
+ *                                 about · triggers · runs · comments (?part=)
  *   runs     ( /studio/runs )     every token issued (each is a run), named by
  *                                 its agent and when it started; ?agent=
  *                                 narrows to one agent
@@ -143,7 +143,7 @@ export function StudioPage() {
               <AddonManager addons={addons} agents={agents} onChanged={reload} />
             )}
             {section === "agents" && !item && agents && boards && addons && (
-              <AgentManager agents={agents} boards={boards} addons={addons} onChanged={reload} />
+              <AgentManager agents={agents} boards={boards} addons={addons} runs={runs ?? []} onChanged={reload} />
             )}
             {agent && agents && boards && addons && runs && (
               <AgentDetail agent={agent} agents={agents} boards={boards} addons={addons} runs={runs} onChanged={reload} />

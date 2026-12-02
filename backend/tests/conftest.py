@@ -17,6 +17,7 @@ os.environ["OPENROUTER_API_KEY"] = ""
 os.environ["READ_IN_BACKGROUND"] = "false"
 os.environ["LAUNCH_IN_BACKGROUND"] = "false"
 os.environ["FLY_API_TOKEN"] = ""
+os.environ["RUN_CLOCK"] = "false"
 os.environ["AGENT_WRITES_PER_HOUR"] = "5"
 
 import pytest  # noqa: E402

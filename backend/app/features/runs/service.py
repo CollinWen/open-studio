@@ -4,8 +4,8 @@ with a token that says what it may do), describing one, setting up a sandbox
 for it, noting where its harness keeps the session, and finishing it.
 
 The rules for what a run may be given:
-  - only the owner issues tokens, by hand or through a wake the owner set up
-    (wakes.py); a run token can't start runs itself
+  - only the owner issues tokens, by hand or through a trigger the owner set
+    (trigger_firing.py); a run token can't start runs itself
   - the agent must be active and signed on to each of the run's boards (or
     the run reaches all its boards, "*")
   - its add-ons must be its agent's (all of them, unless the owner picks fewer)
@@ -16,7 +16,12 @@ The rules for what a run may be given:
 Used by runs/routes.py and agent_server/run_tools.py. The token itself is
 made in auth/run_tokens.py; the kit's prompt and lines in run_kit.py; the
 sandbox's files and start command in sandbox_setup.py, its AGENTS.md in
-agents/agents_md.py; starting its sandbox on Fly in launcher.py.
+agents/agents_md.py; starting and stopping its sandbox on Fly in launcher.py.
+
+A run goes starting (issued, nothing heard yet) → working (its agent has
+called in; live_runs.py) → done (finished: token retired, sandbox stopped),
+or expired if its time ran out first. Its status is the agent's one line on
+what it's doing now.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -42,6 +47,7 @@ from app.features.runs.schemas import ALL_BOARDS, RunCreate, RunKit, RunOut, San
 
 LIST_LIMIT = 100
 SUMMARY_MAX_LENGTH = 4000
+STATUS_MAX_LENGTH = 200
 
 
 class RunNotAllowedError(Exception):
@@ -60,9 +66,11 @@ def start_run(db: Session, data: RunCreate, starter: Viewer, api_url: str) -> tu
     agent = agents_service.get_agent(db, data.agent)
     if agent is None or not agent.active:
         raise RunNotAllowedError(f"No active agent {data.agent}")
-    run, token = issue_run(
-        db, agent, data.boards, data.addons, data.minutes or settings.run_minutes, starter.added_by, data.task
-    )
+    # A run the studio starts has nothing watching it but its token's end, so it's always short.
+    minutes = data.minutes or (settings.trigger_run_minutes if data.launch else settings.run_minutes)
+    if data.launch and minutes > settings.launched_run_minutes_max:
+        raise RunNotAllowedError(f"A run the studio starts lasts at most {settings.launched_run_minutes_max} minutes")
+    run, token = issue_run(db, agent, data.boards, data.addons, minutes, starter.added_by, data.task)
     if data.launch:
         launcher.launch_run(run.id, token, _public(api_url))
         db.refresh(run)
@@ -80,7 +88,7 @@ def issue_run(
     depth: int = 0,
 ) -> tuple[Run, str]:
     """A run for an active agent, checked against what it has: the owner's start_run, or a
-    wake (wakes.py) acting for the owner. Returns it with its token."""
+    trigger (trigger_firing.py) acting for the owner. Returns it with its token."""
     agent_viewer = Viewer(role="agent", agent_name=agent.name)
     boards = _checked_boards(db, agent_viewer, boards)
     addons = _checked_addons(db, agent, addons)
@@ -117,7 +125,7 @@ def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> San
     """What a fresh sandbox writes and runs to start this run in this harness: its prompt,
     skills, AGENTS.md and studio connection. Only while the run is live. Raises
     skills_service.UnknownSkillsError if one of its skills has gone."""
-    if _state(run) != "running":
+    if not is_live(run):
         raise RunNotAllowedError(f"This run has {'finished' if run.finished_at else 'run out'}")
     agent = _agent_of(db, run)
     api_url = _public(api_url)
@@ -154,13 +162,20 @@ def get_run(db: Session, run_id: str) -> Run | None:
 
 
 def is_live(run: Run) -> bool:
-    return _state(run) == "running"
+    """Its token still works: starting or working."""
+    return _state(run) in ("starting", "working")
 
 
 def count_runs_started_since(db: Session, agent: Agent, started_by_prefix: str, since: datetime) -> int:
-    """How many of this agent's runs were started this way since then (wakes.py's daily cap)."""
+    """How many of this agent's runs were started this way since then (the triggers' daily cap)."""
     query = select(Run).where(Run.agent_id == agent.id, Run.created_at >= since)
     return sum(1 for run in db.exec(query) if run.started_by.startswith(started_by_prefix))
+
+
+def list_live_runs(db: Session, agent: str) -> list[Run]:
+    """This agent's runs whose tokens still work, newest first."""
+    query = select(Run).where(Run.agent == agent, Run.finished_at.is_(None)).order_by(Run.created_at.desc())
+    return [run for run in db.exec(query) if is_live(run)]
 
 
 def has_live_run_started_by(db: Session, agent: Agent, started_by_prefix: str) -> bool:
@@ -200,7 +215,7 @@ def describe_run(db: Session, run: Run) -> RunOut:
 def set_run_session(db: Session, run: Run, url: str) -> Run:
     """Note where the harness keeps this run's session. Only while the run is live,
     and only to an allowed site (SESSION_LINK_SITES)."""
-    if _state(run) != "running":
+    if not is_live(run):
         raise RunNotAllowedError(f"This run has {'finished' if run.finished_at else 'run out'}")
     if not _is_allowed_session_site(url):
         raise SessionSiteNotAllowedError(f"Session links may only go to: {', '.join(settings.session_link_sites)}")
@@ -212,14 +227,31 @@ def set_run_session(db: Session, run: Run, url: str) -> Run:
 
 
 def finish_run(db: Session, run: Run, summary: str) -> Run:
-    """End the run: its token stops working. Finishing twice keeps the first summary."""
+    """End the run: it's done, its token stops working, and a sandbox the studio started for
+    it is stopped. Finishing twice keeps the first summary."""
     if run.finished_at is None:
         run.finished_at = datetime.now(timezone.utc)
         run.summary = summary.strip()[:SUMMARY_MAX_LENGTH]
         db.add(run)
         db.commit()
         db.refresh(run)
+        launcher.stop_sandbox(run.id)
     return run
+
+
+def set_run_status(db: Session, run: Run, text: str) -> Run:
+    """The agent's one line on what this run is doing now."""
+    run.status = text.strip()[:STATUS_MAX_LENGTH]
+    db.add(run)
+    db.commit()
+    db.refresh(run)
+    return run
+
+
+def list_runs_to_stop(db: Session) -> list[Run]:
+    """Runs that ran out with a sandbox the studio started still marked as running (run_clock.py)."""
+    query = select(Run).where(Run.finished_at.is_(None), Run.launched_on.startswith("fly:"))
+    return [run for run in db.exec(query) if _state(run) == "expired"]
 
 
 def _agent_of(db: Session, run: Run) -> Agent:
@@ -277,8 +309,10 @@ def _is_allowed_session_site(url: str) -> bool:
 
 def _state(run: Run) -> str:
     if run.finished_at is not None:
-        return "finished"
-    return "expired" if _aware(run.expires_at) <= datetime.now(timezone.utc) else "running"
+        return "done"
+    if _aware(run.expires_at) <= datetime.now(timezone.utc):
+        return "expired"
+    return "working" if run.started_at else "starting"
 
 
 def _aware(moment: datetime) -> datetime:

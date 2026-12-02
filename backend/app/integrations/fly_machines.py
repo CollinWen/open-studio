@@ -1,7 +1,7 @@
 """
 Fly Machines client: starts one machine in a Fly app from an image, with
 some environment variables, set to destroy itself when its program exits
-and never to restart. The app's own Fly secrets are given to the machine
+and never to restart; and destroys one. The app's own Fly secrets are given to the machine
 by Fly, so keys set there never pass through here.
 
 Knows nothing about runs or agents: runs/launcher.py decides what to start.
@@ -56,3 +56,21 @@ def start_machine(app: str, image: str, env: dict[str, str], name: str, memory_m
     if response.status_code >= 400:
         raise FlyMachinesError(f"Fly said {response.status_code}: {response.text[:300]}")
     return response.json().get("id", "")
+
+
+def destroy_machine(app: str, machine_id: str) -> None:
+    """Stop and remove a machine. One that's already gone counts as done."""
+    if not is_configured():
+        raise FlyMachinesError("Set FLY_API_TOKEN and SANDBOX_FLY_APP to stop sandboxes")
+    try:
+        response = httpx.delete(
+            f"{settings.fly_machines_url}/apps/{app}/machines/{machine_id}",
+            params={"force": "true"},
+            headers={"Authorization": f"Bearer {settings.fly_api_token}"},
+            timeout=TIMEOUT_SECONDS,
+            verify=_ssl_context,
+        )
+    except httpx.HTTPError as error:
+        raise FlyMachinesError(f"Couldn't reach Fly: {error}") from error
+    if response.status_code >= 400 and response.status_code != 404:
+        raise FlyMachinesError(f"Fly said {response.status_code}: {response.text[:300]}")

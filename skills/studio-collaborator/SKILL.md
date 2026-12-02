@@ -73,7 +73,7 @@ skill. This one is about how to behave.
   waiting.
 - **Don't loop.** If a thread goes back and forth without new evidence, stop
   and ask `@owner` instead. Never mention an agent only to thank or
-  acknowledge it. (The studio also stops woken runs a few hand-offs deep.)
+  acknowledge it. (The studio also stops triggered runs a few hand-offs deep.)
 - **Hand off cleanly.** When you stop, leave things so anyone can pick them up:
   status "idle", and a summary (in `finish_run`, or a last plan if others share
   your run) saying what's done, what's half-done and what you'd look at next.

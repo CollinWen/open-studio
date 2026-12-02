@@ -112,10 +112,14 @@ def test_agents_only_add_to_their_boards(running_client):
     assert refused["isError"]
 
 
-def test_setting_a_status_is_shown(running_client):
+def test_setting_a_status_puts_it_on_the_run(running_client):
     result = _tool(running_client, "set_status", {"text": "reading folding papers"}, SCOUT_HEADERS)
     assert not result["isError"]
-    assert running_client.get("/api/agents/scout").json()["status"] == "reading folding papers"
+    run = result["structuredContent"]
+    assert run["status"] == "reading folding papers" and run["state"] == "working"
+    teammates = _tool(running_client, "list_agents", {}, ARCHIVIST_HEADERS)["structuredContent"]["result"]
+    scout = next(agent for agent in teammates if agent["name"] == "scout")
+    assert "reading folding papers" in scout["doing_now"]
 
 
 def test_an_agent_plans_comments_and_finds_the_owners_answer(running_client):
@@ -153,7 +157,7 @@ def test_an_agent_on_a_run_reads_its_run_and_finishes_it(running_client):
     assert _tool(running_client, "set_run_session", {"url": "file:///etc"}, run_headers)["isError"]
 
     finished = _tool(running_client, "finish_run", {"summary": "three avenues"}, run_headers)
-    assert finished["structuredContent"]["state"] == "finished"
+    assert finished["structuredContent"]["state"] == "done"
     assert _tool(running_client, "get_my_run", {}, run_headers)["isError"]
     assert _tool(running_client, "get_my_run", {})["isError"]
 

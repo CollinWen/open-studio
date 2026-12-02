@@ -59,16 +59,23 @@ class Settings:
         for site in os.environ.get("SESSION_LINK_SITES", "claude.ai").split(",")
         if site.strip()
     )
-    # Wakes (runs/wakes.py): a mention of an agent, or a new entry on its board, starts a short
-    # run for it, if the owner set the agent to wake on it. How long a woken run's token
-    # works; how many woken runs one agent may have a day (each costs a model's session); and
-    # how many hand-offs deep a chain of woken runs may go (A wakes B wakes C...), so agents
-    # can't keep waking each other.
-    wake_run_minutes: int = int(os.environ.get("WAKE_RUN_MINUTES", "60"))
-    wake_runs_per_day: int = int(os.environ.get("WAKE_RUNS_PER_DAY", "6"))
-    wake_depth_max: int = int(os.environ.get("WAKE_DEPTH_MAX", "3"))
+    # Triggers (runs/trigger_firing.py): a mention of an agent, a new entry on its board or a
+    # time of day starts a run for it, if the owner gave it a trigger for that. How long a
+    # triggered run's token
+    # works; how many triggered runs one agent may have a day (each costs a model's session);
+    # and how many hand-offs deep a chain of them may go (A mentions B mentions C...), so agents
+    # can't keep starting each other.
+    trigger_run_minutes: int = int(os.environ.get("TRIGGER_RUN_MINUTES", "60"))
+    trigger_runs_per_day: int = int(os.environ.get("TRIGGER_RUNS_PER_DAY", "6"))
+    trigger_depth_max: int = int(os.environ.get("TRIGGER_DEPTH_MAX", "3"))
+    # A run whose sandbox the studio starts (a trigger, or the owner's "start now") is always
+    # short: at most this long, so nothing left running can go on and on.
+    launched_run_minutes_max: int = int(os.environ.get("LAUNCHED_RUN_MINUTES_MAX", "120"))
+    # The studio's clock (runs/run_clock.py): once a minute it fires schedule triggers and stops
+    # the sandboxes of runs that ran out. Off in tests. Fires only while the backend is awake.
+    run_clock: bool = os.environ.get("RUN_CLOCK", "true").lower() != "false"
 
-    # The launcher (runs/launcher.py): where a woken run, or one the owner starts now, gets a
+    # The launcher (runs/launcher.py): where a triggered run, or one the owner starts now, gets a
     # sandbox. A Fly machine in its own app (SANDBOX_FLY_APP) from the sandbox/ image, which
     # destroys itself when the harness exits. The harness's model key is a Fly secret on that
     # app, never here. FLY_API_TOKEN may only reach that app (fly tokens create deploy -a <app>).
