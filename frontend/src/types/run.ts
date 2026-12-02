@@ -20,8 +20,14 @@ export interface Run {
   boards: string[];
   /** The add-ons it may use, by name: its agent's, or fewer. */
   addons: string[];
-  /** "owner" or "agent:<name>". */
+  /** "owner", or "wake:mention" / "wake:entry" for a run a wake started. */
   started_by: string;
+  /** What this session is for: the owner's note, or what woke it. "" when its harness says. */
+  task: string;
+  /** How many hand-offs led to it: 0 when the owner started it. */
+  depth: number;
+  /** Where its sandbox was started ("fly:<machine id>"), or why it couldn't be ("failed: ..."). */
+  launched_on: string;
   created_at: string;
   expires_at: string;
   finished_at: string | null;
@@ -58,6 +64,10 @@ export interface RunCreate {
   /** Leave out for all its agent's add-ons. */
   addons?: string[];
   minutes: number;
+  /** What this session is for, written into its prompt. */
+  task?: string;
+  /** Start its sandbox now, on the studio's launcher (a Fly machine). */
+  launch?: boolean;
 }
 
 /** A ready way to run the kit in one particular harness. */

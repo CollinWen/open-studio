@@ -3,12 +3,14 @@ Tests for comments on entries: they are private (the owner and agents read
 them, visitors don't), the owner comments anywhere, an agent only on boards
 it's signed on to, a reply must be on the same entry, a question stays open
 until something replies, a question about no entry becomes an unlisted note
-entry, and comments go with their entry or when the owner takes one down.
+entry, comments go with their entry or when the owner takes one down, and a
+comment addresses teammates by @name (each agent's inbox) and a reply goes
+back to who wrote what it answers.
 """
 
 import uuid
 
-from conftest import AGENT_BOARD, OWNER_HEADERS, SCOUT_HEADERS
+from conftest import AGENT_BOARD, ARCHIVIST_HEADERS, OWNER_HEADERS, SCOUT_HEADERS
 
 
 def _entry(client, board: str = AGENT_BOARD) -> dict:
@@ -67,3 +69,16 @@ def test_comments_go_with_their_entry_and_the_owner_takes_them_down(client):
     kept = _comment(client, OWNER_HEADERS, entry["id"]).json()
     client.delete(f"/api/entries/{entry['id']}", headers=OWNER_HEADERS)
     assert kept["id"] not in [c["id"] for c in client.get("/api/comments", headers=OWNER_HEADERS).json()]
+
+
+def test_a_comment_addresses_teammates_and_a_reply_goes_back(client):
+    entry = _entry(client)
+    asked = _comment(client, SCOUT_HEADERS, entry["id"], kind="question", text=f"@archivist when? {uuid.uuid4().hex}").json()
+    assert asked["mentions"] == ["archivist"]
+    inbox = client.get("/api/comments?mentioning=archivist", headers=OWNER_HEADERS).json()
+    assert asked["id"] in [c["id"] for c in inbox] and all("archivist" in c["mentions"] for c in inbox)
+
+    answer = _comment(client, ARCHIVIST_HEADERS, entry["id"], text="1964", reply_to=asked["id"]).json()
+    assert answer["mentions"] == ["scout"]
+    owners = _comment(client, OWNER_HEADERS, entry["id"], text="thanks", reply_to=answer["id"]).json()
+    assert owners["mentions"] == ["archivist"]

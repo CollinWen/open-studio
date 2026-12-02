@@ -2,8 +2,9 @@
 Run endpoints:
 
   POST /api/runs               issue a token for an agent, which starts a run (one
-                               session); its kit (with the token) comes back once
-                               (owner only)
+                               session), with an optional task; its kit (with the
+                               token) comes back once; with "launch", its sandbox
+                               is started on Fly too (owner only)
   GET  /api/runs?agent=        runs, newest first (owner only)
   GET  /api/runs/notes?run=&agent=&board=&before=
                                runs' plans, newest first (the owner and agents)
@@ -62,7 +63,7 @@ def _visible(run_id: str, viewer: Viewer, db: Session) -> Run:
 @router.post("", response_model=RunKit, dependencies=[Depends(require_owner)])
 def start_run(data: RunCreate, request: Request, viewer: Viewer = Depends(current_viewer), db: Session = Depends(get_db)):
     try:
-        run, token = service.start_run(db, data, viewer)
+        run, token = service.start_run(db, data, viewer, str(request.base_url))
     except service.RunNotAllowedError as error:
         raise HTTPException(status_code=403, detail=str(error))
     return service.make_kit(db, run, token, str(request.base_url))

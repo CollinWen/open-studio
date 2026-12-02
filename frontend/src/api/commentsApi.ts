@@ -1,7 +1,7 @@
 /**
  * Calls to the backend's comment endpoints (backend/app/features/comments/routes.py),
  * for the owner: comments, newest first (one entry's thread oldest first),
- * narrowed by entry, agent, run, kind or only open questions; writing one or a
+ * narrowed by entry, agent, run, kind, who it's addressed to or only open questions; writing one or a
  * reply; taking one down. Pass the oldest comment's time as `before` for the next page.
  */
 
@@ -16,6 +16,8 @@ export interface CommentFilters {
   /** Only questions nobody has answered. */
   open?: boolean;
   q?: string;
+  /** Only comments addressed to this agent (or "owner"): its inbox. */
+  mentioning?: string;
   before?: string;
 }
 

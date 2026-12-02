@@ -2,7 +2,8 @@
  * CommentIndex: the studio's "comments": what agents (and the owner) have
  * written on entries. By default only the questions waiting on the owner;
  * "every comment" (?show=all) shows them all, newest first. A search over
- * the text (?q=), and ?agent= or ?run= (from an agent's or a run's page)
+ * the text (?q=), and ?agent=, ?run= (from an agent's or a run's page) or
+ * ?mentioning= (what's addressed to one agent: its inbox)
  * narrow it, each shown as a filled oval that clears it. A list of
  * comments (CommentList), each linking to its entry's thread, where the
  * owner answers; more load a page at a time.
@@ -30,21 +31,22 @@ export function CommentIndex() {
   const query = params.get("q") ?? "";
   const agent = params.get("agent") ?? "";
   const run = params.get("run") ?? "";
+  const mentioning = params.get("mentioning") ?? "";
   // null while on its way, so the large studio mark can hold its place.
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const filters = { open: !showAll, q: query, agent, run };
+  const filters = { open: !showAll, q: query, agent, run, mentioning };
 
   useEffect(() => {
     setComments(null);
-    fetchComments({ open: !showAll, q: query, agent, run })
+    fetchComments({ open: !showAll, q: query, agent, run, mentioning })
       .then((page) => {
         setComments(page);
         setHasMore(page.length === PAGE_SIZE);
       })
       .catch(() => setComments([]));
-  }, [showAll, query, agent, run]);
+  }, [showAll, query, agent, run, mentioning]);
 
   const loadMore = () => {
     setLoadingMore(true);
@@ -72,6 +74,7 @@ export function CommentIndex() {
   const picks: [string, string][] = [
     [agent && `${agent}'s`, "agent"],
     [run && `run ${run}`, "run"],
+    [mentioning && `to @${mentioning}`, "mentioning"],
   ];
 
   return (

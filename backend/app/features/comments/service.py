@@ -9,6 +9,10 @@ it's signed on to (and its run allows), within its hourly limit. A reply
 must be on the same entry as what it answers. A question about no entry
 yet becomes an unlisted note entry, titled as the question, with the
 question as its first comment, so every conversation hangs off an entry.
+A comment addresses teammates as @name (comments/mentions.py; a reply also
+addresses whoever wrote what it answers); the comments that mention an agent
+are its inbox (mentioning=). A mention can wake the agent it addresses (start
+a run for it: runs/wakes.py), if the owner set it to.
 Used by comments/routes.py and agent_server/comment_tools.py.
 """
 
@@ -16,11 +20,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import NamedTuple
 
+from sqlalchemy import String, cast
 from sqlmodel import Session, col, func, select
 
 from app.auth.agent_write_limit import record_agent_note
 from app.auth.viewer import Viewer
 from app.features.boards import service as boards_service
+from app.features.agents import service as agents_service
+from app.features.comments.mentions import find_mentions
 from app.features.comments.models import Comment
 from app.features.comments.schemas import CommentCreate, CommentOut, QuestionCreate
 from app.features.entries import service as entries_service
@@ -48,21 +55,38 @@ class CommentFilters:
     # Only questions nobody has answered yet.
     open_only: bool = False
     words: str | None = None
+    # Only comments addressed to this agent (or "owner"): its inbox.
+    mentioning: str | None = None
     before: datetime | None = None
 
 
 def add_comment(db: Session, viewer: Viewer, data: CommentCreate) -> CommentOut:
     entry = _entry_to_comment_on(db, viewer, data.entry_id)
+    answered = None
     if data.reply_to is not None:
         answered = db.get(Comment, data.reply_to)
         if answered is None or answered.entry_id != entry.id:
             raise CommentNotAllowedError(f"No comment {data.reply_to} on this entry to reply to")
     _count_agent_write(viewer)
-    comment = Comment(author=viewer.added_by, run_id=viewer.run_id or None, **data.model_dump())
+    writer = _name_of(viewer.added_by)
+    mentions = find_mentions(
+        data.text, agents_service.agent_names(db), writer, _name_of(answered.author) if answered else None
+    )
+    comment = Comment(author=viewer.added_by, run_id=viewer.run_id or None, mentions=mentions, **data.model_dump())
     db.add(comment)
     db.commit()
     db.refresh(comment)
+    if mentions:
+        # Imported here, not at the top, because runs reads comments through this file.
+        from app.features.runs import wakes
+
+        wakes.wake_for_comment(db, mentions, writer, comment.run_id, comment.id, entry.id, entry.title, entry.board, comment.text)
     return _describe(db, comment, entry)
+
+
+def _name_of(author: str) -> str:
+    """An author as a mention names them: an agent's name, or "owner"."""
+    return author.removeprefix("agent:")
 
 
 def ask_question(db: Session, viewer: Viewer, data: QuestionCreate) -> CommentOut:
@@ -101,6 +125,9 @@ def list_comments(db: Session, viewer: Viewer, filters: CommentFilters) -> list[
         query = query.where(Comment.kind == "question", col(Comment.id).not_in(answered))
     if filters.words and filters.words.strip():
         query = query.where(col(Comment.text).ilike(f"%{filters.words.strip()}%"))
+    if filters.mentioning:
+        # Mentions are a JSON list of names, each in quotes; names have no quotes of their own.
+        query = query.where(cast(Comment.mentions, String).like(f'%"{filters.mentioning.strip()}"%'))
     if filters.before:
         query = query.where(Comment.created_at < filters.before)
     return [_describe(db, comment) for comment in db.exec(query)]

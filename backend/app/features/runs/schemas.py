@@ -1,6 +1,6 @@
 """
 Run API shapes: what the owner sends to issue a token (start a run), what
-anyone allowed gets back about one, the link to the harness's session an
+anyone allowed gets back about one (with its task, if it has one), the link to the harness's session an
 agent leaves on its run, the kit (everything any harness needs to set an
 agent to work, plus one line per harness that sets up a sandbox for it),
 and that sandbox setup itself: the files a fresh sandbox writes and the
@@ -18,6 +18,7 @@ ALL_BOARDS = "*"
 # The harnesses a sandbox can be set up for (runs/sandbox_setup.py).
 HarnessName = Literal["pi", "claude_code"]
 SESSION_URL_MAX_LENGTH = 500
+TASK_MAX_LENGTH = 4000
 
 
 class RunCreate(BaseModel):
@@ -28,6 +29,10 @@ class RunCreate(BaseModel):
     addons: list[str] | None = None
     # How long its token works; the default and the most allowed are in config.py.
     minutes: int | None = Field(default=None, ge=1)
+    # What this session is for, written into its prompt. Empty: whatever runs it says.
+    task: str = Field(default="", max_length=TASK_MAX_LENGTH)
+    # Start its sandbox now, on the launcher (runs/launcher.py), instead of by hand from the kit.
+    launch: bool = False
 
 
 class RunFinish(BaseModel):
@@ -58,6 +63,11 @@ class RunOut(BaseModel):
     # The add-ons it may use, by name.
     addons: list[str]
     started_by: str
+    # What this session is for (the owner's note, or what woke it), and how many hand-offs led to it.
+    task: str
+    depth: int
+    # Where its sandbox was started ("fly:<machine id>"), or why it couldn't be ("failed: ...").
+    launched_on: str
     created_at: datetime
     expires_at: datetime
     finished_at: datetime | None

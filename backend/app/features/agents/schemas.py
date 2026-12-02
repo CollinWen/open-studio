@@ -5,7 +5,7 @@ anyone gets back. Agents have no token of their own; their tokens are runs
 """
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -19,6 +19,8 @@ SkillName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,59}$
 # The owner's instructions for one add-on, in markdown.
 Instructions = Annotated[str, StringConstraints(max_length=10_000)]
 MANIFEST_MAX_LENGTH = 8000
+# What can wake an agent (start a run for it): a comment addressed to it, a new entry on its boards.
+WakeOn = Literal["mention", "entry"]
 
 
 class AgentCreate(BaseModel):
@@ -33,6 +35,9 @@ class AgentCreate(BaseModel):
     # The add-ons it uses, by name, and the owner's instructions for any of them.
     addons: list[AddonName] = []
     addon_instructions: dict[AddonName, Instructions] = {}
+    # What starts a run for it on its own, and (for new entries) only with these tags.
+    wake_on: list[WakeOn] = []
+    wake_tags: list[str] = []
 
 
 class AgentUpdate(BaseModel):
@@ -47,6 +52,8 @@ class AgentUpdate(BaseModel):
     # All its add-ons at once; instructions for add-ons it no longer has are dropped.
     addons: list[AddonName] | None = None
     addon_instructions: dict[AddonName, Instructions] | None = None
+    wake_on: list[WakeOn] | None = None
+    wake_tags: list[str] | None = None
 
 
 class AgentOut(BaseModel):
@@ -63,6 +70,9 @@ class AgentOut(BaseModel):
     addons: list[str]
     # The owner's instructions for its add-ons. Only the owner sees them; everyone else gets {}.
     addon_instructions: dict[str, str]
+    # What starts a run for it on its own ("mention", "entry"), and the tags new entries need.
+    wake_on: list[str]
+    wake_tags: list[str]
     last_seen_at: datetime | None
     created_at: datetime
     # Boards it's signed on to (from each board's agents list).
