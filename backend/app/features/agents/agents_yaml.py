@@ -2,7 +2,7 @@
 Agents as YAML: every agent written out as one agents.yaml file, so the
 owner can see (and keep) the whole setup in one place: each agent's id,
 description, manifest, whether it's active, its boards, skills, add-ons
-the owner's instructions for each add-on, and what wakes it.
+and the owner's instructions for each add-on.
 
 Export only, for visibility; the database stays the truth, and nothing reads
 this file back in. Tokens are never in it (they're runs, issued one per
@@ -37,7 +37,5 @@ def write_agents_yaml(agents: list[AgentOut]) -> str:
             f"    skills: {json.dumps(agent.skills)}",
             f"    addons: {json.dumps(agent.addons)}",
             f"    addon_instructions: {json.dumps(agent.addon_instructions, ensure_ascii=False)}",
-            f"    wake_on: {json.dumps(agent.wake_on)}",
-            f"    wake_tags: {json.dumps(agent.wake_tags)}",
         ]
     return "\n".join(lines) + "\n"

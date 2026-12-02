@@ -4,10 +4,8 @@
  * follows the agent's boards later, or some of them), the add-ons it may
  * use (all its agent's unless you pick fewer) and how long it lasts (20
  * minutes to 90 days; 4 hours unless you pick). What the agent is for is its
- * manifest (AgentForm); what to do this session can be its task (a
- * TextEditor; empty: you tell it in its harness). "issue token", a solid ink
- * square, sends it; "start now" also starts its sandbox on the studio's
- * launcher. The kit comes back to onIssued either way.
+ * manifest (AgentForm); what to do this session you tell it in its harness.
+ * "issue token", a solid ink square, sends it; the kit comes back to onIssued.
  *
  * Used by AgentManager, in a PaperWindow; TokenNotice then shows the token once.
  */
@@ -15,7 +13,6 @@
 import { useState } from "react";
 import { issueToken } from "../../api/runsApi";
 import { LoadingWord } from "../../components/LoadingWord";
-import { TextEditor } from "../../components/TextEditor";
 import { WordChoice } from "../../components/WordChoice";
 import type { Agent } from "../../types/agent";
 import { ALL_BOARDS, type RunKit } from "../../types/run";
@@ -34,7 +31,6 @@ export function TokenForm({ agent, onIssued, onCancel }: Props) {
   // null: all its agent's add-ons.
   const [addons, setAddons] = useState<string[] | null>(null);
   const [minutes, setMinutes] = useState(DEFAULT_TOKEN_LENGTH.minutes);
-  const [task, setTask] = useState("");
   const [status, setStatus] = useState("");
 
   const toggleBoard = (slug: string) => {
@@ -49,16 +45,15 @@ export function TokenForm({ agent, onIssued, onCancel }: Props) {
     setAddons(next.length ? next : null);
   };
 
-  const issue = (launch: boolean) => {
+  const issue = () => {
     setStatus(ISSUING);
-    issueToken({ agent: agent.name, boards, minutes, task: task.trim(), launch, ...(addons ? { addons } : {}) })
+    issueToken({ agent: agent.name, boards, minutes, ...(addons ? { addons } : {}) })
       .then(onIssued)
       .catch((error) => setStatus(error instanceof Error ? error.message : String(error)));
   };
 
   return (
-    <form className="studio-form" onSubmit={(event) => (event.preventDefault(), issue(false))}>
-      <TextEditor rows={3} label="task" placeholder="its task this session (optional)" value={task} onChange={setTask} />
+    <form className="studio-form" onSubmit={(event) => (event.preventDefault(), issue())}>
       <p className="word-list is-ovals" role="group" aria-label="boards it may reach">
         <span className="quiet">boards</span>
         <WordChoice
@@ -106,9 +101,6 @@ export function TokenForm({ agent, onIssued, onCancel }: Props) {
       <p className="word-list studio-form-actions">
         <button type="submit" className="square is-primary" disabled={status === ISSUING}>
           issue token
-        </button>
-        <button type="button" className="square" disabled={status === ISSUING} onClick={() => issue(true)}>
-          start now
         </button>
         <button type="button" className="square quiet" onClick={onCancel}>
           cancel

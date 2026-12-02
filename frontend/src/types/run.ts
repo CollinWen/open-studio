@@ -2,7 +2,8 @@
  * Run data shapes, matching backend/app/features/runs/schemas.py: a run is
  * one session of one agent, which is one token: what it may reach and for how
  * long; what the owner sends to issue one; and the kit that comes back once,
- * with the token. What the agent is for is its manifest (types/agent.ts).
+ * with the token; and a run's notes (its plans). What the agent is for is its
+ * manifest (types/agent.ts).
  */
 
 export type RunState = "running" | "finished" | "expired";
@@ -19,14 +20,8 @@ export interface Run {
   boards: string[];
   /** The add-ons it may use, by name: its agent's, or fewer. */
   addons: string[];
-  /** "owner", or "wake:mention" / "wake:entry" for a run a wake started. */
+  /** "owner" or "agent:<name>". */
   started_by: string;
-  /** What this session is for: the owner's note, or what woke it. "" when its harness says. */
-  task: string;
-  /** How many hand-offs led to it: 0 when the owner started it. */
-  depth: number;
-  /** Where its sandbox was started ("fly:<machine id>"), or why it couldn't be ("failed: ..."). */
-  launched_on: string;
   created_at: string;
   expires_at: string;
   finished_at: string | null;
@@ -38,6 +33,22 @@ export interface Run {
   scopes: string[];
   /** Ids of the entries it added. */
   added: string[];
+  /** How many plans and comments it wrote. */
+  plans: number;
+  comments: number;
+  /** When it last did anything: started, wrote, added or finished. */
+  last_active_at: string;
+}
+
+/** One line of a run's own record: a plan (older ones may be a thought, finding or question about no entry). */
+export interface RunNote {
+  id: string;
+  run_id: string | null;
+  agent: string;
+  board: string | null;
+  type: string;
+  text: string;
+  created_at: string;
 }
 
 /** What the owner sends to issue a token. */
@@ -47,10 +58,6 @@ export interface RunCreate {
   /** Leave out for all its agent's add-ons. */
   addons?: string[];
   minutes: number;
-  /** What this session is for, written into its prompt. */
-  task?: string;
-  /** Start its sandbox now, on the studio's launcher (a Fly machine). */
-  launch?: boolean;
 }
 
 /** A ready way to run the kit in one particular harness. */

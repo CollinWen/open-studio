@@ -19,11 +19,11 @@ from app.auth.routes import router as auth_router
 from app.features.addons import service as addons_service
 from app.features.addons.routes import router as addons_router
 from app.features.addons.routes import tools_router as addon_tools_router
-from app.features.agent_log.routes import router as agent_log_router
 from app.features.agents.routes import router as agents_router
 from app.features.boards import service as boards_service
 from app.features.boards.routes import router as boards_router
 from app.features.capture.routes import router as capture_router
+from app.features.comments.routes import router as comments_router
 from app.features.entries.routes import router as entries_router
 from app.features.entry_links.routes import router as entry_links_router
 from app.features.media.routes import router as media_router
@@ -56,7 +56,7 @@ app.include_router(search_router, prefix="/api")
 app.include_router(boards_router, prefix="/api")
 app.include_router(entry_links_router, prefix="/api")
 app.include_router(agents_router, prefix="/api")
-app.include_router(agent_log_router, prefix="/api")
+app.include_router(comments_router, prefix="/api")
 app.include_router(runs_router, prefix="/api")
 app.include_router(skills_router, prefix="/api")
 app.include_router(addons_router, prefix="/api")

@@ -5,9 +5,8 @@
  * TextEditor; a starting outline is offered while it's empty), the boards it
  * may add to, the skills it works with, picked from the agent resources
  * (SkillPicker), and the add-ons it uses, each with the owner's instructions
- * for it (AddonPicker), and what wakes it (starts a run for it on its own:
- * a mention, a new entry on its boards, only with these tags). Boards,
- * skills, add-ons and wakes are ovals, filled when on. The last line holds "add" (or "save"), a solid ink square, and
+ * for it (AddonPicker). Boards, skills and add-ons are ovals, filled when
+ * on. The last line holds "add" (or "save"), a solid ink square, and
  * "cancel".
  *
  * Used by AgentManager, in a PaperWindow. Tokens are issued separately
@@ -21,7 +20,7 @@ import { LoadingWord } from "../../components/LoadingWord";
 import { TextEditor } from "../../components/TextEditor";
 import { WordChoice } from "../../components/WordChoice";
 import type { Addon } from "../../types/addon";
-import type { Agent, WakeOn } from "../../types/agent";
+import type { Agent } from "../../types/agent";
 import type { Board } from "../../types/entry";
 import { HOME_BOARD } from "../grid/boardPath";
 import { AddonPicker } from "./AddonPicker";
@@ -37,12 +36,6 @@ interface Props {
 }
 
 const SAVING = "saving";
-
-/** What can start a run for the agent on its own, said as when. */
-const WAKES: [WakeOn, string][] = [
-  ["mention", "when mentioned"],
-  ["entry", "on new entries"],
-];
 
 /** Shown in an empty manifest: the outline a manifest follows. */
 const MANIFEST_OUTLINE = [
@@ -61,11 +54,7 @@ export function AgentForm({ agent, boards, addons, onSaved, onCancel }: Props) {
   const [skills, setSkills] = useState<string[]>(agent?.skills ?? []);
   const [picked, setPicked] = useState<string[]>(agent?.addons ?? []);
   const [instructions, setInstructions] = useState<Record<string, string>>(agent?.addon_instructions ?? {});
-  const [wakeOn, setWakeOn] = useState<WakeOn[]>(agent?.wake_on ?? []);
-  const [wakeTags, setWakeTags] = useState((agent?.wake_tags ?? []).join(", "));
   const [status, setStatus] = useState("");
-
-  const toggleWake = (one: WakeOn) => setWakeOn(wakeOn.includes(one) ? wakeOn.filter((w) => w !== one) : [...wakeOn, one]);
 
   const toggleBoard = (slug: string) =>
     setOnBoards(onBoards.includes(slug) ? onBoards.filter((one) => one !== slug) : [...onBoards, slug]);
@@ -80,8 +69,6 @@ export function AgentForm({ agent, boards, addons, onSaved, onCancel }: Props) {
       skills,
       addons: kept,
       addon_instructions: Object.fromEntries(kept.map((one) => [one, (instructions[one] ?? "").trim()])),
-      wake_on: wakeOn,
-      wake_tags: wakeTags.split(",").map((tag) => tag.trim()).filter(Boolean),
     };
     setStatus(SAVING);
     const saved = agent
@@ -126,19 +113,6 @@ export function AgentForm({ agent, boards, addons, onSaved, onCancel }: Props) {
         onPick={setPicked}
         onInstruct={setInstructions}
       />
-      <p className="word-list is-ovals" role="group" aria-label="what wakes it">
-        <span className="quiet">wakes</span>
-        {WAKES.map(([one, label]) => (
-          <WordChoice key={one} label={label} look="oval" active={wakeOn.includes(one)} onPick={() => toggleWake(one)} />
-        ))}
-      </p>
-      {wakeOn.includes("entry") && (
-        <input
-          placeholder="only entries tagged (comma separated; empty: any new entry)"
-          value={wakeTags}
-          onChange={(e) => setWakeTags(e.target.value)}
-        />
-      )}
       <p className="word-list studio-form-actions">
         <button type="submit" className="square is-primary" disabled={status === SAVING || (!agent && !name.trim())}>
           {agent ? "save" : "add"}

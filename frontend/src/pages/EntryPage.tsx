@@ -6,7 +6,9 @@
  * The large studio mark holds the page until the entry itself arrives.
  * The owner also sees "edit" at the top of the wall label (it opens the
  * entry form over this page, ?edit=<id>, and the page reloads after a save),
- * and a quiet row at the foot saying what the studio read (EntryReading).
+ * then the entry's comments (EntryComments, at #comments: private, so only the
+ * owner sees them here), and a quiet row at the foot saying what the studio
+ * read (EntryReading).
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -16,6 +18,7 @@ import { isOwnerSignedIn } from "../api/ownerSignIn";
 import { LabelRow } from "../components/LabelRow";
 import { LoadingMark } from "../components/LoadingMark";
 import { SiteFooter } from "../components/SiteFooter";
+import { EntryComments } from "../features/entries/EntryComments";
 import { EntryReading } from "../features/entries/EntryReading";
 import { EntryNotes } from "../features/entries/EntryNotes";
 import { MediaSeries } from "../features/entries/MediaSeries";
@@ -84,6 +87,7 @@ export function EntryPage() {
               </div>
             </LabelRow>
             <RelatedEntries entries={related ?? []} />
+            {isOwnerSignedIn() && <EntryComments entryId={entry.id} />}
             {isOwnerSignedIn() && (
               // A new key after each save (updated_at), so it checks again whether a reading is under way.
               <EntryReading key={entry.updated_at} entryId={entry.id} onReadingDone={load} />

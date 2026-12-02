@@ -6,7 +6,7 @@
  * Opening and closing replaces the address instead of adding to the history.
  * A token, once issued, is never put in the URL.
  *
- * Used by AgentManager.
+ * Used by AgentWindows, and by AgentManager and AgentDetail to open them.
  */
 
 import { useSearchParams } from "react-router-dom";

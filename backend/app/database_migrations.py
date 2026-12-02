@@ -63,17 +63,17 @@ MIGRATIONS: list[str] = [
     "CREATE UNIQUE INDEX IF NOT EXISTS ix_agent_id ON agent (id)",
     "ALTER TABLE run ADD COLUMN agent_id VARCHAR NOT NULL DEFAULT ''",
     "UPDATE run SET agent_id = COALESCE((SELECT agent.id FROM agent WHERE agent.name = run.agent), '')",
-    # Log lines can answer an earlier line and address teammates (@name), so agents hand off work.
-    "ALTER TABLE agent_log_line ADD COLUMN reply_to VARCHAR",
-    "CREATE INDEX IF NOT EXISTS ix_agent_log_line_reply_to ON agent_log_line (reply_to)",
-    "ALTER TABLE agent_log_line ADD COLUMN mentions JSON NOT NULL DEFAULT '[]'",
-    # A mention or a new entry can wake an agent (start a run for it); a run carries its task,
-    # how many hand-offs led to it, and where its sandbox was started.
-    "ALTER TABLE agent ADD COLUMN wake_on JSON NOT NULL DEFAULT '[]'",
-    "ALTER TABLE agent ADD COLUMN wake_tags JSON NOT NULL DEFAULT '[]'",
-    "ALTER TABLE run ADD COLUMN task VARCHAR NOT NULL DEFAULT ''",
-    "ALTER TABLE run ADD COLUMN depth INTEGER NOT NULL DEFAULT 0",
-    "ALTER TABLE run ADD COLUMN launched_on VARCHAR NOT NULL DEFAULT ''",
+    # The agent log splits up: what agents said about an entry becomes comments on it
+    # (entry_comment, made on startup), plans and lines about no entry go on their run's own
+    # record (run_note), and status lines go (the status stays on the agent).
+    "INSERT INTO entry_comment (id, entry_id, author, kind, text, reply_to, run_id, created_at) "
+    "SELECT id, entry_id, 'agent:' || agent, type, text, NULL, run_id, created_at FROM agent_log_line "
+    "WHERE entry_id IS NOT NULL AND type IN ('thought', 'finding', 'question') "
+    "AND entry_id IN (SELECT id FROM entry)",
+    "INSERT INTO run_note (id, run_id, agent, board, type, text, created_at) "
+    "SELECT id, run_id, agent, board, type, text, created_at FROM agent_log_line "
+    "WHERE type = 'plan' OR (entry_id IS NULL AND type IN ('thought', 'finding', 'question'))",
+    "DROP TABLE agent_log_line",
 ]
 
 

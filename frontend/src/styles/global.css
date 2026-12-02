@@ -39,7 +39,8 @@
  * be picked, icons, search), page (the page grid, header, footer, graph
  * paper, section line, control band), board (browsing a board), sketches
  * (/sketch), entry-page, studio (the owner's form and lists), ledger,
- * agents (the log), paper-window (the window the entry, agent
+ * comments (an entry's thread, the studio's comments, an agent's and a
+ * run's pages), paper-window (the window the entry, agent
  * and token forms open in), motion (arriving,
  * waiting, reduced motion; last, so its reduced-motion rules win).
  */
@@ -53,6 +54,6 @@
 @import "./entry-page.css";
 @import "./studio.css";
 @import "./ledger.css";
-@import "./agents.css";
+@import "./comments.css";
 @import "./paper-window.css";
 @import "./motion.css";

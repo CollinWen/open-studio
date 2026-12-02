@@ -1,0 +1,83 @@
+"""
+Comment endpoints (the owner and agents; visitors see no comments):
+
+  GET    /api/comments          comments, newest first. Narrow with ?entry= (one
+                                entry's thread, oldest first), ?agent=, ?run=,
+                                ?board=, ?kind=, ?open=true (questions nobody has
+                                answered) and ?q= (words in the text); ?before=
+                                <created_at> for the next page
+  POST   /api/comments          comment on an entry, or reply to a comment
+                                {entry_id, kind, text, reply_to}
+  POST   /api/comments/question ask a question that needs an entry of its own
+                                {board, question, details}: it becomes a note entry
+                                with the question as its first comment (agents)
+  DELETE /api/comments/{id}     take a comment down, with its replies (owner only)
+
+Agents usually comment through the agent server (agent_server/comment_tools.py).
+"""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlmodel import Session
+
+from app.auth.owner_auth import require_owner
+from app.auth.viewer import Viewer, current_viewer
+from app.database import get_db
+from app.features.comments import service
+from app.features.comments.schemas import CommentCreate, CommentKind, CommentOut, QuestionCreate
+
+router = APIRouter(prefix="/comments", tags=["comments"])
+
+
+@router.get("", response_model=list[CommentOut])
+def list_comments(
+    entry: str | None = None,
+    agent: str | None = None,
+    run: str | None = None,
+    board: str | None = None,
+    kind: CommentKind | None = None,
+    open: bool = False,
+    q: str | None = None,
+    before: datetime | None = None,
+    db: Session = Depends(get_db),
+    viewer: Viewer = Depends(current_viewer),
+):
+    try:
+        filters = service.CommentFilters(
+            entry_id=entry, agent=agent, run_id=run, board=board, kind=kind, open_only=open, words=q, before=before
+        )
+        return service.list_comments(db, viewer, filters)
+    except service.CommentNotAllowedError as error:
+        raise HTTPException(status_code=401, detail=str(error))
+
+
+@router.post("", response_model=CommentOut)
+def add_comment(data: CommentCreate, db: Session = Depends(get_db), viewer: Viewer = Depends(current_viewer)):
+    with _refusals():
+        return service.add_comment(db, viewer, data)
+
+
+@router.post("/question", response_model=CommentOut)
+def ask_question(data: QuestionCreate, db: Session = Depends(get_db), viewer: Viewer = Depends(current_viewer)):
+    with _refusals():
+        return service.ask_question(db, viewer, data)
+
+
+@router.delete("/{comment_id}", status_code=204, dependencies=[Depends(require_owner)])
+def delete_comment(comment_id: str, db: Session = Depends(get_db)):
+    if not service.delete_comment(db, comment_id):
+        raise HTTPException(status_code=404, detail="Comment not found")
+
+
+@contextmanager
+def _refusals() -> Iterator[None]:
+    """Turn the service's refusals into HTTP errors."""
+    try:
+        yield
+    except service.CommentNotAllowedError as error:
+        raise HTTPException(status_code=403, detail=str(error))
+    except service.CommentLimitError as error:
+        raise HTTPException(status_code=429, detail=str(error))

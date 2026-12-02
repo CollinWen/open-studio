@@ -1,9 +1,8 @@
 """
 Test setup: points the app at a throwaway data folder, sets a known owner
 token, adds two agents (scout, archivist) on a board they may add to and
-issues each a token for all its boards (a run), and turns OpenRouter and the Fly launcher off so tests never make network calls
-or cost money, and reads entries and starts sandboxes right away instead of in
-the background.
+issues each a token for all its boards (a run), and turns OpenRouter off so tests never make network calls or cost money, and
+reads entries right away instead of in the background.
 Must run before the app is imported, which is why it sets environment variables at the top.
 """
 
@@ -15,8 +14,6 @@ os.environ["DATA_DIR"] = tempfile.mkdtemp(prefix="open-studio-test-")
 os.environ["OWNER_TOKEN"] = "test-owner-token"
 os.environ["OPENROUTER_API_KEY"] = ""
 os.environ["READ_IN_BACKGROUND"] = "false"
-os.environ["LAUNCH_IN_BACKGROUND"] = "false"
-os.environ["FLY_API_TOKEN"] = ""
 os.environ["AGENT_WRITES_PER_HOUR"] = "5"
 
 import pytest  # noqa: E402

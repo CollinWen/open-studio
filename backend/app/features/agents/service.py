@@ -1,7 +1,7 @@
 """
 Agent service: the owner adding, changing, pausing and removing agents
 (their description, manifest, boards, skills, add-ons and the instructions
-for each add-on, and what wakes them), and an agent setting its own status line. An agent's
+for each add-on), and an agent setting its own status line. An agent's
 skills must be in the skill catalog (skills/service.py) and its add-ons
 defined (addons/service.py), so a run can always set them up. Its
 instructions are shown only to the owner.
@@ -10,10 +10,7 @@ Which boards an agent may add to is kept on each board, so setting an
 agent's boards, and removing one, go through boards/service.py. Agents have
 no token of their own: the owner issues each session's token as a run
 (runs/service.py).
-Every agent can see the others (as visitors do, without the owner's
-instructions), so they know whom to hand work to (agent_server/team_tools.py,
-and the teammates in each run's AGENTS.md).
-Used by agents/routes.py, agent_log/service.py, runs/service.py and agent_server/.
+Used by agents/routes.py and agent_server/run_tools.py (an agent setting its status).
 """
 
 from sqlmodel import Session, select
@@ -44,19 +41,6 @@ def get_agent(db: Session, name: str) -> Agent | None:
     return db.get(Agent, name)
 
 
-def agent_names(db: Session) -> set[str]:
-    """Every agent's name, so a log line's @names can be checked (agent_log/mentions.py)."""
-    return set(db.exec(select(Agent.name)))
-
-
-def teammates_of(db: Session, agent: Agent, boards: list[str]) -> list[AgentOut]:
-    """The other agents signed on to any of these boards, as anyone may see them, for a run's
-    AGENTS.md: who else works here, what each is for and what it can use."""
-    shared = set(boards)
-    others = [other for other in list_agents(db) if other.name != agent.name]
-    return [other for other in others if shared & set(other.boards)]
-
-
 def describe_agent(db: Session, agent: Agent, for_owner: bool = False) -> AgentOut:
     """The agent as the owner sees it, or (for_owner False) as everyone else does: no instructions."""
     fields = agent.model_dump()
@@ -82,8 +66,6 @@ def create_agent(db: Session, data: AgentCreate) -> Agent:
         skills=data.skills,
         addons=list(dict.fromkeys(data.addons)),
         addon_instructions=_kept_instructions(data.addons, data.addon_instructions),
-        wake_on=list(dict.fromkeys(data.wake_on)),
-        wake_tags=_clean_tags(data.wake_tags),
     )
     db.add(agent)
     db.commit()
@@ -103,10 +85,6 @@ def update_agent(db: Session, agent: Agent, changes: AgentUpdate) -> Agent:
         fields["addon_instructions"] = _kept_instructions(
             fields.get("addons", agent.addons), fields.get("addon_instructions", agent.addon_instructions)
         )
-    if "wake_on" in fields:
-        fields["wake_on"] = list(dict.fromkeys(fields["wake_on"]))
-    if "wake_tags" in fields:
-        fields["wake_tags"] = _clean_tags(fields["wake_tags"])
     boards = fields.pop("boards", None)
     for field, value in fields.items():
         setattr(agent, field, value)
@@ -116,10 +94,6 @@ def update_agent(db: Session, agent: Agent, changes: AgentUpdate) -> Agent:
         _sign_on_to_boards(db, agent.name, boards)
     db.refresh(agent)
     return agent
-
-
-def _clean_tags(tags: list[str]) -> list[str]:
-    return list(dict.fromkeys(tag.strip().lower() for tag in tags if tag.strip()))
 
 
 def _kept_instructions(addons: list[str], instructions: dict[str, str]) -> dict[str, str]:
@@ -150,7 +124,7 @@ def drop_addon(db: Session, addon_name: str) -> None:
 
 def remove_agent(db: Session, agent: Agent) -> None:
     """Take it off every board and forget it; its tokens stop working. What it added and
-    logged stays, signed with its name."""
+    wrote stays, signed with its name."""
     _sign_on_to_boards(db, agent.name, [])
     db.delete(agent)
     db.commit()

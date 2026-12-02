@@ -38,8 +38,8 @@ class Settings:
 
     # How many entries one agent may add or edit per hour. Each write costs an LLM call.
     agent_writes_per_hour: int = int(os.environ.get("AGENT_WRITES_PER_HOUR", "60"))
-    # How many lines one agent may write to the agent log per hour (plans, thoughts, findings).
-    agent_log_lines_per_hour: int = int(os.environ.get("AGENT_LOG_LINES_PER_HOUR", "120"))
+    # How many comments and plans one agent may write per hour.
+    agent_notes_per_hour: int = int(os.environ.get("AGENT_NOTES_PER_HOUR", "120"))
     # How many add-on tools one agent may call per hour (features/addons/): each may cost a
     # paid API call (an Exa search, say) on one of your accounts.
     agent_addon_calls_per_hour: int = int(os.environ.get("AGENT_ADDON_CALLS_PER_HOUR", "200"))
@@ -59,32 +59,6 @@ class Settings:
         for site in os.environ.get("SESSION_LINK_SITES", "claude.ai").split(",")
         if site.strip()
     )
-    # Wakes (runs/wakes.py): a mention of an agent, or a new entry on its board, starts a short
-    # run for it, if the owner set the agent to wake on it. How long a woken run's token
-    # works; how many woken runs one agent may have a day (each costs a model's session); and
-    # how many hand-offs deep a chain of woken runs may go (A wakes B wakes C...), so agents
-    # can't keep waking each other.
-    wake_run_minutes: int = int(os.environ.get("WAKE_RUN_MINUTES", "60"))
-    wake_runs_per_day: int = int(os.environ.get("WAKE_RUNS_PER_DAY", "6"))
-    wake_depth_max: int = int(os.environ.get("WAKE_DEPTH_MAX", "3"))
-
-    # The launcher (runs/launcher.py): where a woken run, or one the owner starts now, gets a
-    # sandbox. A Fly machine in its own app (SANDBOX_FLY_APP) from the sandbox/ image, which
-    # destroys itself when the harness exits. The harness's model key is a Fly secret on that
-    # app, never here. FLY_API_TOKEN may only reach that app (fly tokens create deploy -a <app>).
-    # Leave either empty to turn launching off: runs are then only started by hand from a kit.
-    fly_api_token: str = os.environ.get("FLY_API_TOKEN", "")
-    sandbox_fly_app: str = os.environ.get("SANDBOX_FLY_APP", "")
-    # The image its machines run; empty: the app's own, registry.fly.io/<app>:latest.
-    sandbox_image: str = os.environ.get("SANDBOX_IMAGE", "")
-    # The harness the sandbox starts (pi or claude_code), and the machine's size and region.
-    sandbox_harness: str = os.environ.get("SANDBOX_HARNESS", "pi")
-    sandbox_memory_mb: int = int(os.environ.get("SANDBOX_MEMORY_MB", "1024"))
-    sandbox_region: str = os.environ.get("SANDBOX_REGION", "")
-    # Start sandboxes without making the request wait on Fly. Off in tests.
-    launch_in_background: bool = os.environ.get("LAUNCH_IN_BACKGROUND", "true").lower() != "false"
-    fly_machines_url: str = os.environ.get("FLY_MACHINES_URL", "https://api.machines.dev/v1")
-
     # This API's public address, put in each run's kit so the agent knows where to connect
     # (e.g. https://api.yourdomain.com). Empty: the address the request came in on.
     public_api_url: str = os.environ.get("PUBLIC_API_URL", "")

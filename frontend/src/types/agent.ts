@@ -1,6 +1,5 @@
 /**
- * Agent data shapes, matching backend/app/features/agents/schemas.py and
- * backend/app/features/agent_log/schemas.py.
+ * Agent data shapes, matching backend/app/features/agents/schemas.py.
  */
 
 export interface Agent {
@@ -25,31 +24,4 @@ export interface Agent {
   addons: string[];
   /** The owner's instructions for any of its add-ons, by add-on. Only the owner sees them; others get {}. */
   addon_instructions: Record<string, string>;
-  /** What starts a run for it on its own: a log line addressed to it, a new entry on its boards. */
-  wake_on: WakeOn[];
-  /** With "entry": only new entries with one of these tags; empty: any. */
-  wake_tags: string[];
-}
-
-export type WakeOn = "mention" | "entry";
-
-export type LogLineType = "plan" | "thought" | "finding" | "question" | "status";
-
-/** One line an agent wrote in the agent log. */
-export interface LogLine {
-  id: string;
-  agent: string;
-  board: string | null;
-  type: LogLineType;
-  text: string;
-  entry_id: string | null;
-  /** Set when you may see the entry, so the line can link to it by name. */
-  entry_title: string | null;
-  /** The id of the line it answers, if any. */
-  reply_to: string | null;
-  /** Who it's addressed to (agent names, or "owner"), from the @names in its text. */
-  mentions: string[];
-  /** How many lines answer this one. */
-  replies: number;
-  created_at: string;
 }

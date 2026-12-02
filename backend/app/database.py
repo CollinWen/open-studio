@@ -40,11 +40,12 @@ def _configure_connection(connection, _record) -> None:
 
 def create_tables() -> None:
     """Create any missing tables, then apply migrations to existing ones."""
-    from app.features.agent_log import models as agent_log_models  # noqa: F401
     from app.features.agents import models as agent_models  # noqa: F401
     from app.features.boards import models as board_models  # noqa: F401
+    from app.features.comments import models as comment_models  # noqa: F401
     from app.features.entries import models  # noqa: F401
     from app.features.entry_links import models as link_models  # noqa: F401
+    from app.features.runs import models as run_models  # noqa: F401
     from app.features.tags import models as tag_models  # noqa: F401
 
     fresh_database = database_is_empty(engine)

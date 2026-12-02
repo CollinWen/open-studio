@@ -2,12 +2,12 @@
  * Calls to the backend's agent endpoints (backend/app/features/agents/routes.py):
  * every agent and what it's doing (anyone), and, for the owner, adding,
  * changing (description, manifest, boards, skills, add-ons and the
- * instructions for each, and what wakes it), pausing and removing agents, one agent's AGENTS.md
+ * instructions for each), pausing and removing agents, one agent's AGENTS.md
  * as its runs get it, and every agent as agents.yaml. Agents have no token of
  * their own: tokens are runs (runsApi.ts).
  */
 
-import type { Agent, WakeOn } from "../types/agent";
+import type { Agent } from "../types/agent";
 import { backendRequest } from "./backendRequest";
 
 export const fetchAgents = () => backendRequest<Agent[]>("/api/agents");
@@ -19,8 +19,6 @@ export interface AgentSettings {
   skills: string[];
   addons: string[];
   addon_instructions: Record<string, string>;
-  wake_on: WakeOn[];
-  wake_tags: string[];
 }
 
 const agentPath = (name: string) => `/api/agents/${encodeURIComponent(name)}`;

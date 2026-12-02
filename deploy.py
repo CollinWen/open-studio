@@ -95,15 +95,6 @@ def send_fly_secrets(config: dict, stage: bool) -> None:
         settings["COMPOSIO_USER_ID"] = composio["user_id"]
     if composio.get("policy"):
         settings["COMPOSIO_POLICY"] = composio["policy"]
-    # Optional: the launcher, which starts sandboxes on Fly for woken runs and "start now"
-    # (a Fly machine per run, in its own app holding the harness's model key as a Fly secret).
-    sandbox = config.get("sandbox", {})
-    if sandbox.get("fly_app") and sandbox.get("fly_api_token"):
-        settings["SANDBOX_FLY_APP"] = sandbox["fly_app"]
-        settings["FLY_API_TOKEN"] = sandbox["fly_api_token"]
-        for key in ("harness", "image", "region"):
-            if sandbox.get(key):
-                settings[f"SANDBOX_{key.upper()}"] = sandbox[key]
     # Optional: the key run tokens are signed with. Without it one is made from owner_token.
     if secrets.get("run_token_secret"):
         settings["RUN_TOKEN_SECRET"] = secrets["run_token_secret"]

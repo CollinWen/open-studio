@@ -3,13 +3,13 @@ Tests for runs (every agent token is one): only the owner issues a token and
 gets a kit (token, MCP address, prompt, the line that sets up a sandbox per harness); a token reaches only its
 boards, or all its agent's boards ("*"), and each call is checked against the
 agent's boards too; it records the run on what it adds, can't edit or link
-entries on other boards, logs only on its boards (a line that names none
-lands on a one-board run's board), and stops working when the run is
+entries on other boards, plans and comments only on its boards (a plan that
+names none lands on a one-board run's board), and stops working when the run is
 finished, runs out or its agent is paused; it lasts 4 hours unless asked, at
 most 90 days; a run gets all its agent's add-ons unless it asks for fewer,
 and never one its agent lacks; a run leaves a link to its harness's
 session (a web address, while it's live, on an allowed site) that only the
-owner and the run's agent see, and the log narrows to one run's lines.
+owner and the run's agent see, and its plans and comments narrow to one run.
 """
 
 import uuid
@@ -210,32 +210,37 @@ def test_a_run_works_over_plain_http_without_any_harness(client):
     assert client.get(run_path, headers=_bearer(kit)).json()["boards"] == [AGENT_BOARD]
     assert client.get("/api/search", params={"q": "x"}, headers=_bearer(kit)).status_code == 200
     assert client.post("/api/entries", json=_entry(), headers=_bearer(kit)).status_code == 200
-    line = {"board": AGENT_BOARD, "type": "finding", "text": "found it"}
-    assert client.post("/api/agent-log", json=line, headers=_bearer(kit)).status_code == 200
+    added = client.post("/api/entries", json=_entry(), headers=_bearer(kit)).json()
+    comment = {"entry_id": added["id"], "kind": "finding", "text": "found it"}
+    assert client.post("/api/comments", json=comment, headers=_bearer(kit)).status_code == 200
+    assert client.post("/api/runs/plans", json={"text": "next"}, headers=_bearer(kit)).status_code == 200
     assert client.post(f"{run_path}/finish", json={"summary": "done"}, headers=_bearer(kit)).status_code == 200
 
 
-def test_a_runs_log_lines_stay_on_its_board(client):
+def test_a_runs_plans_and_comments_stay_on_its_board(client):
     _second_board(client)
     name, agent_headers = _add_agent(client, addons=["web"])
     kit = _start(client, name).json()
     elsewhere = client.post("/api/entries", json=_entry("second"), headers=agent_headers).json()
 
-    unnamed = client.post("/api/agent-log", json={"type": "status", "text": "starting"}, headers=_bearer(kit))
+    unnamed = client.post("/api/runs/plans", json={"text": "starting"}, headers=_bearer(kit))
     assert unnamed.status_code == 200, unnamed.text
     assert unnamed.json()["board"] == AGENT_BOARD
-    about_elsewhere = {"type": "finding", "text": "seen", "entry_id": elsewhere["id"]}
-    assert client.post("/api/agent-log", json=about_elsewhere, headers=_bearer(kit)).status_code == 403
+    assert client.post("/api/runs/plans", json={"text": "x", "board": "second"}, headers=_bearer(kit)).status_code == 403
+    about_elsewhere = {"kind": "finding", "text": "seen", "entry_id": elsewhere["id"]}
+    assert client.post("/api/comments", json=about_elsewhere, headers=_bearer(kit)).status_code == 403
 
 
-def test_the_log_narrows_to_one_runs_lines(client):
+def test_plans_and_comments_narrow_to_one_run(client):
     _second_board(client)
     name, agent_headers = _add_agent(client, addons=["web"])
     kit = _start(client, name).json()
-    client.post("/api/agent-log", json={"type": "plan", "text": "on the run"}, headers=_bearer(kit))
-    client.post("/api/agent-log", json={"board": AGENT_BOARD, "type": "plan", "text": "off it"}, headers=agent_headers)
-    lines = client.get(f"/api/agent-log?run={kit['run']['id']}").json()
-    assert [line["text"] for line in lines] == ["on the run"]
+    run_id = kit["run"]["id"]
+    client.post("/api/runs/plans", json={"text": "on the run"}, headers=_bearer(kit))
+    client.post("/api/runs/plans", json={"board": AGENT_BOARD, "text": "off it"}, headers=agent_headers)
+    plans = client.get(f"/api/runs/notes?run={run_id}", headers=OWNER_HEADERS).json()
+    assert [plan["text"] for plan in plans] == ["on the run"]
+    assert client.get(f"/api/runs/notes?run={run_id}").status_code == 401
 
 
 def test_a_run_leaves_its_session_link_for_the_owner(client):
