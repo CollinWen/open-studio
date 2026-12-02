@@ -5,7 +5,7 @@ anyone gets back. Agents have no token of their own; their tokens are runs
 """
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -19,6 +19,11 @@ SkillName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,59}$
 # The owner's instructions for one add-on, in markdown.
 Instructions = Annotated[str, StringConstraints(max_length=10_000)]
 MANIFEST_MAX_LENGTH = 8000
+# What can start a run for an agent on its own (agents/models.py AgentTrigger).
+TriggerKind = Literal["mention", "entry", "schedule"]
+# A schedule's time of day, in UTC.
+TIME_PATTERN = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
+INSTRUCTIONS_MAX_LENGTH = 4000
 
 
 class AgentCreate(BaseModel):
@@ -56,7 +61,6 @@ class AgentOut(BaseModel):
     description: str
     manifest: str
     active: bool
-    status: str
     # Skills it works with, by name.
     skills: list[str]
     # The add-ons it uses, by name.
@@ -68,3 +72,47 @@ class AgentOut(BaseModel):
     # Boards it's signed on to (from each board's agents list).
     boards: list[str]
 
+
+
+class TriggerCreate(BaseModel):
+    """A condition that starts a run for the agent on its own, and how it should respond."""
+
+    kind: TriggerKind
+    # Only on these boards (of the agent's own); empty: any of its boards.
+    boards: list[str] = []
+    # For a mention or a new entry: only from these writers ("owner", agent names); empty: anyone.
+    from_authors: list[str] = []
+    # For a new entry: only with one of these tags; empty: any.
+    tags: list[str] = []
+    # For a schedule: the days (0 is Monday) and the time of day, in UTC.
+    days: list[Annotated[int, Field(ge=0, le=6)]] = []
+    time: str = Field(default="", pattern=f"(^$)|{TIME_PATTERN}")
+    instructions: str = Field(default="", max_length=INSTRUCTIONS_MAX_LENGTH)
+    active: bool = True
+
+
+class TriggerUpdate(BaseModel):
+    """Every field is optional: only the fields sent are changed. Its kind stays."""
+
+    boards: list[str] | None = None
+    from_authors: list[str] | None = None
+    tags: list[str] | None = None
+    days: list[Annotated[int, Field(ge=0, le=6)]] | None = None
+    time: str | None = Field(default=None, pattern=f"(^$)|{TIME_PATTERN}")
+    instructions: str | None = Field(default=None, max_length=INSTRUCTIONS_MAX_LENGTH)
+    active: bool | None = None
+
+
+class TriggerOut(BaseModel):
+    id: str
+    agent: str
+    kind: str
+    boards: list[str]
+    from_authors: list[str]
+    tags: list[str]
+    days: list[int]
+    time: str
+    instructions: str
+    active: bool
+    last_fired_at: datetime | None
+    created_at: datetime

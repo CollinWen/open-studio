@@ -4,8 +4,10 @@
  * The control band links to its agent's page and, when the agent left one,
  * to its harness's own session to watch how it worked (the agent sets that
  * link, so the site it goes to is written beside it). Then a narrow column
- * of facts (agent, id, state, when it started and ends, boards, add-ons)
- * beside a wide one to read: the agent's summary, then the plans it wrote,
+ * of facts (agent, id, who started it, state, its status while live, when it started and ends,
+ * boards, add-ons, and where its sandbox was started) beside a wide one to
+ * read: its task (the owner's note, or what set it off), the agent's summary,
+ * then the plans it wrote,
  * oldest first. Under them, the entries it added and its comments
  * (CommentList).
  *
@@ -24,10 +26,17 @@ import type { Comment } from "../../types/comment";
 import type { Entry } from "../../types/entry";
 import { ALL_BOARDS, type Run, type RunNote } from "../../types/run";
 import { formatTimeAgo } from "../entries/formatTimeAgo";
-import { describeRunState } from "./describeRunState";
+import { describeRunState, isLive } from "./describeRunState";
 import { formatMoment } from "./formatRunName";
 import { linkSite } from "./linkSite";
 import { CommentList } from "./CommentList";
+
+/** "you", or the trigger that started it and how many hand-offs deep it is. */
+function describeStarter(run: Run) {
+  if (!run.started_by.startsWith("trigger:")) return run.started_by === "owner" ? "you" : run.started_by;
+  const what = { "trigger:entry": "a new entry", "trigger:schedule": "its schedule" }[run.started_by] ?? "a mention";
+  return `${what} (a trigger, hand-off ${run.depth})`;
+}
 
 export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
   const [notes, setNotes] = useState<RunNote[]>([]);
@@ -49,11 +58,14 @@ export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
       </Link>,
     ],
     ["Run", run.id],
+    ["Started by", describeStarter(run)],
     ["State", describeRunState(run)],
+    ...(isLive(run) ? [["Doing now", run.status || <span className="quiet">no status yet</span>] as [string, ReactNode]] : []),
     ["Started", formatMoment(run.created_at)],
-    [run.state === "running" ? "Ends" : "Ended", formatMoment(run.finished_at ?? run.expires_at)],
+    [isLive(run) ? "Ends" : "Ended", formatMoment(run.finished_at ?? run.expires_at)],
     ["Boards", run.boards[0] === ALL_BOARDS ? "all its agent's boards" : run.boards.join(", ")],
     ["Add-ons", run.addons.join(", ") || "none"],
+    ...(run.launched_on ? [["Sandbox", run.launched_on] as [string, ReactNode]] : []),
   ];
 
   return (
@@ -91,6 +103,7 @@ export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
             </dl>
           </aside>
           <div className="entry-main">
+            {run.task && <MarkdownText text={run.task} className="detail-lead" />}
             {run.summary ? (
               <MarkdownText text={run.summary} className="detail-lead" />
             ) : (

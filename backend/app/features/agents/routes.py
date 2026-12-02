@@ -1,9 +1,10 @@
 """
 Agent endpoints:
 
-  GET    /api/agents                every agent: status, boards, add-ons, last seen (anyone; add-on
+  GET    /api/agents                every agent: boards, add-ons, last seen (anyone; add-on
                                     instructions only for the owner)
-  GET    /api/agents/export         every agent as agents.yaml: boards, skills, add-ons; no tokens (owner only)
+  GET    /api/agents/export         every agent as agents.yaml: boards, skills, add-ons, triggers; no
+                                    tokens (owner only)
   GET    /api/agents/{name}         one agent (anyone; its add-on instructions only for the owner)
   GET    /api/agents/{name}/agents-md  the AGENTS.md a run of it would get: its add-ons, skills,
                                     boards (owner only)
@@ -16,7 +17,8 @@ Skills must be in the agent resources (GET /api/skills) and add-ons defined
 (GET /api/addons); an unknown name is refused. Agents have no token of their own: the owner issues one per
 session with POST /api/runs (runs/routes.py). A board's agents can also be changed on the
 board (PATCH /api/boards/{slug}).
-What agents say about entries is in comments/routes.py; their plans in runs/routes.py.
+What agents say about entries is in comments/routes.py; their plans in runs/routes.py; what
+starts runs for them on their own in trigger_routes.py.
 """
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -26,7 +28,7 @@ from sqlmodel import Session
 from app.auth.owner_auth import require_owner
 from app.auth.viewer import Viewer, current_viewer
 from app.database import get_db
-from app.features.agents import service
+from app.features.agents import service, triggers
 from app.features.agents.agents_yaml import write_agents_yaml
 from app.features.agents.models import Agent
 from app.features.agents.schemas import AgentCreate, AgentOut, AgentUpdate
@@ -53,7 +55,10 @@ def list_agents(viewer: Viewer = Depends(current_viewer), db: Session = Depends(
 def export_agents(db: Session = Depends(get_db)):
     headers = {"Content-Disposition": 'attachment; filename="agents.yaml"'}
     agents = service.list_agents(db, for_owner=True)
-    return PlainTextResponse(write_agents_yaml(agents), media_type="application/yaml", headers=headers)
+    by_agent = {
+        agent.name: [triggers.describe_trigger(one) for one in triggers.list_triggers(db, agent.name)] for agent in agents
+    }
+    return PlainTextResponse(write_agents_yaml(agents, by_agent), media_type="application/yaml", headers=headers)
 
 
 @router.get("/{name}", response_model=AgentOut)

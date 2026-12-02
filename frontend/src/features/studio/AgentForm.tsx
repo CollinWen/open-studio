@@ -6,7 +6,7 @@
  * may add to, the skills it works with, picked from the agent resources
  * (SkillPicker), and the add-ons it uses, each with the owner's instructions
  * for it (AddonPicker). Boards, skills and add-ons are ovals, filled when
- * on. The last line holds "add" (or "save"), a solid ink square, and
+ * on. What starts runs for it on its own is its triggers (TriggerList). The last line holds "add" (or "save"), a solid ink square, and
  * "cancel".
  *
  * Used by AgentManager, in a PaperWindow. Tokens are issued separately

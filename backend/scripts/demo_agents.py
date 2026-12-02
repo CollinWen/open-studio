@@ -3,7 +3,7 @@ Demo agents: two made-up agents at work on the demo boards, so the agents
 studio's agents and runs, and comments on entries, can be tried locally.
 
 Each agent has its manifest (its standing job), skills, add-ons (the
-sandbox's own, built in), the boards it's signed on to and a status; LOG is what they
+sandbox's own, built in), the boards it's signed on to and what its run is doing (its status); LOG is what they
 wrote, oldest first (hours ago, board, type, text, and optionally the title
 of the entry it's about): plans go on their run, the rest on the entry it's
 about (a question about none becomes an entry of its own); OWNER_REPLIES

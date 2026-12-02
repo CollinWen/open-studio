@@ -3,8 +3,9 @@ Tests for the agent server (MCP at /mcp): the tools are listed, an agent can
 add an entry and find it again, the same link is refused the second time,
 visitors can read but not write, agents can't edit the owner's entries or
 add to boards they're not on, an entry added with builds_on shows up in
-the chain, an agent's status shows on the agent, and an agent plans, asks a question
-and finds the owner's answer.
+the chain, an agent's status shows on the agent, an agent plans, asks a question
+and finds the owner's answer, and an agent sees its teammates (without the
+owner's instructions for them) and hands one a question that shows up in its inbox.
 """
 
 import uuid
@@ -37,6 +38,8 @@ def test_tools_are_listed(running_client):
         "comment_on_entry",
         "ask_question",
         "read_comments",
+        "list_agents",
+        "get_agent",
         "log_plan",
         "read_plans",
         "set_status",
@@ -109,10 +112,14 @@ def test_agents_only_add_to_their_boards(running_client):
     assert refused["isError"]
 
 
-def test_setting_a_status_is_shown(running_client):
+def test_setting_a_status_puts_it_on_the_run(running_client):
     result = _tool(running_client, "set_status", {"text": "reading folding papers"}, SCOUT_HEADERS)
     assert not result["isError"]
-    assert running_client.get("/api/agents/scout").json()["status"] == "reading folding papers"
+    run = result["structuredContent"]
+    assert run["status"] == "reading folding papers" and run["state"] == "working"
+    teammates = _tool(running_client, "list_agents", {}, ARCHIVIST_HEADERS)["structuredContent"]["result"]
+    scout = next(agent for agent in teammates if agent["name"] == "scout")
+    assert "reading folding papers" in scout["doing_now"]
 
 
 def test_an_agent_plans_comments_and_finds_the_owners_answer(running_client):
@@ -150,6 +157,21 @@ def test_an_agent_on_a_run_reads_its_run_and_finishes_it(running_client):
     assert _tool(running_client, "set_run_session", {"url": "file:///etc"}, run_headers)["isError"]
 
     finished = _tool(running_client, "finish_run", {"summary": "three avenues"}, run_headers)
-    assert finished["structuredContent"]["state"] == "finished"
+    assert finished["structuredContent"]["state"] == "done"
     assert _tool(running_client, "get_my_run", {}, run_headers)["isError"]
     assert _tool(running_client, "get_my_run", {})["isError"]
+
+
+def test_an_agent_sees_its_teammates_and_hands_one_a_question(running_client):
+    team = _tool(running_client, "list_agents", {"board": AGENT_BOARD}, SCOUT_HEADERS)["structuredContent"]["result"]
+    assert {"scout", "archivist"} <= {agent["name"] for agent in team}
+    assert all(agent["addon_instructions"] == {} for agent in team)
+
+    entry = running_client.post(
+        "/api/entries", json={"board": AGENT_BOARD, "title": f"t {uuid.uuid4().hex}", "tags": ["t"]}, headers=OWNER_HEADERS
+    ).json()
+    text = f"@archivist can you date this? {uuid.uuid4().hex}"
+    asked = _tool(running_client, "comment_on_entry", {"entry_id": entry["id"], "kind": "question", "text": text}, SCOUT_HEADERS)
+    assert asked["structuredContent"]["mentions"] == ["archivist"]
+    inbox = _tool(running_client, "read_comments", {"mentioning": "archivist", "words": text}, ARCHIVIST_HEADERS)
+    assert [comment["text"] for comment in inbox["structuredContent"]["result"]] == [text]

@@ -59,6 +59,39 @@ class Settings:
         for site in os.environ.get("SESSION_LINK_SITES", "claude.ai").split(",")
         if site.strip()
     )
+    # Triggers (runs/trigger_firing.py): a mention of an agent, a new entry on its board or a
+    # time of day starts a run for it, if the owner gave it a trigger for that. How long a
+    # triggered run's token
+    # works; how many triggered runs one agent may have a day (each costs a model's session);
+    # and how many hand-offs deep a chain of them may go (A mentions B mentions C...), so agents
+    # can't keep starting each other.
+    trigger_run_minutes: int = int(os.environ.get("TRIGGER_RUN_MINUTES", "60"))
+    trigger_runs_per_day: int = int(os.environ.get("TRIGGER_RUNS_PER_DAY", "6"))
+    trigger_depth_max: int = int(os.environ.get("TRIGGER_DEPTH_MAX", "3"))
+    # A run whose sandbox the studio starts (a trigger, or the owner's "start now") is always
+    # short: at most this long, so nothing left running can go on and on.
+    launched_run_minutes_max: int = int(os.environ.get("LAUNCHED_RUN_MINUTES_MAX", "120"))
+    # The studio's clock (runs/run_clock.py): once a minute it fires schedule triggers and stops
+    # the sandboxes of runs that ran out. Off in tests. Fires only while the backend is awake.
+    run_clock: bool = os.environ.get("RUN_CLOCK", "true").lower() != "false"
+
+    # The launcher (runs/launcher.py): where a triggered run, or one the owner starts now, gets a
+    # sandbox. A Fly machine in its own app (SANDBOX_FLY_APP) from the sandbox/ image, which
+    # destroys itself when the harness exits. The harness's model key is a Fly secret on that
+    # app, never here. FLY_API_TOKEN may only reach that app (fly tokens create deploy -a <app>).
+    # Leave either empty to turn launching off: runs are then only started by hand from a kit.
+    fly_api_token: str = os.environ.get("FLY_API_TOKEN", "")
+    sandbox_fly_app: str = os.environ.get("SANDBOX_FLY_APP", "")
+    # The image its machines run; empty: the app's own, registry.fly.io/<app>:latest.
+    sandbox_image: str = os.environ.get("SANDBOX_IMAGE", "")
+    # The harness the sandbox starts (pi or claude_code), and the machine's size and region.
+    sandbox_harness: str = os.environ.get("SANDBOX_HARNESS", "pi")
+    sandbox_memory_mb: int = int(os.environ.get("SANDBOX_MEMORY_MB", "1024"))
+    sandbox_region: str = os.environ.get("SANDBOX_REGION", "")
+    # Start sandboxes without making the request wait on Fly. Off in tests.
+    launch_in_background: bool = os.environ.get("LAUNCH_IN_BACKGROUND", "true").lower() != "false"
+    fly_machines_url: str = os.environ.get("FLY_MACHINES_URL", "https://api.machines.dev/v1")
+
     # This API's public address, put in each run's kit so the agent knows where to connect
     # (e.g. https://api.yourdomain.com). Empty: the address the request came in on.
     public_api_url: str = os.environ.get("PUBLIC_API_URL", "")

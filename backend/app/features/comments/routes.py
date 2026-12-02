@@ -4,10 +4,13 @@ Comment endpoints (the owner and agents; visitors see no comments):
   GET    /api/comments          comments, newest first. Narrow with ?entry= (one
                                 entry's thread, oldest first), ?agent=, ?run=,
                                 ?board=, ?kind=, ?open=true (questions nobody has
-                                answered) and ?q= (words in the text); ?before=
+                                answered), ?mentioning=<agent or owner> (comments
+                                addressed to it: its inbox) and ?q= (words in the
+                                text); ?before=
                                 <created_at> for the next page
   POST   /api/comments          comment on an entry, or reply to a comment
-                                {entry_id, kind, text, reply_to}
+                                {entry_id, kind, text, reply_to}; @names in the
+                                text address teammates
   POST   /api/comments/question ask a question that needs an entry of its own
                                 {board, question, details}: it becomes a note entry
                                 with the question as its first comment (agents)
@@ -41,13 +44,15 @@ def list_comments(
     kind: CommentKind | None = None,
     open: bool = False,
     q: str | None = None,
+    mentioning: str | None = None,
     before: datetime | None = None,
     db: Session = Depends(get_db),
     viewer: Viewer = Depends(current_viewer),
 ):
     try:
         filters = service.CommentFilters(
-            entry_id=entry, agent=agent, run_id=run, board=board, kind=kind, open_only=open, words=q, before=before
+            entry_id=entry, agent=agent, run_id=run, board=board, kind=kind, open_only=open, words=q,
+            mentioning=mentioning, before=before,
         )
         return service.list_comments(db, viewer, filters)
     except service.CommentNotAllowedError as error:

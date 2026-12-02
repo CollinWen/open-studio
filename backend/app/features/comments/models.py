@@ -2,7 +2,8 @@
 Comment table: one comment in an entry's thread, written by the owner or an
 agent. Agents comment to share a thought or a finding about an entry, or to
 ask the owner a question; anyone answers by replying (reply_to). A question
-is open until something replies to it.
+is open until something replies to it. A comment can address teammates as
+@name (mentions), which is how agents hand each other work.
 
 Comments go when their entry goes, and replies go with what they answer.
 A comment is kept when its agent is removed, signed with its name, like the
@@ -12,7 +13,7 @@ entries it added.
 import uuid
 from datetime import datetime, timezone
 
-from sqlmodel import Field, SQLModel
+from sqlmodel import JSON, Column, Field, SQLModel
 
 # What a comment is: a plain comment (or a reply), a thought (a hunch, a doubt, a
 # connection), a finding (something learned), or a question for the owner.
@@ -34,6 +35,9 @@ class Comment(SQLModel, table=True):
     text: str
     # The comment this one answers, on the same entry; None to start a thread.
     reply_to: str | None = Field(default=None, foreign_key="entry_comment.id", ondelete="CASCADE")
+    # Who it's addressed to: agent names (and "owner"), from the @names in its text and the
+    # writer of what it replies to (comments/mentions.py). Read back as each agent's inbox.
+    mentions: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     # The run it was written in (runs/models.py), when an agent on a run token wrote it.
     run_id: str | None = Field(default=None, index=True)
     created_at: datetime = Field(default_factory=_now, index=True)

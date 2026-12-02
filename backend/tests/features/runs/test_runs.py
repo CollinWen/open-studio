@@ -58,7 +58,7 @@ def test_the_owner_starts_a_run_and_gets_a_kit(client):
     assert kit["run"]["scopes"] == ["addon:web", f"board:{AGENT_BOARD}"]
     assert kit["run"]["agent_id"] == client.get(f"/api/agents/{name}").json()["id"]
     assert kit["run"]["boards"] == [AGENT_BOARD]
-    assert kit["run"]["state"] == "running"
+    assert kit["run"]["state"] == "starting"
     assert "Your manifest" in kit["prompt"] and "studio-collaborator" in kit["prompt"]
     assert "WebFetch" in kit["setups"]["claude_code"]["allowed_tools"]
     assert kit["sandbox_url"] == f"{kit['api_url']}/api/runs/current/sandbox.sh"
@@ -86,7 +86,7 @@ def test_finishing_a_run_ends_its_token(client):
     name, _ = _add_agent(client, addons=["web"])
     kit = _start(client, name).json()
     finished = client.post(f"/api/runs/{kit['run']['id']}/finish", json={"summary": "done"}, headers=_bearer(kit))
-    assert finished.json()["state"] == "finished"
+    assert finished.json()["state"] == "done"
     assert finished.json()["summary"] == "done"
     assert client.post("/api/entries", json=_entry(), headers=_bearer(kit)).status_code == 401
 
@@ -319,3 +319,17 @@ def test_a_session_link_goes_only_to_an_allowed_site(client, monkeypatch):
 
     _allow_session_sites(monkeypatch)
     assert client.post(url, json={"url": "https://example.com/s"}, headers=_bearer(kit)).status_code == 200
+
+
+def test_a_run_starts_works_and_is_done(client):
+    kit = client.post("/api/runs", json={"agent": "scout", "boards": ["*"]}, headers=OWNER_HEADERS).json()
+    run_url = f"/api/runs/{kit['run']['id']}"
+    headers = {"Authorization": f"Bearer {kit['token']}"}
+    assert client.get(run_url, headers=OWNER_HEADERS).json()["state"] == "starting"
+
+    status = client.post(f"{run_url}/status", json={"text": "reading the brief"}, headers=headers).json()
+    assert status["state"] == "working" and status["status"] == "reading the brief" and status["started_at"]
+
+    client.post(f"{run_url}/finish", json={"summary": "read it"}, headers=headers)
+    assert client.get(run_url, headers=OWNER_HEADERS).json()["state"] == "done"
+    assert client.post(f"{run_url}/status", json={"text": "more"}, headers=OWNER_HEADERS).status_code == 409

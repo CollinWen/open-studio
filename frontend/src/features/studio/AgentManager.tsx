@@ -21,6 +21,8 @@ import { Ledger } from "../../components/Ledger";
 import { LedgerRow } from "../../components/LedgerRow";
 import type { Addon } from "../../types/addon";
 import type { Agent } from "../../types/agent";
+import type { Run } from "../../types/run";
+import { describeAgentNow } from "./describeAgentNow";
 import type { Board } from "../../types/entry";
 import { formatTimeAgo } from "../entries/formatTimeAgo";
 import { AgentCard } from "./AgentCard";
@@ -33,6 +35,7 @@ interface Props {
   agents: Agent[];
   boards: Board[];
   addons: Addon[];
+  runs: Run[];
   onChanged: () => void;
 }
 
@@ -43,7 +46,7 @@ const COLUMNS = [
   { label: "last seen", span: 2 },
 ];
 
-export function AgentManager({ agents, boards, addons, onChanged }: Props) {
+export function AgentManager({ agents, boards, addons, runs, onChanged }: Props) {
   const windows = useAgentWindowParam();
   const view = useStudioView();
   const [message, setMessage] = useState("");
@@ -76,7 +79,7 @@ export function AgentManager({ agents, boards, addons, onChanged }: Props) {
         {view === "grid" && (
           <div className="entry-grid studio-cards">
             {agents.map((agent) => (
-              <AgentCard key={agent.id} agent={agent} />
+              <AgentCard key={agent.id} agent={agent} runs={runs} />
             ))}
           </div>
         )}
@@ -91,7 +94,7 @@ export function AgentManager({ agents, boards, addons, onChanged }: Props) {
                   <>
                     {agent.name} <span className="quiet">{agent.id}</span>
                   </>,
-                  agent.active ? agent.status || <span className="quiet">no status yet</span> : "paused",
+                  describeAgentNow(agent, runs),
                   <span className="quiet">{agent.boards.join(", ") || "none yet"}</span>,
                   <span className="quiet">{agent.last_seen_at ? formatTimeAgo(agent.last_seen_at) : "never seen"}</span>,
                 ]}

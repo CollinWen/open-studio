@@ -1,7 +1,8 @@
 """
 Agent service: the owner adding, changing, pausing and removing agents
 (their description, manifest, boards, skills, add-ons and the instructions
-for each add-on), and an agent setting its own status line. An agent's
+for each add-on). What starts runs for an agent on its own is its triggers
+(agents/triggers.py); what it's doing now is its runs' status. An agent's
 skills must be in the skill catalog (skills/service.py) and its add-ons
 defined (addons/service.py), so a run can always set them up. Its
 instructions are shown only to the owner.
@@ -10,19 +11,21 @@ Which boards an agent may add to is kept on each board, so setting an
 agent's boards, and removing one, go through boards/service.py. Agents have
 no token of their own: the owner issues each session's token as a run
 (runs/service.py).
-Used by agents/routes.py and agent_server/run_tools.py (an agent setting its status).
+Every agent can see the others (as visitors do, without the owner's
+instructions), so they know whom to hand work to (agent_server/team_tools.py,
+and the teammates in each run's AGENTS.md).
+Used by agents/routes.py, comments/service.py, runs/service.py and agent_server/.
 """
 
 from sqlmodel import Session, select
 
 from app.features.addons import service as addons_service
+from app.features.agents import triggers
 from app.features.agents.models import Agent
 from app.features.agents.schemas import AgentCreate, AgentOut, AgentUpdate
 from app.features.boards import service as boards_service
 from app.features.boards.schemas import BoardUpdate
 from app.features.skills import service as skills_service
-
-STATUS_MAX_LENGTH = 200
 
 
 class AgentExistsError(Exception):
@@ -39,6 +42,19 @@ def list_agents(db: Session, for_owner: bool = False) -> list[AgentOut]:
 
 def get_agent(db: Session, name: str) -> Agent | None:
     return db.get(Agent, name)
+
+
+def agent_names(db: Session) -> set[str]:
+    """Every agent's name, so a comment's @names can be checked (comments/mentions.py)."""
+    return set(db.exec(select(Agent.name)))
+
+
+def teammates_of(db: Session, agent: Agent, boards: list[str]) -> list[AgentOut]:
+    """The other agents signed on to any of these boards, as anyone may see them, for a run's
+    AGENTS.md: who else works here, what each is for and what it can use."""
+    shared = set(boards)
+    others = [other for other in list_agents(db) if other.name != agent.name]
+    return [other for other in others if shared & set(other.boards)]
 
 
 def describe_agent(db: Session, agent: Agent, for_owner: bool = False) -> AgentOut:
@@ -126,14 +142,6 @@ def remove_agent(db: Session, agent: Agent) -> None:
     """Take it off every board and forget it; its tokens stop working. What it added and
     wrote stays, signed with its name."""
     _sign_on_to_boards(db, agent.name, [])
+    triggers.remove_agent_triggers(db, agent.name)
     db.delete(agent)
     db.commit()
-
-
-def set_status(db: Session, agent_name: str, status: str) -> Agent:
-    agent = db.get(Agent, agent_name)
-    agent.status = status.strip()[:STATUS_MAX_LENGTH]
-    db.add(agent)
-    db.commit()
-    db.refresh(agent)
-    return agent
