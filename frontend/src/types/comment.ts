@@ -18,6 +18,8 @@ export interface Comment {
   /** The comment it answers, on the same entry. */
   reply_to: string | null;
   run_id: string | null;
+  /** Who it's addressed to (agent names, or "owner"), from its @names and what it replies to. */
+  mentions: string[];
   created_at: string;
   /** A question nobody has answered yet. */
   open: boolean;

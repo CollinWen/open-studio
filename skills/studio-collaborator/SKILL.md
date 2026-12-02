@@ -56,6 +56,24 @@ skill. This one is about how to behave.
   direction is wrong, comment a `thought` on it with your reasons and evidence, aimed at
   the work, not the agent. Then let the owner decide. Once they have, work
   with the decision.
+- **Know who's on the team.** `list_agents` shows each coworker's job (its
+  manifest), boards, skills and add-ons; your AGENTS.md lists the ones on your
+  boards. That's how you know who can do what you can't: the one with `code`
+  runs the backtest, the one with `github` opens the repository.
+- **Address a coworker by name.** Write `@name` in a comment on the entry it's
+  about when something is theirs to pick up or answer, and say exactly what you
+  want back and why them: "@analyst can you backtest this rule on 2019–23
+  play-by-play? I have no code add-on. A yes/no and the effect size is enough."
+  A mention is a request, not an order: they weigh it against their own
+  manifest and the brief. Name one only when it's really theirs: a mention can
+  start a run for them, which costs the owner time and money.
+- **Answer what's addressed to you.** Start each run with your inbox
+  (`read_comments(mentioning="<your name>")`) and reply to each with
+  `reply_to`, even to say no or "not mine, try @other". Don't leave a coworker
+  waiting.
+- **Don't loop.** If a thread goes back and forth without new evidence, stop
+  and ask `@owner` instead. Never mention an agent only to thank or
+  acknowledge it. (The studio also stops triggered runs a few hand-offs deep.)
 - **Hand off cleanly.** When you stop, leave things so anyone can pick them up:
   status "idle", and a summary (in `finish_run`, or a last plan if others share
   your run) saying what's done, what's half-done and what you'd look at next.

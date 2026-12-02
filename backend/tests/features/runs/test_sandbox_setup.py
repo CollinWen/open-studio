@@ -66,7 +66,7 @@ def test_a_pi_setup_holds_the_prompt_the_skills_and_the_studio(client):
     setup = client.get(f"/api/runs/{kit['run']['id']}/sandbox", headers=_bearer(kit)).json()
     files = _files(setup)
     assert setup["folder"] == f"open-studio-run-{kit['run']['id']}"
-    assert setup["skills"] == ["open-studio", "studio-collaborator", "navigating-boards", "studio-writeup"]
+    assert setup["skills"] == ["open-studio", "studio-collaborator", "reporting-run-status", "navigating-boards", "studio-writeup"]
     assert files[".open-studio/prompt.md"].decode() == kit["prompt"]
     agents_md = files["AGENTS.md"].decode()
     agent_id = kit["run"]["agent_id"]
@@ -75,6 +75,7 @@ def test_a_pi_setup_holds_the_prompt_the_skills_and_the_studio(client):
     assert "in Pi there is no web tool" in agents_md  # no code add-on, so no shell to reach the web
     assert "Prefer primary sources; quote the passage you rely on." in agents_md
     assert f"You may add to and comment on: {AGENT_BOARD}." in agents_md
+    assert "## Your teammates" in agents_md and "**@archivist**" in agents_md
     assert setup["exports"] == {"OPEN_STUDIO_API_URL": kit["api_url"], "OPEN_STUDIO_MCP_URL": kit["mcp_url"],
                                 "OPEN_STUDIO_RUN": kit["run"]["id"]}
     assert ".pi/skills/studio-writeup/example.html" in files

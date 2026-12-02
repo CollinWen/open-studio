@@ -74,6 +74,18 @@ MIGRATIONS: list[str] = [
     "SELECT id, run_id, agent, board, type, text, created_at FROM agent_log_line "
     "WHERE type = 'plan' OR (entry_id IS NULL AND type IN ('thought', 'finding', 'question'))",
     "DROP TABLE agent_log_line",
+    # A comment can address teammates (@name), and a trigger (agent_trigger, made on startup) can
+    # start a run for an agent; a run carries its task, how many hand-offs led to it, where its
+    # sandbox was started, when its agent first called in and its status. The status moves from
+    # the agent to its runs.
+    "ALTER TABLE entry_comment ADD COLUMN mentions JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE run ADD COLUMN task VARCHAR NOT NULL DEFAULT ''",
+    "ALTER TABLE run ADD COLUMN depth INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE run ADD COLUMN launched_on VARCHAR NOT NULL DEFAULT ''",
+    "ALTER TABLE run ADD COLUMN started_at DATETIME",
+    "ALTER TABLE run ADD COLUMN status VARCHAR NOT NULL DEFAULT ''",
+    "UPDATE run SET started_at = created_at",
+    "ALTER TABLE agent DROP COLUMN status",
 ]
 
 

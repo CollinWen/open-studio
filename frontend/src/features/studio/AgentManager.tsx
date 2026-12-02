@@ -22,6 +22,8 @@ import { Ledger } from "../../components/Ledger";
 import { LedgerRow } from "../../components/LedgerRow";
 import type { Addon } from "../../types/addon";
 import type { Agent } from "../../types/agent";
+import type { Run } from "../../types/run";
+import { describeAgentNow } from "./describeAgentNow";
 import type { Board } from "../../types/entry";
 import { formatTimeAgo } from "../entries/formatTimeAgo";
 import { SearchField } from "../../components/SearchField";
@@ -37,6 +39,7 @@ interface Props {
   agents: Agent[];
   boards: Board[];
   addons: Addon[];
+  runs: Run[];
   query: string;
   onSearch: (words: string) => void;
   onChanged: () => void;
@@ -49,12 +52,12 @@ const COLUMNS = [
   { label: "last seen", span: 2 },
 ];
 
-export function AgentManager({ agents, boards, addons, query, onSearch, onChanged }: Props) {
+export function AgentManager({ agents, boards, addons, runs, query, onSearch, onChanged }: Props) {
   const windows = useAgentWindowParam();
   const view = useStudioView();
   const [message, setMessage] = useState("");
   const shown = agents.filter((agent) =>
-    matchesSearch(query, agent.name, agent.id, agent.status, agent.description, agent.boards.join(" ")),
+    matchesSearch(query, agent.name, agent.id, describeAgentNow(agent, runs), agent.description, agent.boards.join(" ")),
   );
 
   const downloadYaml = () =>
@@ -86,7 +89,7 @@ export function AgentManager({ agents, boards, addons, query, onSearch, onChange
         {view === "grid" && (
           <StudioCards>
             {shown.map((agent) => (
-              <AgentCard key={agent.id} agent={agent} />
+              <AgentCard key={agent.id} agent={agent} runs={runs} />
             ))}
           </StudioCards>
         )}
@@ -101,7 +104,7 @@ export function AgentManager({ agents, boards, addons, query, onSearch, onChange
                   <>
                     {agent.name} <span className="quiet">{agent.id}</span>
                   </>,
-                  agent.active ? agent.status || <span className="quiet">no status yet</span> : "paused",
+                  describeAgentNow(agent, runs),
                   <span className="quiet">{agent.boards.join(", ") || "none yet"}</span>,
                   <span className="quiet">{agent.last_seen_at ? formatTimeAgo(agent.last_seen_at) : "never seen"}</span>,
                 ]}

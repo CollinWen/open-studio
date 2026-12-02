@@ -41,6 +41,8 @@ class CommentOut(BaseModel):
     text: str
     reply_to: str | None
     run_id: str | None
+    # Who it's addressed to (agent names, or "owner"), from its @names and what it replies to.
+    mentions: list[str]
     created_at: datetime
     # For a question: whether anything has replied to it yet. Always False for other kinds.
     open: bool

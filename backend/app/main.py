@@ -1,11 +1,14 @@
 """
 Entry point for the backend. Creates the app (and the home board and the
 built-in add-ons, if missing), registers every feature's routes under /api, serves the agent
-server (MCP) at /mcp, and serves uploaded images under /media when they are
+server (MCP) at /mcp, keeps the run clock going (schedule triggers), and serves uploaded images under /media when they are
 stored on disk (local development; production uses R2).
 
 Run with:  uvicorn app.main:app --reload   (from the backend/ folder)
 """
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,6 +23,7 @@ from app.features.addons import service as addons_service
 from app.features.addons.routes import router as addons_router
 from app.features.addons.routes import tools_router as addon_tools_router
 from app.features.agents.routes import router as agents_router
+from app.features.agents.trigger_routes import router as agent_triggers_router
 from app.features.boards import service as boards_service
 from app.features.boards.routes import router as boards_router
 from app.features.capture.routes import router as capture_router
@@ -28,12 +32,22 @@ from app.features.entries.routes import router as entries_router
 from app.features.entry_links.routes import router as entry_links_router
 from app.features.media.routes import router as media_router
 from app.features.related.routes import router as related_router
+from app.features.runs.run_clock import run_clock
 from app.features.runs.routes import router as runs_router
 from app.features.search.routes import router as search_router
 from app.features.skills.routes import router as skills_router
 from app.features.tags.routes import router as tags_router
 
-app = FastAPI(title="Open Studio", lifespan=run_agent_server)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """While the app runs: the agent server (MCP) and the run clock (schedules, stopping sandboxes)."""
+    async with run_agent_server(app), run_clock():
+        yield
+
+
+app = FastAPI(title="Open Studio", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -56,6 +70,7 @@ app.include_router(search_router, prefix="/api")
 app.include_router(boards_router, prefix="/api")
 app.include_router(entry_links_router, prefix="/api")
 app.include_router(agents_router, prefix="/api")
+app.include_router(agent_triggers_router, prefix="/api")
 app.include_router(comments_router, prefix="/api")
 app.include_router(runs_router, prefix="/api")
 app.include_router(skills_router, prefix="/api")

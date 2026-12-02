@@ -273,3 +273,24 @@ button[type="submit"]:disabled {
 .text-editor.is-compact:not(:focus-within, .is-previewing) .text-editor-tools {
   display: none;
 }
+
+/* The names offered while typing "@" in a text editor (MentionList): a short
+   column of words just under the field, the highlighted one shaded like a
+   pointed-at square. */
+.mention-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--square-padding);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--line);
+}
+
+.mention-list .square {
+  margin: 0;
+}
+
+.mention-list .square.is-highlighted {
+  background: var(--ink-faint);
+  color: var(--ink);
+}

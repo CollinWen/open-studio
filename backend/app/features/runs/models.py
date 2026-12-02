@@ -1,9 +1,12 @@
 """
 Run table: one session of one agent, which is one token: what it may reach
 (its boards and add-ons), how long, and how it ended. Every token an
-agent works with is a run; only the owner issues them. What the agent is for
-is its manifest (agents/models.py), not the run's; what to do this session
-is told to it by whatever runs it, not kept here.
+agent works with is a run; only the owner issues them, by hand or through a
+trigger (runs/trigger_firing.py: a mention, a new entry or a time the owner
+set for the agent).
+What the agent is for is its manifest (agents/models.py), not the run's. A
+run may carry its task: what this one session is for (the owner's note, or
+what set it off), written into its prompt; otherwise whatever runs it says.
 
 The run's token is never stored; it is signed (auth/run_tokens.py) and
 carries the same scopes as `boards` and `addons` here. This row is the record:
@@ -41,8 +44,21 @@ class Run(SQLModel, table=True):
     # The add-ons it may use (features/addons/), by name: its agent's, or fewer.
     addons: list[str] = Field(default_factory=list, sa_column=Column(JSON))
 
-    # "owner" or "agent:<name>": who started it.
+    # Who started it: "owner", or "trigger:mention" / "trigger:entry" / "trigger:schedule".
     started_by: str
+    # What this session is for: the owner's note, or what set it off. Empty: its harness says.
+    task: str = ""
+    # How many hand-offs led to it: 0 when the owner started it; a run started by a comment or
+    # entry from a run of depth d has d + 1. Triggers stop at TRIGGER_DEPTH_MAX.
+    depth: int = 0
+    # Where its sandbox was started ("fly:<machine id>", "stopped fly:<machine id>" once the
+    # studio stopped it), or why it couldn't be ("failed: ..."). Empty when no one asked the
+    # studio to start it.
+    launched_on: str = ""
+    # When the agent first called in on this run's token: until then the run is "starting".
+    started_at: datetime | None = None
+    # The agent's one line on what this run is doing now (reporting-run-status skill).
+    status: str = ""
     created_at: datetime = Field(default_factory=_now, index=True)
     expires_at: datetime
     # Set when the agent (or the owner) finishes it; its token stops working then.

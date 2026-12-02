@@ -13,7 +13,9 @@
  * form; Enter carries a list on; Tab moves list lines in. Pasting a web
  * address over selected words links them. What each does to the text lives
  * in textEditorCommands.ts. A compact editor (inside a ledger row) shows
- * its icons only while you're writing in it.
+ * its icons only while you're writing in it. Given `mentions` (names), typing
+ * "@" offers the ones that fit under the field (useMentionCompletion,
+ * MentionList).
  *
  * Looks: .text-editor in styles/controls.css. Shown text: MarkdownText.
  */
@@ -23,6 +25,8 @@ import { MarkdownText } from "./MarkdownText";
 import { continueList, indentList, makeLink, pasteAsLink, toggleLinePrefix, toggleMark } from "./textEditorCommands";
 import { Icon, type IconName } from "./Icon";
 import { MarkChoice } from "./MarkChoice";
+import { MentionList } from "./MentionList";
+import { useMentionCompletion } from "./useMentionCompletion";
 
 interface Props {
   value: string;
@@ -37,6 +41,8 @@ interface Props {
   autoFocus?: boolean;
   /** Hide the line of words until the editor is being used: for fields inside a list. */
   compact?: boolean;
+  /** Names that can follow an "@": typing one offers those that fit. */
+  mentions?: string[];
 }
 
 type Tool = { icon: IconName; label: string; run: (field: HTMLTextAreaElement) => void };
@@ -55,9 +61,10 @@ const SHORTCUTS: Record<string, (field: HTMLTextAreaElement) => void> = {
   k: TOOLS[2].run,
 };
 
-export function TextEditor({ value, onChange, placeholder, label, rows = 3, onBlur, autoFocus, compact }: Props) {
+export function TextEditor({ value, onChange, placeholder, label, rows = 3, onBlur, autoFocus, compact, mentions = [] }: Props) {
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const [previewing, setPreviewing] = useState(false);
+  const mention = useMentionCompletion(fieldRef, value, mentions, onChange);
 
   // Grow to fit the text, so the field never scrolls inside itself.
   useLayoutEffect(() => {
@@ -70,6 +77,7 @@ export function TextEditor({ value, onChange, placeholder, label, rows = 3, onBl
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     const field = event.currentTarget;
     const withModifier = event.metaKey || event.ctrlKey;
+    if (!withModifier && mention.onKeyDown(event)) return;
     if (withModifier && event.key === "Enter") {
       event.preventDefault();
       field.form?.requestSubmit();
@@ -108,11 +116,16 @@ export function TextEditor({ value, onChange, placeholder, label, rows = 3, onBl
           placeholder={placeholder}
           aria-label={label ?? placeholder}
           autoFocus={autoFocus}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            onChange(event.target.value);
+            mention.noteCaret();
+          }}
+          onSelect={mention.noteCaret}
           onKeyDown={onKeyDown}
           onPaste={(event) => pasteAsLink(event.currentTarget, event.clipboardData.getData("text")) && event.preventDefault()}
         />
       )}
+      {!previewing && <MentionList names={mention.matches} active={mention.active} onPick={mention.pick} />}
       <div className="mark-list text-editor-tools">
         {!previewing &&
           TOOLS.map((tool) => (

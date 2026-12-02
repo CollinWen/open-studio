@@ -1,39 +1,48 @@
 /**
  * AgentDetail ( /studio/agents/<id> ): one agent, laid out like an entry's
  * page under its name (StudioPage sets the name as the intro). The control
- * band holds what the owner does with it: change it, read its AGENTS.md,
- * issue it a token (each opens a window, AgentWindows), pause or resume it,
- * remove it. Then a narrow column of facts (its id, what it's doing now,
- * when it was last seen, its boards, add-ons and skills) beside a wide one
- * to read: what it's for and its manifest. Under them, its latest runs
- * (RunList, each opening its own page) and its latest comments
- * (CommentList), each with a link to all of them.
+ * band holds what the owner does with it: start a run (on the launcher, or
+ * by hand with a token), change it, pause or resume it; behind the caret,
+ * read its AGENTS.md or remove it (each opens a window, AgentWindows). Then
+ * its parts, each with its own address (?part=):
+ *
+ *   about     a narrow column of facts (its id, what it's doing now from its
+ *             live runs, how many are running, its last run, when it was last
+ *             seen, its boards, add-ons and skills) beside what it's for and
+ *             its manifest
+ *   triggers  what starts a run for it on its own, and how it should respond
+ *             (TriggerList; a plus adds one)
+ *   runs      its runs, live ones first (RunList)
+ *   comments  what it wrote on entries (CommentList)
  *
  * Used by StudioPage, which loads the agents, boards, add-ons and runs;
- * this loads the agent's comments.
+ * this loads the agent's triggers and comments.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { removeAgent, updateAgent } from "../../api/agentsApi";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { fetchTriggers, removeAgent, updateAgent } from "../../api/agentsApi";
 import { fetchComments } from "../../api/commentsApi";
 import { ControlBand } from "../../components/ControlBand";
+import { Icon } from "../../components/Icon";
 import { LabelRow } from "../../components/LabelRow";
-import { MarkdownText } from "../../components/MarkdownText";
 import { WordChoice } from "../../components/WordChoice";
 import type { Addon } from "../../types/addon";
-import type { Agent } from "../../types/agent";
+import type { Agent, Trigger } from "../../types/agent";
 import type { Comment } from "../../types/comment";
 import type { Board } from "../../types/entry";
 import type { Run } from "../../types/run";
-import { formatTimeAgo } from "../entries/formatTimeAgo";
-import { boardPath } from "../grid/boardPath";
+import { AgentAbout } from "./AgentAbout";
 import { AgentWindows } from "./AgentWindows";
 import { CommentList } from "./CommentList";
+import { liveRunsOf } from "./describeAgentNow";
+import { isLive } from "./describeRunState";
 import { RunList } from "./RunList";
+import { TriggerList } from "./TriggerList";
 import { useAgentWindowParam } from "./useAgentWindowParam";
 
-const LATEST = 5;
+const PARTS = ["about", "triggers", "runs", "comments"] as const;
+type Part = (typeof PARTS)[number];
 
 interface Props {
   agent: Agent;
@@ -47,11 +56,19 @@ interface Props {
 export function AgentDetail({ agent, agents, boards, addons, runs, onChanged }: Props) {
   const windows = useAgentWindowParam();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const asked = params.get("part") as Part | null;
+  const part: Part = asked && PARTS.includes(asked) ? asked : "about";
+  const [triggers, setTriggers] = useState<Trigger[]>([]);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [message, setMessage] = useState("");
   const itsRuns = runs.filter((run) => run.agent_id === agent.id);
+  const live = liveRunsOf(agent, runs);
 
+  const loadTriggers = () => fetchTriggers(agent.name).then(setTriggers).catch(() => setTriggers([]));
   useEffect(() => {
+    loadTriggers();
     fetchComments({ agent: agent.name })
       .then(setComments)
       .catch(() => setComments([]));
@@ -73,27 +90,14 @@ export function AgentDetail({ agent, agents, boards, addons, runs, onChanged }: 
       },
     );
 
-  const facts: [string, ReactNode][] = [
-    ["Id", agent.id],
-    ["Doing now", agent.active ? agent.status || <span className="quiet">no status yet</span> : "paused"],
-    ["Last seen", agent.last_seen_at ? formatTimeAgo(agent.last_seen_at) : "never"],
-    [
-      "Boards",
-      agent.boards.length ? (
-        <span className="word-list">
-          {agent.boards.map((slug) => (
-            <Link key={slug} to={boardPath(slug)} className="is-underlined">
-              {slug}
-            </Link>
-          ))}
-        </span>
-      ) : (
-        "none yet"
-      ),
-    ],
-    ["Add-ons", agent.addons.join(", ") || "none"],
-    ["Skills", agent.skills.join(", ") || "only the studio's own"],
-  ];
+  const counts: Record<Part, string> = {
+    about: "",
+    triggers: triggers.length ? ` (${triggers.filter((one) => one.active).length} on)` : "",
+    runs: ` (${live.length ? `${live.length} running · ` : ""}${itsRuns.length})`,
+    comments: comments ? ` (${comments.length}${comments.length === 50 ? "+" : ""})` : "",
+  };
+  const partPath = (one: Part) => (one === "about" ? pathname : `${pathname}?part=${one}`);
+  const liveFirst = [...itsRuns].sort((a, b) => Number(isLive(b)) - Number(isLive(a)));
 
   return (
     <>
@@ -102,65 +106,75 @@ export function AgentDetail({ agent, agents, boards, addons, runs, onChanged }: 
         controls={
           <div className="browse-controls word-list">
             <button type="button" className="square is-primary" onClick={() => windows.openTokenIssue(agent.name)} disabled={!agent.active}>
-              issue token
+              start a run
             </button>
             <button type="button" className="square quiet" onClick={() => windows.openAgentEdit(agent.name)}>
               change
-            </button>
-            <button type="button" className="square quiet" onClick={() => windows.openAgentsMd(agent.name)}>
-              AGENTS.md
             </button>
             <WordChoice
               label={agent.active ? "pause" : "resume"}
               active={!agent.active}
               onPick={() => act(() => updateAgent(agent.name, { active: !agent.active }))}
             />
-            <button type="button" className="square quiet" onClick={remove}>
-              remove
-            </button>
             {message && <span>{message}</span>}
           </div>
         }
+        more={
+          <p className="word-list">
+            <button type="button" className="square quiet" onClick={() => windows.openAgentsMd(agent.name)}>
+              AGENTS.md
+            </button>
+            <button type="button" className="square quiet" onClick={remove}>
+              remove
+            </button>
+          </p>
+        }
       />
       <LabelRow wide>
-        <div className="entry-layout">
-          <aside className="entry-aside">
-            <dl className="fact-list">
-              {facts.map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </aside>
-          <div className="entry-main">
-            {agent.description && <p className="detail-lead">{agent.description}</p>}
-            {agent.manifest ? (
-              <MarkdownText text={agent.manifest} />
-            ) : (
-              <p className="quiet">No manifest yet: change it to say what this agent is for.</p>
-            )}
-          </div>
-        </div>
+        <nav className="word-list detail-parts" aria-label={`${agent.name}'s parts`}>
+          {PARTS.map((one) => (
+            <Link key={one} to={partPath(one)} className={one === part ? "square is-current" : "square quiet"}>
+              {one}
+              <span className="section-count">{counts[one]}</span>
+            </Link>
+          ))}
+          {part === "triggers" && (
+            <button type="button" className="square quiet" onClick={windows.openNewTrigger} aria-label="add a trigger">
+              <Icon name="plus" />
+            </button>
+          )}
+        </nav>
       </LabelRow>
-      <LabelRow rule="single" label={`Runs (${itsRuns.length})`}>
-        <RunList runs={itsRuns.slice(0, LATEST)} compact />
-        {itsRuns.length > LATEST && (
-          <p className="detail-more">
-            <Link to={`/studio/runs?agent=${encodeURIComponent(agent.name)}`}>all {itsRuns.length} runs</Link>
-          </p>
-        )}
-      </LabelRow>
-      <LabelRow rule="single" label="Comments">
-        {comments && <CommentList comments={comments.slice(0, LATEST)} empty="It hasn't commented on anything yet." />}
-        {comments && comments.length > LATEST && (
-          <p className="detail-more">
-            <Link to={`/studio/comments?show=all&agent=${encodeURIComponent(agent.name)}`}>all its comments</Link>
-          </p>
-        )}
-      </LabelRow>
-      <AgentWindows agents={agents} boards={boards} addons={addons} onChanged={onChanged} />
+      {part === "about" && <AgentAbout agent={agent} runs={itsRuns} live={live} />}
+      {part === "triggers" && (
+        <LabelRow wide>
+          <TriggerList triggers={triggers} linkTo={(id) => `${pathname}?part=triggers&trigger=${id}`} />
+        </LabelRow>
+      )}
+      {part === "runs" && (
+        <LabelRow wide>
+          <RunList runs={liveFirst} compact />
+        </LabelRow>
+      )}
+      {part === "comments" && (
+        <LabelRow wide>
+          {comments && <CommentList comments={comments} empty="It hasn't commented on anything yet." />}
+          {comments && comments.length === 50 && (
+            <p className="detail-more">
+              <Link to={`/studio/comments?show=all&agent=${encodeURIComponent(agent.name)}`}>all its comments</Link>
+            </p>
+          )}
+        </LabelRow>
+      )}
+      <AgentWindows
+        agents={agents}
+        boards={boards}
+        addons={addons}
+        onChanged={onChanged}
+        pageAgent={agent}
+        triggers={triggers}
+        onTriggersChanged={loadTriggers}
+      />
     </>
   );
 }

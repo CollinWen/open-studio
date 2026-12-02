@@ -165,3 +165,16 @@ button.studio-card {
 .detail-more {
   margin: calc(var(--line) / 2) 0 0;
 }
+
+/* An agent's parts (about · triggers · runs · comments): a line of pick-one
+   words under its control band, a line of room below, the plus beside them. */
+.detail-parts {
+  margin: 0 0 var(--line);
+}
+
+/* A fact with several values on their own lines: an agent's live runs, each
+   linked by its status. */
+.fact-lines {
+  display: flex;
+  flex-direction: column;
+}

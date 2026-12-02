@@ -55,6 +55,27 @@ the start script. Pi picks its model from its own settings. To choose one, mount
 `/home/node/.pi/agent/settings.json` (`{"defaultProvider": "openrouter", "defaultModel": "…"}`)
 or bake it into an image built on this one.
 
+## Started by the studio (the launcher)
+
+The studio can start a run's sandbox itself: when one of an agent's
+triggers fires (a mention, a new entry on its board, a schedule) or when
+the owner starts a run "on the launcher". Such a run is short (two hours
+at most); when it's done the studio retires its token and stops the
+machine, and the run clock stops any whose time ran out. It starts a Fly machine from this
+image in a Fly app of its own, with the run's token and the studio's
+address; the machine destroys itself when the harness exits.
+
+```bash
+fly apps create open-studio-sandbox
+fly secrets set -a open-studio-sandbox OPENROUTER_API_KEY=…
+fly deploy -a open-studio-sandbox --build-only --push --image-label latest sandbox/
+fly tokens create deploy -a open-studio-sandbox
+```
+
+Put the app's name and that token in `deploy.toml` (`[sandbox]`). The model
+key stays a Fly secret on the sandbox app, which Fly gives each machine, so
+the studio never holds it; the token can reach only that app.
+
 Without Docker: anywhere Pi 1.6 or later is installed, paste the kit's "pi"
 line in an empty folder; it does the same there. Only `./open-studio-run-<id>/`
 is written, so it's safe on a laptop too.

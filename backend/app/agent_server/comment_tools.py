@@ -2,7 +2,10 @@
 Comment tools: how an agent talks with the owner about entries. It comments
 on an entry's thread (a thought, a finding, a question, or a reply), asks a
 question that needs an entry of its own, and reads comments, its own
-questions included, to find the owner's answers.
+questions included, to find the owner's answers. A comment can address a
+teammate as @name (or @owner), and read_comments(mentioning=<your name>) is
+an agent's inbox: how agents hand each other work. Who the teammates are is
+in team_tools.py.
 
 Comments are private: only the owner and agents see them. Writing needs an
 agent's run token (or the owner's); the rules are in comments/service.py.
@@ -37,8 +40,12 @@ def register_comment_tools(server: MCPServer) -> None:
         kind: thought (a hunch, a doubt, a connection), finding (something you learned about
         it), question (something only the owner can decide: it stays open until answered),
         or comment (anything else, or a reply).
-        reply_to: the id of the comment you're answering, on the same entry.
-        text: a few plain sentences."""
+        reply_to: the id of the comment you're answering, on the same entry; its writer is
+        addressed for you.
+        text: a few plain sentences. Write @name to address a teammate (list_agents shows who
+        does what) or @owner: they find it with read_comments(mentioning=...), and it may start
+        a run for them. Name one only when it's theirs to pick up or answer, and say what you
+        want back."""
         data = CommentCreate(entry_id=entry_id, kind=kind, text=text, reply_to=reply_to)
         with Session(engine) as db:
             try:
@@ -69,15 +76,19 @@ def register_comment_tools(server: MCPServer) -> None:
         kind: CommentKind | None = None,
         open_only: bool = False,
         words: str | None = None,
+        mentioning: str | None = None,
         before: datetime | None = None,
     ) -> list[CommentOut]:
         """Comments, newest first (one entry's thread oldest first), 50 at a time; pass the
         oldest one's created_at as before for more. Read a board's comments before you start on
         it, and your own questions (agent = your name, kind question) to find the owner's answers:
         a question with open false has a reply, which read_comments(entry_id=...) shows.
-        open_only: only questions nobody has answered yet."""
+        open_only: only questions nobody has answered yet.
+        mentioning: only comments addressed to this agent; pass your own name at the start of a
+        run to see what teammates (or the owner) handed you."""
         filters = comments_service.CommentFilters(
-            entry_id=entry_id, agent=agent, board=board, kind=kind, open_only=open_only, words=words, before=before
+            entry_id=entry_id, agent=agent, board=board, kind=kind, open_only=open_only, words=words,
+            mentioning=mentioning, before=before,
         )
         with Session(engine) as db:
             try:

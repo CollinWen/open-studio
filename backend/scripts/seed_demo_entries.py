@@ -165,9 +165,12 @@ def add_demo_agents(db: Session, by_title: dict, now: datetime) -> dict[str, str
             ),
         )
         runs[name], tokens[name] = runs_service.start_run(
-            db, RunCreate(agent=name, boards=[ALL_BOARDS], minutes=DEMO_TOKEN_MINUTES), OWNER
+            db, RunCreate(agent=name, boards=[ALL_BOARDS], minutes=DEMO_TOKEN_MINUTES), OWNER, "http://localhost:8000"
         )
-        made.status = agent["status"]
+        # A demo agent that's busy has a run working on something; an idle one has none going.
+        if agent["status"] != "idle":
+            runs[name].started_at = now
+            runs_service.set_run_status(db, runs[name], agent["status"])
         made.last_seen_at = now - timedelta(hours=agent["seen_hours_ago"])
         db.add(made)
         db.commit()
@@ -182,7 +185,7 @@ def add_demo_agents(db: Session, by_title: dict, now: datetime) -> dict[str, str
         when = now - timedelta(hours=hours_ago)
         run_id = runs[name].id
         if line_type == "status":
-            continue  # the agent's status is set above
+            continue  # the status is set on its run above
         if line_type == "plan" or (about is None and line_type != "question"):
             db.add(RunNote(run_id=run_id, agent=name, board=board, type=line_type, text=text, created_at=when))
         elif about is None:
