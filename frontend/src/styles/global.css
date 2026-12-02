@@ -18,7 +18,9 @@
  * - One typeface (Inter), few sizes. Hierarchy comes from size, ink strength
  *   and space. The only color that isn't the work's is one accent (--accent)
  *   and one shaded paper (--paper-shade), kept for the controls, so moving
- *   around reads apart from the work itself.
+ *   around reads apart from the work itself. The accent (a vibrant
+ *   reddish orange) also marks a few small words: what's
+ *   new, a write-up, not public (EntryMarks), a board's brief label.
  * - Rules run the full width of the screen: a double rule for major breaks
  *   (under the header, before the footer), a single hairline for minor ones.
  * - Every page has one shape: a section line, a shaded control band (a
@@ -28,7 +30,8 @@
  *   oval filled, a picked view mark (MarkChoice), the page you're on in the
  *   header. A form's main button is a solid ink square: it acts.
  * - Entry cards are framed: a thin line around plain paper, laid on the
- *   graph paper.
+ *   graph paper, one square apart. A board's brief spans the top, its
+ *   frame in full ink.
  * Change the look through the tokens (tokens.css), not in components.
  * Write-ups have their own sheet built on the same tokens (writeup.css);
  * a change to how text, tables or figures look here belongs there too.

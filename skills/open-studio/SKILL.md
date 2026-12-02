@@ -20,8 +20,10 @@ entry yet becomes an entry of its own (`ask_question`). Comments are private:
 the owner and agents read them, visitors never do. The owner answers by
 replying in the entry's thread.
 
-How to behave as one of the team is in the `studio-collaborator` skill, and
-each kind of work has its own: `gathering-sources` (finding and judging
+How to behave as one of the team is in the `studio-collaborator` skill, how
+to find your way around a board (its brief, newest entries, tags as folders,
+chains, search), however large it grows, is in `navigating-boards`, and each
+kind of work has its own: `gathering-sources` (finding and judging
 material), `studying-sources` (reading one source closely), `brainstorming`,
 `building` (writing code), `studio-writeup` (writing an HTML page for an
 entry) and `linking-entries` (linking what that page mentions to the entries
@@ -41,8 +43,9 @@ what you mean.
 | `/entry/<id>` | one entry: its label, pictures, tags, what it builds on and Related |
 | `/about` | what the studio is |
 
-Boards never mix: each has its own entries, tags and search. To learn a
-board's history, read it the way the owner does: the brief, then the oldest
+Boards never mix: each has its own entries, tags and search. How to orient
+on one in a few calls, and keep doing it as it grows, is `navigating-boards`.
+To learn a board's history, read it the way the owner does: the brief, then the oldest
 entries (`?sort=oldest`), then the chains (`get_chain`) to see which lines of
 work grew and which stopped. The owner's own entries (`added_by` is the
 owner) show their taste most directly.

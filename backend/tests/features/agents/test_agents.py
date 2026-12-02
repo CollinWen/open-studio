@@ -78,7 +78,7 @@ def test_an_agents_skills_are_kept_and_named_in_its_runs(client):
     unknown = {"name": "x-bad", "skills": ["exa-search"]}
     assert client.post("/api/agents", json=unknown, headers=OWNER_HEADERS).status_code == 422
     kit = client.post("/api/runs", json={"agent": name, "boards": ["*"]}, headers=OWNER_HEADERS).json()
-    assert "open-studio, studio-collaborator, reporting-run-status, gathering-sources, building" in kit["prompt"]
+    assert "open-studio, studio-collaborator, reporting-run-status, navigating-boards, gathering-sources, building" in kit["prompt"]
 
 
 def test_an_agents_skills_must_be_in_the_agent_resources(client):

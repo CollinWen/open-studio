@@ -1,6 +1,7 @@
 /**
  * EntryRows: the "rows" view. One line per entry in a Ledger: date, title
- * (with "by <agent>" when an agent added it), kind and tags. No pictures;
+ * (with "by <agent>" when an agent added it), kind (led by its accent
+ * marks, EntryMarks: new, write-up, not public) and tags. No pictures;
  * good for scanning a lot at once. Faded rows don't match the picked tag
  * or months, same as the grid. Given arriveOrder, each row rises in when
  * its page arrives (.is-arriving).
@@ -11,6 +12,7 @@ import { Ledger } from "../../components/Ledger";
 import { LedgerRow } from "../../components/LedgerRow";
 import type { Entry } from "../../types/entry";
 import { isFaded, type Highlight } from "./entryHighlight";
+import { EntryMarks } from "./EntryMarks";
 
 interface Props {
   entries: Entry[];
@@ -42,7 +44,10 @@ export function EntryRows({ entries, highlight, arriveOrder }: Props) {
               {entry.title}
               {entry.added_by !== "owner" && <span className="quiet"> by {entry.added_by.replace("agent:", "")}</span>}
             </>,
-            <span className="quiet">{entry.kind}</span>,
+            <span className="quiet">
+              <EntryMarks entry={entry} />
+              {entry.kind}
+            </span>,
             <span className="quiet">{entry.tags.join(", ")}</span>,
           ]}
         />

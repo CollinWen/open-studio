@@ -3,6 +3,8 @@
  * thread, /entry/<id>#comments, where the owner answers), then a caption
  * (who, what, when: describeComment) over the comment's first lines, then
  * its board. An open question, waiting on the owner, is set in full ink.
+ * With `view` "grid", each comment is a card instead (StudioCard): the
+ * entry it's on, the caption, then the comment, opening its thread.
  *
  * Used by CommentIndex (the studio's comments), AgentDetail and RunDetail.
  * Looks: .comment-said in styles/comments.css.
@@ -15,6 +17,8 @@ import { markdownToPlainText } from "../../components/markdownParser";
 import type { Comment } from "../../types/comment";
 import { describeComment } from "../entries/describeComment";
 import { boardPath } from "../grid/boardPath";
+import { StudioCard, StudioCards } from "./StudioCard";
+import type { StudioView } from "./StudioViewChoice";
 
 const COLUMNS = [
   { label: "entry", span: 3 },
@@ -22,8 +26,27 @@ const COLUMNS = [
   { label: "board", span: 2 },
 ];
 
-export function CommentList({ comments, empty }: { comments: Comment[]; empty: string }) {
+interface Props {
+  comments: Comment[];
+  empty: string;
+  view?: StudioView;
+}
+
+export function CommentList({ comments, empty, view = "rows" }: Props) {
   if (comments.length === 0) return <p className="quiet">{empty}</p>;
+  if (view === "grid")
+    return (
+      <StudioCards>
+        {comments.map((comment) => (
+          <StudioCard key={comment.id} to={`/entry/${comment.entry_id}#comments`} title={comment.entry_title}>
+            <span className={comment.open ? "entry-mark" : "quiet"}>
+              {describeComment(comment)} · {comment.entry_board}
+            </span>
+            <span className="entry-card-why">{markdownToPlainText(comment.text)}</span>
+          </StudioCard>
+        ))}
+      </StudioCards>
+    );
   return (
     <Ledger columns={COLUMNS}>
       {comments.map((comment) => (

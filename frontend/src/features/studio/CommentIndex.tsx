@@ -4,8 +4,8 @@
  * "every comment" (?show=all) shows them all, newest first. A search over
  * the text (?q=), and ?agent=, ?run= (from an agent's or a run's page) or
  * ?mentioning= (what's addressed to one agent: its inbox)
- * narrow it, each shown as a filled oval that clears it. A list of
- * comments (CommentList), each linking to its entry's thread, where the
+ * narrow it, each shown as a filled oval that clears it. Rows or grid
+ * (StudioViewChoice). A list of comments (CommentList), each linking to its entry's thread, where the
  * owner answers; more load a page at a time.
  *
  * Used by StudioPage. Comments are private: only the owner and agents see them.
@@ -22,11 +22,13 @@ import { SearchField } from "../../components/SearchField";
 import { WordChoice } from "../../components/WordChoice";
 import type { Comment } from "../../types/comment";
 import { CommentList } from "./CommentList";
+import { StudioViewChoice, useStudioView } from "./StudioViewChoice";
 
 const PAGE_SIZE = 50;
 
 export function CommentIndex() {
   const [params, setParams] = useSearchParams();
+  const view = useStudioView();
   const showAll = params.get("show") === "all";
   const query = params.get("q") ?? "";
   const agent = params.get("agent") ?? "";
@@ -84,6 +86,7 @@ export function CommentIndex() {
         controls={
           <div className="browse-controls">
             <SearchField value={query} onSearch={(words) => setParam("q", words)} placeholder="words in a comment" />
+            <StudioViewChoice />
             <span className="word-list" role="group" aria-label="show">
               <WordChoice label="waiting on you" active={!showAll} onPick={() => setParam("show", "")} />
               <WordChoice label="every comment" active={showAll} onPick={() => setParam("show", "all")} />
@@ -102,6 +105,7 @@ export function CommentIndex() {
         {comments && (
           <CommentList
             comments={comments}
+            view={view}
             empty={showAll ? "No comments match that." : "Nothing is waiting on you: every question has an answer."}
           />
         )}

@@ -1,7 +1,8 @@
 /**
- * BoardBrief: what a board is for, as the first tile of its work, in place
- * of an intro above it. A visitor reads it beside the pinned entries, so
- * the top of a board says what it is and shows examples at once. With a
+ * BoardBrief: what a board is for, across the top of its work, in place of
+ * an intro above it, set apart from the cards (a full-ink frame, its label
+ * in the accent), with the pinned entries right under it, so the top of a
+ * board says what it is and shows examples at once. With a
  * tag picked it says what that tag means instead.
  *
  * The text is the board's own description (the brief agents read), so it
