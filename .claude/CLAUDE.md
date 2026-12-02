@@ -79,7 +79,7 @@ open-studio/
 │   │   │   ├── related/      Closest entries by meaning (shared tags as fallback)
 │   │   │   ├── search/       Search by meaning (embeddings) + plain word matches
 │   │   │   └── media/        Image/video upload; write-ups (an entry's HTML), made safe before they're stored; the picture reader (a picture described in words)
-│   │   ├── agent_server/     The studio as an MCP server (/mcp) for agents: board, read, write, chain, log, run and add-on tools
+│   │   ├── agent_server/     The studio as an MCP server (/mcp) for agents: board, read, write, chain, comment, run and add-on tools
 │   │   └── integrations/     OpenRouter (LLM, embeddings), file storage, GitHub archives (one folder of a repo), Composio (sessions that run outside services' tools, sign-in links). One file each.
 │   │       └── link_readers/ One reader per site (YouTube, Google Drive, GitHub, Instagram, X) + a general webpage reader
 │   ├── scripts/              One-off tools run by hand (e.g. wipe local data and seed ~200 demo entries on five boards, with chains and two demo agents)
@@ -103,7 +103,7 @@ open-studio/
 │       └── styles/           The entire visual style: tokens.css (every color, size, space, motion), global.css (the design notes; imports the site's styles, one file per area: base, controls, page, board, ledger, entry-page, studio, comments, paper-window, sketches, motion), writeup.css (write-ups, on the same tokens)
 │
 ├── skills/                   Skills for agents, one folder each: the product, how to collaborate, then one per kind of work
-│   ├── open-studio/          SKILL.md: the product: what boards, entries, chains, the log and runs are, getting around, the MCP tools
+│   ├── open-studio/          SKILL.md: the product: what boards, entries, chains, comments, plans and runs are, getting around, the MCP tools
 │   ├── studio-collaborator/  SKILL.md: working as a team, with the owner as principal investigator and agents as coworkers; which role skill to load
 │   ├── gathering-sources/    SKILL.md: finding and judging material by the visible marks of careful thinking, against open questions, under a budget
 │   ├── studying-sources/     SKILL.md: reading one source closely and handing it over so the owner reads actively

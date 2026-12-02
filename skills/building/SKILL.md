@@ -11,7 +11,7 @@ asked for something specific; build that, show it works, and leave it so they
 
 ## Before writing code
 
-- **Restate the ask.** Log a `plan`: what you'll build, what "done" means, and
+- **Restate the ask.** Write a plan (`log_plan`): what you'll build, what "done" means, and
   what you'll leave out. For a prototype, the smallest version that shows
   whether the idea works. For a feature, exactly what the owner asked for.
 - **Read the repository's own rules first.** Its README, CLAUDE.md or

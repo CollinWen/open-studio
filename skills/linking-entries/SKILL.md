@@ -63,9 +63,9 @@ which had the same slack crumb at 80% water.</p>
 - Link the reader's words, not "here" or "this entry". The text should read the
   same with the links taken out.
 - Don't add titles, icons or brackets around the link. The studio styles it.
-- A link to an entry the reader can't see (an unlisted agent entry, for a
-  visitor) leads to a not-found page. That's expected: it starts working when
-  the owner publishes the entry.
+- A link to an entry the reader can't see (a private entry, for a visitor)
+  leads to a not-found page. That's expected: it starts working if the owner
+  shares the entry.
 - Plain descriptions can't hold links yet. Only write-ups can.
 
 ## Links and "builds on"
