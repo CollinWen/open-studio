@@ -20,7 +20,7 @@ through this file, never through the database directly.
 from datetime import datetime, timezone
 
 from sqlalchemy import and_, or_
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from app.auth.viewer import Viewer
 from app.features.boards import service as boards_service
@@ -119,6 +119,11 @@ def list_entry_ids_added_in_run(db: Session, run_id: str) -> list[str]:
     """The entries a run added, oldest first (for the run's record)."""
     query = select(Entry.id).where(Entry.run_id == run_id).order_by(Entry.created_at)
     return list(db.exec(query))
+
+
+def last_added_in_run(db: Session, run_id: str) -> datetime | None:
+    """When a run last added an entry, if it added any."""
+    return db.exec(select(func.max(Entry.created_at)).where(Entry.run_id == run_id)).one()
 
 
 def update_entry(db: Session, entry: Entry, changes: EntryUpdate, viewer: Viewer) -> Entry:

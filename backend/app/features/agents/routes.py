@@ -16,7 +16,7 @@ Skills must be in the agent resources (GET /api/skills) and add-ons defined
 (GET /api/addons); an unknown name is refused. Agents have no token of their own: the owner issues one per
 session with POST /api/runs (runs/routes.py). A board's agents can also be changed on the
 board (PATCH /api/boards/{slug}).
-What agents are thinking and doing is in agent_log/routes.py.
+What agents say about entries is in comments/routes.py; their plans in runs/routes.py.
 """
 
 from fastapi import APIRouter, Depends, HTTPException

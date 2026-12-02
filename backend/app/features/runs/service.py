@@ -31,7 +31,9 @@ from app.features.agents import service as agents_service
 from app.features.agents.agents_md import write_agents_md
 from app.features.agents.models import Agent
 from app.features.boards import service as boards_service
+from app.features.comments import service as comments_service
 from app.features.entries import service as entries_service
+from app.features.runs import run_notes
 from app.features.runs.models import Run
 from app.features.runs.run_kit import build_kit, build_prompt, run_addon_names, run_skill_names
 from app.features.runs.sandbox_setup import build_sandbox_setup
@@ -140,11 +142,18 @@ def list_runs(db: Session, agent: str | None = None) -> list[RunOut]:
 
 
 def describe_run(db: Session, run: Run) -> RunOut:
+    plans = run_notes.describe_run_notes(db, run.id)
+    comments = comments_service.describe_run_comments(db, run.id)
+    added = entries_service.list_entry_ids_added_in_run(db, run.id)
+    moments = [run.created_at, run.finished_at, plans.last_at, comments.last_at, entries_service.last_added_in_run(db, run.id)]
     return RunOut(
         **run.model_dump(),
         state=_state(run),
         scopes=scopes_of(run),
-        added=entries_service.list_entry_ids_added_in_run(db, run.id),
+        added=added,
+        plans=plans.count,
+        comments=comments.count,
+        last_active_at=max(_aware(moment) for moment in moments if moment is not None),
     )
 
 

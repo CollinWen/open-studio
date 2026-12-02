@@ -49,14 +49,15 @@ while reading). Then help their reading become active:
 - **Before reading: a prediction.** End the description with a prompt for them
   to guess the argument before they open it ("Before reading: how do you
   think the author gets stiffness from a curved crease?").
-- **After reading: their own words.** In the log, a `question` asking for a few
-  sentences in their own words, or what they'd test first. The owner answers
-  by writing a note entry that builds on the source.
+- **After reading: their own words.** On the source's entry, a `question`
+  asking for a few sentences in their own words, or what they'd test first.
+  The owner answers in its thread, or by writing a note entry that builds on
+  the source.
 - **Link their note.** When the owner writes such a note, suggest in a
   `thought` which earlier notes it connects to, Zettelkasten-style. (You can
   link only agents' unpublished entries yourself; the owner makes the rest.)
 - **Resurface their notes, not the source.** When a later find touches the same
-  idea, quote the owner's own note in your log line, not the original source:
+  idea, quote the owner's own note in your comment, not the original source:
   their words are what they'll remember.
 
 ## 4. Keep their taste in training
@@ -65,12 +66,14 @@ Taste develops by making judgments. If you always judge, the owner's own
 taste weakens. So now and then (about one pick in five, or when the brief asks
 for it), add a source **blind**: describe what it is and nothing about why you
 picked it, start the description with "Blind pick: judge it yourself first",
-and log your scores and quotes as a `finding` the owner can open after. When
+and put your scores and quotes in a `finding` comment on it, for the owner to
+open after. When
 they've published or set it aside, compare in a `thought`.
 
 ## 5. Write up
 
-On a study run, log a `finding` with the argument, the claims and the edges,
+On a study run, comment a `finding` on the source's entry with the argument,
+the claims and the edges,
 then gather a few related sources (`gathering-sources`, within its budget).
 Finish with a summary: the source's argument in three sentences, the one claim
 worth testing, and the reading order you'd suggest.

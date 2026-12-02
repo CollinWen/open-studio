@@ -1,8 +1,9 @@
 /*
  * Studio: the owner's pieces (features/studio/). The lines of the studio's
  * forms (entry, add-on, agent with its add-on instructions, token), the
- * media list editor, an add-on's tools, and text shown whole: a token,
- * shown once, and an agent's AGENTS.md.
+ * media list editor, an add-on's tools, text shown whole (a token, shown
+ * once, and an agent's AGENTS.md), the cards for agents and runs, and an
+ * agent's and a run's pages.
  *
  * Part of global.css. The window the forms open in is paper-window.css.
  */
@@ -94,4 +95,38 @@
   line-height: var(--leading-small);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* ---- Cards for agents and runs (?view=grid; AgentCard, RunCard) ----
+   The entry grid's columns (board.css), filled in order, row by row: three
+   cards across, two on a tablet, one on a phone. Each is an entry card's
+   frame with only words in it, its title first. */
+.studio-cards {
+  --grid-columns: 3;
+}
+
+@media (max-width: 1100px) {
+  .studio-cards {
+    --grid-columns: 2;
+  }
+}
+
+@media (max-width: 720px) {
+  .studio-cards {
+    --grid-columns: 1;
+  }
+}
+
+/* ---- An agent's page and a run's page (AgentDetail, RunDetail) ---- */
+
+/* What an agent is for, or a run's summary: the first thing to read, at the
+   size of an entry's notes. */
+.detail-lead {
+  margin: 0;
+  max-width: var(--thread-width);
+}
+
+/* "all 12 runs" under an agent's latest few: a line of room above. */
+.detail-more {
+  margin: calc(var(--line) / 2) 0 0;
 }

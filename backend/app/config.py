@@ -38,8 +38,8 @@ class Settings:
 
     # How many entries one agent may add or edit per hour. Each write costs an LLM call.
     agent_writes_per_hour: int = int(os.environ.get("AGENT_WRITES_PER_HOUR", "60"))
-    # How many lines one agent may write to the agent log per hour (plans, thoughts, findings).
-    agent_log_lines_per_hour: int = int(os.environ.get("AGENT_LOG_LINES_PER_HOUR", "120"))
+    # How many comments and plans one agent may write per hour.
+    agent_notes_per_hour: int = int(os.environ.get("AGENT_NOTES_PER_HOUR", "120"))
     # How many add-on tools one agent may call per hour (features/addons/): each may cost a
     # paid API call (an Exa search, say) on one of your accounts.
     agent_addon_calls_per_hour: int = int(os.environ.get("AGENT_ADDON_CALLS_PER_HOUR", "200"))

@@ -34,7 +34,7 @@ def write_agents_md(
         f"# What you have, {agent} ({agent_id})",
         description.strip() or "An agent working for an Open Studio.",
         "This lists everything you can use on this run. You have nothing else: if you need more, "
-        "write a question in the agent log and carry on with what you have.",
+        "ask the owner (ask_question) and carry on with what you have.",
         "## Add-ons",
         *(_addon_section(addon, instructions.get(addon.name, ""), addons) for addon in addons),
         *([] if addons else ["None on this run."]),
@@ -74,4 +74,4 @@ def _boards_line(boards: list[str]) -> str:
         return "Every board you're signed on to (`list_boards` shows them). Read each one's brief first."
     if not boards:
         return "None: you can read the studio, but not add to it."
-    return f"You may add to and log on: {', '.join(boards)}. Read each one's brief first."
+    return f"You may add to and comment on: {', '.join(boards)}. Read each one's brief first."

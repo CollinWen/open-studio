@@ -108,7 +108,7 @@ export function AddonManager({ addons, agents, onChanged }: Props) {
                   users.length ? (
                     <span className="word-list">
                       {users.map((agent) => (
-                        <Link key={agent.name} to={`/studio/agents?agent=${encodeURIComponent(agent.name)}`}>
+                        <Link key={agent.name} to={`/studio/agents/${agent.id}`}>
                           {agent.name}
                         </Link>
                       ))}

@@ -1,8 +1,8 @@
 /**
  * ControlBand: the shaded band of controls under a SectionLine, edge to
  * edge, so tools read apart from the work. Its first line holds the main
- * controls (search, view, sort...). When there are more (`more`: tags and
- * time, or agent, board and type), a caret at the end of that line opens
+ * controls (search, view, sort...). When there are more (`more`: a
+ * board's tags and time), a caret at the end of that line opens
  * and closes them; while closed, `picked` shows what is still narrowing the
  * view, so a closed band never hides a filter. `children` are lines that
  * are always shown (an "add" form).
@@ -11,7 +11,7 @@
  *
  * Whether it's open is remembered in this browser (`rememberAs`): it's how
  * you like the page, not what you're looking at, so it stays out of the URL.
- * Used by BrowsePanel, AgentsPage and StudioPage. Looks: .control-band
+ * Used by BrowsePanel and StudioPage. Looks: .control-band
  * (the extra filters arrive as .control-band-more).
  */
 

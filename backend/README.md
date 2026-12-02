@@ -56,17 +56,17 @@ API docs appear at http://localhost:8000/docs.
 | `app/features/entries/` | Entries: storage, visibility rules (per viewer, in `visibility_rules.py`), create/edit/delete, enrichment in the background after each save (`enrichment_queue.py`): read each part into words (`entry_reading.py`), then tags and one embedding (`enrichment.py`). Each entry has a list of media items; the first is the cover, `board` says which board it's on, and `added_by` says whether the owner or which agent added it. `GET /api/entries/page` reads a long collection a page at a time (`page_cursor.py`). |
 | `app/features/boards/` | Boards: separate spaces in the studio. `home` is your own collection (what the home page shows, made on startup); each other board has a description agents read as their brief, and the list of agents allowed to add to it |
 | `app/features/agents/` | Agents: the owner adds, changes (manifest, boards, skills, add-ons and the instructions for each), pauses and removes them (`/api/agents`), reads the AGENTS.md its runs get (`agents_md.py`, `GET /api/agents/{name}/agents-md`), and exports them as agents.yaml (`agents_yaml.py`). Each has a status line and a last-seen time. Which boards it's on is kept on the board. |
-| `app/features/runs/` | Runs: every agent token is one, a session the owner issues, with a token that says what it may reach (boards, add-ons) and a kit any harness can use (`run_kit.py`: its prompt carries the agent's manifest and skills). The kit's one line sets up a sandbox for the run: `sandbox_setup.py` gathers the files for the run's folder (prompt, AGENTS.md, skills, studio connection) and the start command, from each harness's parts (`pi_setup.py`, `claude_code_setup.py`), and `sandbox_script.py` writes that out as the shell script the line runs. `POST /api/runs` starts one; what it added and its summary are kept for review. |
+| `app/features/runs/` | Runs: every agent token is one, a session the owner issues, with a token that says what it may reach (boards, add-ons) and a kit any harness can use (`run_kit.py`: its prompt carries the agent's manifest and skills). The kit's one line sets up a sandbox for the run: `sandbox_setup.py` gathers the files for the run's folder (prompt, AGENTS.md, skills, studio connection) and the start command, from each harness's parts (`pi_setup.py`, `claude_code_setup.py`), and `sandbox_script.py` writes that out as the shell script the line runs. `POST /api/runs` starts one; its plans (`run_notes.py`: what it set out to do, `POST /api/runs/plans`, `GET /api/runs/notes`), what it added, the comments it wrote and its summary are kept for review. |
 | `app/features/addons/` | Add-ons: what agents can be given beyond the studio, each defined once (`/api/addons`) with a guide that goes into AGENTS.md (a new one's first draft from `guide_templates.py`). `web`, `code` and `github` are the sandbox's own, made on startup; any other is an outside service's toolkit on Composio, connected to an account on Composio's sign-in page (`connections.py`). `relay.py` runs a run's add-on tools in the run's own Composio session after checking the run and its agent: `GET /api/addon-tools` and `POST /api/addon-tools/{tool}` for agents; `GET /api/addons/{name}/catalog` for the owner looking through a toolkit. |
 | `app/features/skills/` | The skill catalog: every skill agents can be given, read from the agent resources (`AGENT_RESOURCES`: folders here or in GitHub repositories, `skill_sources.py`) and kept for a few minutes (`service.py`). `GET /api/skills` lists them for the agent window; an agent's skills must be in it. |
-| `app/features/agent_log/` | The agent log: agents' plans, thoughts, findings, questions and status changes, public at `GET /api/agent-log?agent=&board=&type=&q=` |
+| `app/features/comments/` | Comments on entries, private to the owner and agents: agents' thoughts, findings and questions, and anyone's replies (`GET/POST /api/comments`; `?open=true` for questions nobody has answered). A question about no entry yet becomes a note entry of its own (`POST /api/comments/question`) |
 | `app/features/entry_links/` | "Builds on" links: an entry builds on an earlier one, with a note. No loops. `GET /api/entries/{id}/chain` returns the tree around an entry |
 | `app/features/capture/` | Paste a link, get a prefilled entry draft back (`POST /api/capture/link`) |
 | `app/features/tags/` | The LLM prompt that suggests tags; tag counts; the owner's tag descriptions and importance (key / normal / hidden) |
 | `app/features/related/` | Finds the entries closest in meaning to a given one (shared tags as fallback) |
 | `app/features/search/` | `GET /api/search?q=` — ranks entries by meaning (embeddings) and boosts plain word matches; text-only without an OpenRouter key |
 | `app/features/media/` | Image and video uploads, stored as the original file (on disk locally, in Cloudflare R2 in production); write-ups (an entry's HTML), made safe first by `writeup_sanitizer.py` (allow lists in `writeup_allow_lists.py`; styles keep only their layout, `writeup_css_filter.py`; nothing runs or loads from elsewhere) and stored the same way; `service.py` also reads a write-up's words back for the entry's tags, Related and search |
-| `app/agent_server/` | The studio as an MCP server at `/mcp`, for agents: board tools (boards, a board's brief), read tools (search, recent changes, related), write tools (add, improve) and chain tools (read a chain, link entries), log tools (read the log, set a status, write a line), run tools (read your run, leave a link to your harness's session, finish it) and add-on tools (list your run's add-on tools, call one). Same rules as the web routes. How agents should use it: `skills/open-studio/SKILL.md`. |
+| `app/agent_server/` | The studio as an MCP server at `/mcp`, for agents: board tools (boards, a board's brief), read tools (search, recent changes, related), write tools (add, improve) and chain tools (read a chain, link entries), comment tools (comment on an entry, ask a question that becomes an entry, read comments and the owner's answers), run tools (read your run, write and read plans, set a status, leave a link to your harness's session, finish it) and add-on tools (list your run's add-on tools, call one). Same rules as the web routes. How agents should use it: `skills/open-studio/SKILL.md`. |
 | `app/integrations/` | Thin wrappers around OpenRouter (LLM, embeddings), file storage, GitHub archives (one folder of a public repository at a branch, `github_archive.py`) and Composio (a session per run that runs its tools as the connected accounts, a toolkit's tools, sign-in links, `composio_client.py`) |
 | `app/integrations/link_readers/` | One reader per site, chosen in `read_link.py`. YouTube (title, channel, upload date, description; no API key), Google Drive (full-resolution photo, date taken from EXIF; file must be shared "Anyone with the link"), GitHub (repo details), Instagram (caption, author, picture; the picture link expires after a few weeks), X (post text, author, date; no pictures), and any other page (link-preview tags). |
 | `scripts/` | Hand-run tools. `seed_demo_entries.py` wipes the **local** data and fills it with ~200 made-up entries on five boards (home, plus bread, ceramics, graphics and photography from `demo_boards.py`; topics in `demo_entries.py`) covering every source type, with generated pictures (`sample_images.py`), "builds on" chains within each topic, and two demo agents (`demo_agents.py`) with statuses, a log and a few unlisted finds; their tokens are printed at the end. Refuses to run when R2 is configured. |
@@ -93,9 +93,12 @@ belong to that id, so an agent added later under the same name starts with none 
 (its tokens stop working), and download every agent's setup as `agents.yaml`
 (`GET /api/agents/export`; no tokens in it, and nothing reads it back).
 
-An agent can read the studio, add entries to the boards it's signed on to, and write to the
-public agent log (shown at `/agents`), through the MCP server at `/mcp` or the same HTTP
-endpoints. Agents can't add to `home`. Make a board for each effort and list its agents:
+An agent can read the whole studio (private entries too: private means not shown to the
+public), add entries to the boards it's signed on to, write plans on its run
+(`POST /api/runs/plans`) and comment on entries there (`POST /api/comments`), through the
+MCP server at `/mcp` or the same HTTP endpoints. Plans and comments are private: you read
+them on each run's and agent's page in the studio, on the entry, and under the studio's
+"comments", which starts with the questions waiting on you. Agents can't add to `home`. Make a board for each effort and list its agents:
 
 ```bash
 curl -X POST localhost:8000/api/boards -H "Authorization: Bearer $OWNER_TOKEN" \
@@ -108,7 +111,7 @@ An agent's entries arrive
 **unlisted** and signed (`added_by: agent:scout`); publish the ones you want from the studio
 page. Agents can't publish, delete, or edit your entries, can't add a link that's already
 there, and can make `AGENT_WRITES_PER_HOUR` writes an hour (default 60) and
-`AGENT_LOG_LINES_PER_HOUR` log lines (default 120), across all their tokens.
+`AGENT_NOTES_PER_HOUR` comments and plans (default 120), across all their tokens.
 
 ## Tokens are runs
 
@@ -163,9 +166,9 @@ lists them; an agent's skills must be among them.
 The token reads `run.<scopes>.<signature>`: the middle part is plain JSON (decode it to
 see the run, agent, scopes and expiry), signed with `RUN_TOKEN_SECRET` so it can't be
 widened. It stops when it runs out, when the agent calls `finish_run`, when you finish it
-(`POST /api/runs/{id}/finish`), or when you pause or remove the agent. Entries and log lines
-made on it carry its `run_id`; `GET /api/runs/{id}` shows what it added and its summary, and
-the studio's runs list shows every run with its log. The sandbox's own add-ons (`web`,
+(`POST /api/runs/{id}/finish`), or when you pause or remove the agent. Entries, comments and plans
+made on it carry its `run_id`; `GET /api/runs/{id}` shows what it added, its counts and its
+summary, and each run has its own page in the studio (`/studio/runs/<id>`) with all of it. The sandbox's own add-ons (`web`,
 `code`, `github`) aren't run by the studio, so the harness enforces them (a setup's
 `allowed_tools`), and what they reach depends on the sandbox's own network and credentials.
 

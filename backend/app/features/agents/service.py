@@ -10,7 +10,7 @@ Which boards an agent may add to is kept on each board, so setting an
 agent's boards, and removing one, go through boards/service.py. Agents have
 no token of their own: the owner issues each session's token as a run
 (runs/service.py).
-Used by agents/routes.py and agent_server/log_tools.py.
+Used by agents/routes.py and agent_server/run_tools.py (an agent setting its status).
 """
 
 from sqlmodel import Session, select
@@ -124,7 +124,7 @@ def drop_addon(db: Session, addon_name: str) -> None:
 
 def remove_agent(db: Session, agent: Agent) -> None:
     """Take it off every board and forget it; its tokens stop working. What it added and
-    logged stays, signed with its name."""
+    wrote stays, signed with its name."""
     _sign_on_to_boards(db, agent.name, [])
     db.delete(agent)
     db.commit()

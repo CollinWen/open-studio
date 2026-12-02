@@ -14,7 +14,7 @@ import { useState } from "react";
 import { CopyButton } from "../../components/CopyButton";
 import { WordChoice } from "../../components/WordChoice";
 import { ALL_BOARDS, type RunKit } from "../../types/run";
-import { parseServerTime } from "../agents/formatTimeAgo";
+import { parseServerTime } from "../entries/formatTimeAgo";
 import { buildTokenSetups } from "./tokenSetups";
 
 interface Props {
