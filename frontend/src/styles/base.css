@@ -19,8 +19,10 @@ body {
   font-family: var(--font);
   font-size: var(--size-body);
   line-height: var(--line);
-  /* Figures all the same width, so dates and counts line up in columns. */
-  font-variant-numeric: tabular-nums;
+  /* Running text keeps Inter's own figures: its tabular ones also draw the
+     hyphen a figure wide ("add - ons"). Lists and the time slider, where
+     dates and counts line up in columns, use tabular figures (ledger.css,
+     board.css). */
   -webkit-font-smoothing: antialiased;
 }
 

@@ -10,6 +10,8 @@
 /* The time slider: month bars on a hairline, two handles laid over them. */
 .time-filter {
   max-width: var(--time-filter-width);
+  /* Months and years the same width, so the labels sit still as the handles move. */
+  font-variant-numeric: tabular-nums;
   font-size: var(--size-small);
   line-height: var(--leading-small);
 }
