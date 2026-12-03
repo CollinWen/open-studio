@@ -64,7 +64,11 @@ Config files (`package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`) a
 ## Deploy (Firebase Hosting)
 
 `firebase.json` serves the built `dist/` folder and sends every URL to
-`index.html` so links like `/entry/12` work.
+`index.html` so links like `/entry/12` work. It also sends security headers
+with every page: a Content-Security-Policy that lets only the site's own
+scripts run (plus the one inline script in `index.html`, the theme, allowed by
+its sha256: edit that script and the hash must change with it), and blocks
+plugins, other sites framing the studio and forms posting elsewhere.
 
 ```bash
 npm install -g firebase-tools

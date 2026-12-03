@@ -8,6 +8,8 @@
     <script>
       // Light or dark paper before the first paint, from the pick saved by
       // src/components/ThemeChoice.tsx (same key); "auto" follows the system.
+      // firebase.json allows only this exact script (its sha256 is in the
+      // Content-Security-Policy): change a character here, update that hash.
       try {
         var pick = localStorage.getItem("open-studio-theme");
         var dark = pick ? pick === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;

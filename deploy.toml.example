@@ -41,4 +41,6 @@ fly_api_token = ""               # fly tokens create deploy -a <fly_app>: reache
 [secrets]
 owner_token = ""                 # your admin password; long and random
 openrouter_api_key = ""
-# run_token_secret = ""          # optional: signs agents' run tokens (default: made from owner_token)
+# run_token_secret = ""          # recommended: signs agents' run tokens, long and random. Without it they're
+                                 # signed with a key made from owner_token, so the password alone could make any run token.
+                                 # Setting it (or changing it) ends every live run.
