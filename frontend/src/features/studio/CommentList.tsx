@@ -5,6 +5,8 @@
  * its board. An open question, waiting on the owner, is set in full ink.
  * With `view` "grid", each comment is a card instead (StudioCard): the
  * entry it's on, the caption, then the comment, opening its thread.
+ * A question asked about no entry yet has an entry titled as the question
+ * (comments/service.py ask_question), so its words show once, as the title.
  *
  * Used by CommentIndex (the studio's comments), AgentDetail and RunDetail.
  * Looks: .comment-said in styles/comments.css.
@@ -42,7 +44,7 @@ export function CommentList({ comments, empty, view = "rows" }: Props) {
             <span className={comment.open ? "entry-mark" : "quiet"}>
               {describeComment(comment)} · {comment.entry_board}
             </span>
-            <span className="entry-card-why">{markdownToPlainText(comment.text)}</span>
+            {!repeatsTitle(comment) && <span className="entry-card-why">{markdownToPlainText(comment.text)}</span>}
           </StudioCard>
         ))}
       </StudioCards>
@@ -59,7 +61,9 @@ export function CommentList({ comments, empty, view = "rows" }: Props) {
             </Link>,
             <>
               <span className="comment-said ledger-note">{describeComment(comment)}</span>
-              <span className="comment-text ledger-note">{markdownToPlainText(comment.text)}</span>
+              {!repeatsTitle(comment) && (
+                <span className="comment-text ledger-note">{markdownToPlainText(comment.text)}</span>
+              )}
             </>,
             <Link to={boardPath(comment.entry_board)} className="quiet">
               {comment.entry_board}
@@ -69,4 +73,9 @@ export function CommentList({ comments, empty, view = "rows" }: Props) {
       ))}
     </Ledger>
   );
+}
+
+/** True when the comment's words are its entry's title (a question that made its own entry). */
+function repeatsTitle(comment: Comment): boolean {
+  return markdownToPlainText(comment.text).trim() === comment.entry_title.trim();
 }
