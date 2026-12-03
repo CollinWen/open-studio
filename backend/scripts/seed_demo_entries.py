@@ -32,6 +32,7 @@ if "--offline" in sys.argv:
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from sqlalchemy import text  # noqa: E402
 from sqlmodel import Session, SQLModel  # noqa: E402
 
 from app.auth.viewer import Viewer  # noqa: E402
@@ -211,6 +212,7 @@ def add_demo_agents(db: Session, by_title: dict, now: datetime) -> dict[str, str
 
 def wipe_local_data() -> None:
     SQLModel.metadata.drop_all(engine)
+    _drop_leftover_tables()
     create_tables()
     with Session(engine) as db:
         boards_service.ensure_home_board(db)
@@ -220,6 +222,17 @@ def wipe_local_data() -> None:
         if file.is_file():
             file.unlink()
     (settings.data_dir / "sample_entry_ids.json").unlink(missing_ok=True)  # left by the old sample script
+
+
+def _drop_leftover_tables() -> None:
+    """Tables no model knows any more (agent_log_line, retired) and the step count go too. Left
+    behind, the database isn't empty, so create_tables would replay old migration steps on
+    tables it had just made in today's shape, and the server wouldn't start."""
+    with engine.begin() as connection:
+        names = connection.execute(text("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"))
+        for (name,) in names.all():
+            connection.execute(text(f'DROP TABLE "{name}"'))
+        connection.execute(text("PRAGMA user_version = 0"))
 
 
 def make_media(style: str, colors: list, picture_count: int, rng: random.Random) -> tuple[list[MediaItem], int]:
