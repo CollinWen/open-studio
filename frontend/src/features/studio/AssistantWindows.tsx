@@ -4,7 +4,6 @@
  *
  *   ?add-assistant          add an assistant (AssistantForm)
  *   ?assistant=<name>       change one (AssistantForm)
- *   ?agents-md=<name>   what its runs get from all of it (AgentsMdView)
  *   ?issue=<name>       start a run for it (TokenForm): on the launcher, or
  *                       by hand with a token; once started, the same window
  *                       shows the token once (TokenNotice), and closing it
@@ -23,7 +22,6 @@ import type { Assistant, Trigger } from "../../types/assistant";
 import type { Board } from "../../types/entry";
 import type { RunKit } from "../../types/run";
 import { AssistantForm } from "./AssistantForm";
-import { AgentsMdView } from "./AgentsMdView";
 import { TokenForm } from "./TokenForm";
 import { TokenNotice } from "./TokenNotice";
 import { TriggerForm } from "./TriggerForm";
@@ -73,20 +71,6 @@ export function AssistantWindows({ assistants, boards, addons, onChanged, pageAs
             addons={addons}
             onSaved={saved}
             onCancel={windows.closeAssistantWindows}
-          />
-        )}
-      </PaperWindow>
-
-      <PaperWindow
-        open={windows.readingAgentsMd !== null}
-        title={`What ${windows.readingAgentsMd ?? ""}'s runs get: AGENTS.md, from its settings as saved`}
-        onClose={windows.closeAssistantWindows}
-      >
-        {windows.readingAgentsMd && (
-          <AgentsMdView
-            key={windows.readingAgentsMd}
-            assistant={windows.readingAgentsMd}
-            onDone={windows.closeAssistantWindows}
           />
         )}
       </PaperWindow>

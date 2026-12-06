@@ -15,7 +15,8 @@
  *   assistants ( /studio/assistants )  every assistant, as rows or cards; add
  *                                 one (/studio/agents, its old address, leads here)
  *     one    ( /studio/assistants/<id> )  its page: start a run, change, pause;
- *                                 about · triggers · runs · comments (?part=)
+ *                                 now · what it's for · triggers · runs ·
+ *                                 comments · AGENTS.md, each in a frame
  *   runs     ( /studio/runs )     every token issued (each is a run), named by
  *                                 its assistant and when it started; ?assistant=
  *                                 narrows to one assistant
