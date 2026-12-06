@@ -117,6 +117,14 @@ MIGRATIONS: list[str] = [
     "UPDATE entry SET added_by = 'assistant:' || substr(added_by, 7) WHERE added_by LIKE 'agent:%'",
     "UPDATE entry_comment SET author = 'assistant:' || substr(author, 7) WHERE author LIKE 'agent:%'",
     "UPDATE entrylink SET added_by = 'assistant:' || substr(added_by, 7) WHERE added_by LIKE 'agent:%'",
+    # Leads (2026-12-06): the owner's lead grant on an assistant, which lead manages it and who made
+    # it; a run of a lead carries the "lead" scope.
+    "ALTER TABLE assistant ADD COLUMN lead BOOLEAN NOT NULL DEFAULT 0",
+    "ALTER TABLE assistant ADD COLUMN lead_boards JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE assistant ADD COLUMN lead_can JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE assistant ADD COLUMN led_by VARCHAR NOT NULL DEFAULT ''",
+    "ALTER TABLE assistant ADD COLUMN created_by VARCHAR NOT NULL DEFAULT 'owner'",
+    "ALTER TABLE run ADD COLUMN lead BOOLEAN NOT NULL DEFAULT 0",
 ]
 
 

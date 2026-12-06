@@ -10,6 +10,8 @@ short id, its manifest (its standing job), its skills, the add-ons it uses
 (defined once for the studio, addons/models.py) and the owner's
 instructions for each are kept here, and its triggers (what starts a run for it on its
 own) in their own table below. What it's doing now is its runs' status, not its own.
+A lead's grant, and which lead manages an assistant, are kept here too
+(assistants/lead_rules.py).
 """
 
 import uuid
@@ -57,6 +59,17 @@ class Assistant(SQLModel, table=True):
     # A paused assistant can still read, like any visitor, but can't add or log anything.
     active: bool = True
 
+    # Its lead grant (assistants/lead_rules.py): whether the owner has made it a lead now, the boards
+    # it leads (of its own) and what it may do there ("create", "change", "give", "triggers",
+    # "runs", "pause", "remove"). Turned off, its tools stop and its assistants go back to the owner.
+    lead: bool = False
+    lead_boards: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    lead_can: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+
+    # The id of the lead that manages it, if one does (it made it, or the owner handed it over);
+    # and who made it: "owner", or the id of the lead that did.
+    led_by: str = ""
+    created_by: str = "owner"
 
     # The last time it called the studio, so the studio can say who is around.
     last_seen_at: datetime | None = None

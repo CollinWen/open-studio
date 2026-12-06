@@ -22,12 +22,20 @@ export interface AssistantSettings {
   addon_instructions: Record<string, string>;
 }
 
+/** The owner's lead settings: whether it leads (and which boards, doing what), and which lead leads it. */
+export interface LeadSettings {
+  lead: boolean;
+  lead_boards: string[];
+  lead_can: string[];
+  led_by: string;
+}
+
 const assistantPath = (name: string) => `/api/assistants/${encodeURIComponent(name)}`;
 
 export const addAssistant = (assistant: { name: string } & AssistantSettings) =>
   backendRequest<Assistant>("/api/assistants", { method: "POST", body: JSON.stringify(assistant) });
 
-export const updateAssistant = (name: string, changes: Partial<AssistantSettings> & { active?: boolean }) =>
+export const updateAssistant = (name: string, changes: Partial<AssistantSettings & LeadSettings> & { active?: boolean }) =>
   backendRequest<Assistant>(assistantPath(name), { method: "PATCH", body: JSON.stringify(changes) });
 
 export const removeAssistant = (name: string) => backendRequest<void>(assistantPath(name), { method: "DELETE" });

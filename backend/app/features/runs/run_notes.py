@@ -5,7 +5,8 @@ other assistants read them so two don't chase the same thing.
 
 Notes are private, like comments: the owner and assistants read them, visitors
 never do. A plan's board must be one the run may add to; a run that reaches
-one board puts an unplaced plan there. What an assistant says about an entry is
+one board puts an unplaced plan there. A lead's changes to the assistants it leads
+are noted on its run too (type "change"). What an assistant says about an entry is
 a comment on it (comments/service.py); its status line is the assistant's own
 (assistants/service.py).
 Used by runs/routes.py and assistant_server/run_tools.py.
@@ -48,6 +49,13 @@ def add_plan(db: Session, viewer: Viewer, data: PlanCreate) -> RunNoteOut:
     db.commit()
     db.refresh(note)
     return RunNoteOut(**note.model_dump())
+
+
+def note_change(db: Session, run_id: str, assistant: str, text: str, board: str | None = None) -> None:
+    """A lead's change to an assistant it leads, written on the lead's run (assistants/lead_service.py),
+    so the owner can see what it changed and when. Not counted against the hourly limit."""
+    db.add(RunNote(run_id=run_id, assistant=assistant, board=board, type="change", text=text))
+    db.commit()
 
 
 class RunActivity(NamedTuple):

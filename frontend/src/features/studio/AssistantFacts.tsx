@@ -1,9 +1,9 @@
 /**
  * AssistantFacts: the narrow column of an assistant's page, staying in view
  * as you scroll, like an entry's wall label. Its facts (id, when it was
- * last seen, its boards, add-ons and skills), then the page's parts as links
- * (now · what it's for · triggers · runs · comments · AGENTS.md), each
- * jumping to its frame.
+ * last seen, its boards, add-ons and skills, and who leads it or what it
+ * leads), then the page's parts as links (now · what it's for · lead ·
+ * triggers · runs · comments · AGENTS.md), each jumping to its frame.
  *
  * Used by AssistantDetail.
  */
@@ -18,6 +18,7 @@ import { boardPath } from "../grid/boardPath";
 export const ASSISTANT_PARTS = [
   ["now", "now"],
   ["manifest", "what it's for"],
+  ["lead", "lead"],
   ["triggers", "triggers"],
   ["runs", "runs"],
   ["comments", "comments"],
@@ -48,6 +49,8 @@ export function AssistantFacts({ assistant }: Props) {
     ],
     ["Add-ons", assistant.addons.join(", ") || "none"],
     ["Skills", assistant.skills.join(", ") || "only the studio's own"],
+    ...(assistant.lead ? [["Leads", assistant.lead_boards.join(", ") || "no boards yet"] as [string, ReactNode]] : []),
+    ...(assistant.led_by ? [["Led by", assistant.led_by] as [string, ReactNode]] : []),
   ];
 
   return (

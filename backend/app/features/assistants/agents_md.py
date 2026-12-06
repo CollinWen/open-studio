@@ -8,12 +8,14 @@ to reach the studio.
 Pi reads AGENTS.md on its own when it starts; Claude Code gets the same
 text as CLAUDE.md.
 
+A lead's says what it leads and may do there; an assistant with a lead names it.
 It opens with the assistant's name and id. Each run's sandbox gets it, narrowed
 to that run's boards and add-ons (runs/sandbox_setup.py); the assistant window
 shows the same text as a preview.
 """
 
 from app.features.addons.schemas import AddonOut
+from app.features.assistants.lead_rules import LEAD_CAPABILITIES, LeadSummary
 from app.features.assistants.schemas import AssistantOut
 from app.features.runs.schemas import ALL_BOARDS
 
@@ -33,6 +35,8 @@ def write_agents_md(
     instructions: dict[str, str],
     skills: list[str],
     teammates: list[AssistantOut],
+    leading: LeadSummary | None = None,
+    lead: str = "",
 ) -> str:
     sections = [
         f"# What you have, {assistant} ({assistant_id})",
@@ -46,6 +50,8 @@ def write_agents_md(
         f"{', '.join(skills)}. Your harness lists them; load one when its kind of work comes up.",
         "## Boards",
         _boards_line(boards),
+        *(["## You lead", _leading_section(leading)] if leading else []),
+        *(["## Your lead", _lead_line(lead)] if lead else []),
         "## Your teammates",
         _teammates_section(teammates),
         "## The studio",
@@ -97,6 +103,23 @@ def _teammate_line(assistant: AssistantOut) -> str:
 
 def _first_line(text: str) -> str:
     return next((line.strip() for line in text.splitlines() if line.strip()), "")
+
+
+def _leading_section(leading: LeadSummary) -> str:
+    may = "\n".join(f"- `{name}`: {LEAD_CAPABILITIES[name]}" for name in leading.can) or "- nothing yet: the owner has unticked it all"
+    whom = ", ".join(f"@{name}" for name in leading.assistants) or "no one yet"
+    return (
+        f"The owner made you a lead of {', '.join(leading.boards) or 'no boards (yet)'}. There you may:\n{may}\n\n"
+        f"You lead: {whom}. Load the leading-assistants skill before you change anything; `get_my_lead` "
+        "shows your grant, your assistants and the limits as they stand now."
+    )
+
+
+def _lead_line(lead: str) -> str:
+    return (
+        f"@{lead} leads you: it may change your settings and start your runs, as the owner allows it. "
+        "Treat what it hands you as you would a teammate's, within your manifest; the owner has the final say."
+    )
 
 
 def _boards_line(boards: list[str]) -> str:

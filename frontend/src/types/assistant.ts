@@ -22,7 +22,26 @@ export interface Assistant {
   addons: string[];
   /** The owner's instructions for any of its add-ons, by add-on. Only the owner sees them; others get {}. */
   addon_instructions: Record<string, string>;
+  /** Its lead grant: whether it's a lead now, the boards it leads (of its own), what it may do there. */
+  lead: boolean;
+  lead_boards: string[];
+  lead_can: LeadCapability[];
+  /** The name of the lead that manages it ("" for none), and who made it ("owner" or a lead's name). */
+  led_by: string;
+  created_by: string;
 }
+
+/** What a lead may be allowed to do, with what each means (backend: assistants/lead_rules.py). */
+export const LEAD_CAPABILITIES = {
+  create: "add assistants (they arrive paused) on the boards it leads",
+  change: "change what they're for: description, manifest, skills",
+  give: "change their boards (among those it leads) and add-ons (among its own)",
+  triggers: "add, change and remove their triggers",
+  runs: "start a run for one, on the launcher",
+  pause: "pause and resume them",
+  remove: "remove ones it created",
+} as const;
+export type LeadCapability = keyof typeof LEAD_CAPABILITIES;
 
 /** What can start a run for an assistant on its own: a comment addressed to it, a new entry, a time. */
 export type TriggerKind = "mention" | "entry" | "schedule";

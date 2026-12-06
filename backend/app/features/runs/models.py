@@ -44,7 +44,12 @@ class Run(SQLModel, table=True):
     # The add-ons it may use (features/addons/), by name: its assistant's, or fewer.
     addons: list[str] = Field(default_factory=list, sa_column=Column(JSON))
 
-    # Who started it: "owner", or "trigger:mention" / "trigger:entry" / "trigger:schedule".
+    # Whether its assistant was a lead when it was issued: its token then carries the "lead" scope,
+    # which lead_tools need (as well as the assistant still being a lead on every call).
+    lead: bool = False
+
+    # Who started it: "owner", "trigger:mention" / "trigger:entry" / "trigger:schedule", or
+    # "lead:<name>" (a lead started it for an assistant it leads).
     started_by: str
     # What this session is for: the owner's note, or what set it off. Empty: its harness says.
     task: str = ""
