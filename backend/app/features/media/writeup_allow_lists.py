@@ -3,7 +3,7 @@ Write-up allow lists: every tag, attribute, class name and attribute value a
 write-up may keep, and how each value is checked. Anything not here is removed.
 
 Used by writeup_sanitizer.py; the layout styles a write-up may keep are in
-writeup_css_filter.py. Agents read the same rules in
+writeup_css_filter.py. Assistants read the same rules in
 skills/studio-writeup/SKILL.md, and frontend/src/styles/writeup.css styles
 what's kept; change all three together.
 """

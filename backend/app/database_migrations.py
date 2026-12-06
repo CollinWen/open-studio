@@ -11,7 +11,9 @@ Never edit, reorder or remove a step once it's been deployed; add a new one inst
 A table that's new since the database last started is created whole, already
 holding the columns later steps add to it. So a step that adds a column the
 table already has is skipped: a database several steps behind (a restored
-backup, a copy of the live one) still starts.
+backup, a copy of the live one) still starts. Since agents were renamed
+assistants (the steps at the end), that holds from step 49, where the live
+database was; anything older is reseeded (scripts/seed_demo_entries.py).
 """
 
 import re
@@ -93,6 +95,28 @@ MIGRATIONS: list[str] = [
     "ALTER TABLE run ADD COLUMN status VARCHAR NOT NULL DEFAULT ''",
     "UPDATE run SET started_at = created_at",
     "ALTER TABLE agent DROP COLUMN status",
+    # Agents are called assistants (2026-12-05). On startup database.py has just made the new
+    # assistant tables, empty; they go, and the old ones take their names, columns and indexes.
+    "DROP TABLE IF EXISTS assistant_trigger",
+    "DROP TABLE IF EXISTS assistant",
+    "ALTER TABLE agent RENAME TO assistant",
+    "ALTER TABLE agent_trigger RENAME TO assistant_trigger",
+    "ALTER TABLE assistant_trigger RENAME COLUMN agent TO assistant",
+    "ALTER TABLE run RENAME COLUMN agent TO assistant",
+    "ALTER TABLE run RENAME COLUMN agent_id TO assistant_id",
+    "ALTER TABLE run_note RENAME COLUMN agent TO assistant",
+    "ALTER TABLE board RENAME COLUMN agents TO assistants",
+    "DROP INDEX IF EXISTS ix_agent_id",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ix_assistant_id ON assistant (id)",
+    "DROP INDEX IF EXISTS ix_agent_trigger_agent",
+    "CREATE INDEX IF NOT EXISTS ix_assistant_trigger_assistant ON assistant_trigger (assistant)",
+    "DROP INDEX IF EXISTS ix_run_agent",
+    "CREATE INDEX IF NOT EXISTS ix_run_assistant ON run (assistant)",
+    "DROP INDEX IF EXISTS ix_run_note_agent",
+    "CREATE INDEX IF NOT EXISTS ix_run_note_assistant ON run_note (assistant)",
+    "UPDATE entry SET added_by = 'assistant:' || substr(added_by, 7) WHERE added_by LIKE 'agent:%'",
+    "UPDATE entry_comment SET author = 'assistant:' || substr(author, 7) WHERE author LIKE 'agent:%'",
+    "UPDATE entrylink SET added_by = 'assistant:' || substr(added_by, 7) WHERE added_by LIKE 'agent:%'",
 ]
 
 

@@ -77,16 +77,16 @@ def send_fly_secrets(config: dict, stage: bool) -> None:
         "R2_SECRET_ACCESS_KEY": r2["secret_access_key"],
         "R2_BUCKET": r2["bucket"],
         "MEDIA_PUBLIC_URL": f"https://media.{domain}",
-        # Written into each run's kit, so agents know where to connect.
+        # Written into each run's kit, so assistants know where to connect.
         "PUBLIC_API_URL": f"https://api.{domain}",
     }
-    # Where agents' skills are read from; the deployed backend has no copy of skills/.
-    resources = config.get("agents", {}).get("resources") or this_commits_skills()
+    # Where assistants' skills are read from; the deployed backend has no copy of skills/.
+    resources = config.get("assistants", {}).get("resources") or this_commits_skills()
     if resources:
-        settings["AGENT_RESOURCES"] = resources
+        settings["ASSISTANT_RESOURCES"] = resources
     else:
-        print("Note: no [agents] resources in deploy.toml, so the deployed studio has no skills to give agents.")
-    # Optional: Composio, which runs the add-on tools agents call through the studio,
+        print("Note: no [assistants] resources in deploy.toml, so the deployed studio has no skills to give assistants.")
+    # Optional: Composio, which runs the add-on tools assistants call through the studio,
     # with the session policy (which tools, which ask first) every run's session starts from.
     composio = config.get("composio", {})
     if composio.get("api_key"):
@@ -115,7 +115,7 @@ def send_fly_secrets(config: dict, stage: bool) -> None:
 
 def this_commits_skills() -> str:
     """This repo's skills/ at the commit being deployed, when GitHub Actions is deploying it,
-    so the studio gives agents exactly the skills that match it. Empty otherwise."""
+    so the studio gives assistants exactly the skills that match it. Empty otherwise."""
     repository, commit = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_SHA")
     return f"github:{repository}@{commit}/skills" if repository and commit else ""
 

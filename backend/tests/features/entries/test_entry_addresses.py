@@ -2,17 +2,17 @@
 Tests that an entry's addresses are web addresses: its source link and each
 media item's address and thumbnail must start with http:// or https:// (or
 be a file the studio stored, /media/...), on create and on edit, for the
-owner and agents alike. Anything else (javascript:, data:, a bare word) is
+owner and assistants alike. Anything else (javascript:, data:, a bare word) is
 refused with a plain message, so it can never reach a page as a link.
 """
 
-from conftest import AGENT_BOARD, OWNER_HEADERS, SCOUT_HEADERS
+from conftest import ASSISTANT_BOARD, OWNER_HEADERS, SCOUT_HEADERS
 
 NOT_WEB_ADDRESSES = ["javascript:alert(1)", " JaVaScRiPt:alert(1)", "data:text/html,<script>x</script>", "vbscript:x", "notes"]
 
 
 def _create(client, headers=OWNER_HEADERS, **fields):
-    entry = {"title": "addresses", "board": AGENT_BOARD if headers is SCOUT_HEADERS else "home", **fields}
+    entry = {"title": "addresses", "board": ASSISTANT_BOARD if headers is SCOUT_HEADERS else "home", **fields}
     return client.post("/api/entries", json=entry, headers=headers)
 
 

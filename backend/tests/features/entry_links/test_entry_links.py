@@ -1,11 +1,11 @@
 """
 Tests for "builds on" links: a chain shows what an entry builds on and what
 builds on it, loops and self-links are refused, visitors don't see unlisted
-agent entries in a chain, agents can't link from the owner's entries, and
+assistant entries in a chain, assistants can't link from the owner's entries, and
 deleting an entry removes its links.
 """
 
-from conftest import AGENT_BOARD, OWNER_HEADERS, SCOUT_HEADERS
+from conftest import ASSISTANT_BOARD, OWNER_HEADERS, SCOUT_HEADERS
 
 
 def _entry(client, title: str, headers=OWNER_HEADERS, **fields) -> str:
@@ -41,21 +41,21 @@ def test_loops_and_self_links_are_refused(client):
     assert _link(client, second, first).status_code == 403
 
 
-def test_visitors_do_not_see_unlisted_agent_entries_in_a_chain(client):
+def test_visitors_do_not_see_unlisted_assistant_entries_in_a_chain(client):
     root = _entry(client, "root")
-    agent_entry = _entry(client, "agent find", headers=SCOUT_HEADERS, board=AGENT_BOARD)
-    assert _link(client, agent_entry, root, headers=SCOUT_HEADERS).status_code == 200
+    assistant_entry = _entry(client, "assistant find", headers=SCOUT_HEADERS, board=ASSISTANT_BOARD)
+    assert _link(client, assistant_entry, root, headers=SCOUT_HEADERS).status_code == 200
 
     visitor_ids = {entry["id"] for entry in client.get(f"/api/entries/{root}/chain").json()["entries"]}
-    agent_ids = {
+    assistant_ids = {
         entry["id"]
         for entry in client.get(f"/api/entries/{root}/chain", headers=SCOUT_HEADERS).json()["entries"]
     }
-    assert agent_entry not in visitor_ids
-    assert agent_entry in agent_ids
+    assert assistant_entry not in visitor_ids
+    assert assistant_entry in assistant_ids
 
 
-def test_agents_cannot_link_from_owner_entries(client):
+def test_assistants_cannot_link_from_owner_entries(client):
     owner_entry, other = _entry(client, "mine"), _entry(client, "other")
     assert _link(client, owner_entry, other, headers=SCOUT_HEADERS).status_code == 403
 

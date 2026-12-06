@@ -1,6 +1,6 @@
 /**
  * EntryRows: the "rows" view. One line per entry in a Ledger: date, title
- * (with "by <agent>" when an agent added it), kind (led by its accent
+ * (with "by <assistant>" when an assistant added it), kind (led by its accent
  * marks, EntryMarks: new, write-up, not public) and tags. No pictures;
  * good for scanning a lot at once. Faded rows don't match the picked tag
  * or months, same as the grid. Given arriveOrder, each row rises in when
@@ -42,7 +42,7 @@ export function EntryRows({ entries, highlight, arriveOrder }: Props) {
             <span className="quiet">{entry.occurred_at.slice(0, 10)}</span>,
             <>
               {entry.title}
-              {entry.added_by !== "owner" && <span className="quiet"> by {entry.added_by.replace("agent:", "")}</span>}
+              {entry.added_by !== "owner" && <span className="quiet"> by {entry.added_by.replace("assistant:", "")}</span>}
             </>,
             <span className="quiet">
               <EntryMarks entry={entry} />

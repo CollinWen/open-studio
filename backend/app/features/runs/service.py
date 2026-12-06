@@ -1,26 +1,26 @@
 """
-Run service: issuing a token, which starts a run (one session of one agent,
+Run service: issuing a token, which starts a run (one session of one assistant,
 with a token that says what it may do), describing one, setting up a sandbox
 for it, noting where its harness keeps the session, and finishing it.
 
 The rules for what a run may be given:
   - only the owner issues tokens, by hand or through a trigger the owner set
     (trigger_firing.py); a run token can't start runs itself
-  - the agent must be active and signed on to each of the run's boards (or
+  - the assistant must be active and signed on to each of the run's boards (or
     the run reaches all its boards, "*")
-  - its add-ons must be its agent's (all of them, unless the owner picks fewer)
+  - its add-ons must be its assistant's (all of them, unless the owner picks fewer)
   - its token works for RUN_MINUTES (or as asked, up to RUN_MINUTES_MAX)
   - its session link may only go to a site in SESSION_LINK_SITES, and only
     while the run is live
 
-Used by runs/routes.py and agent_server/run_tools.py. The token itself is
+Used by runs/routes.py and assistant_server/run_tools.py. The token itself is
 made in auth/run_tokens.py; the kit's prompt and lines in run_kit.py; the
 sandbox's files and start command in sandbox_setup.py, its AGENTS.md in
-agents/agents_md.py; starting and stopping its sandbox on Fly in launcher.py.
+assistants/agents_md.py; starting and stopping its sandbox on Fly in launcher.py.
 
-A run goes starting (issued, nothing heard yet) → working (its agent has
+A run goes starting (issued, nothing heard yet) → working (its assistant has
 called in; live_runs.py) → done (finished: token retired, sandbox stopped),
-or expired if its time ran out first. Its status is the agent's one line on
+or expired if its time ran out first. Its status is the assistant's one line on
 what it's doing now.
 """
 
@@ -33,9 +33,9 @@ from app.auth.run_tokens import RunClaims, make_run_token
 from app.auth.viewer import Viewer
 from app.config import settings
 from app.features.addons import service as addons_service
-from app.features.agents import service as agents_service
-from app.features.agents.agents_md import write_agents_md
-from app.features.agents.models import Agent
+from app.features.assistants import service as assistants_service
+from app.features.assistants.agents_md import write_agents_md
+from app.features.assistants.models import Assistant
 from app.features.boards import service as boards_service
 from app.features.comments import service as comments_service
 from app.features.entries import service as entries_service
@@ -51,7 +51,7 @@ STATUS_MAX_LENGTH = 200
 
 
 class RunNotAllowedError(Exception):
-    """The run asks for something its starter or its agent may not have."""
+    """The run asks for something its starter or its assistant may not have."""
 
 
 class SessionSiteNotAllowedError(RunNotAllowedError):
@@ -63,14 +63,14 @@ def start_run(db: Session, data: RunCreate, starter: Viewer, api_url: str) -> tu
     started on the launcher too."""
     if not starter.is_owner:
         raise RunNotAllowedError("Only the owner issues tokens")
-    agent = agents_service.get_agent(db, data.agent)
-    if agent is None or not agent.active:
-        raise RunNotAllowedError(f"No active agent {data.agent}")
+    assistant = assistants_service.get_assistant(db, data.assistant)
+    if assistant is None or not assistant.active:
+        raise RunNotAllowedError(f"No active assistant {data.assistant}")
     # A run the studio starts has nothing watching it but its token's end, so it's always short.
     minutes = data.minutes or (settings.trigger_run_minutes if data.launch else settings.run_minutes)
     if data.launch and minutes > settings.launched_run_minutes_max:
         raise RunNotAllowedError(f"A run the studio starts lasts at most {settings.launched_run_minutes_max} minutes")
-    run, token = issue_run(db, agent, data.boards, data.addons, minutes, starter.added_by, data.task)
+    run, token = issue_run(db, assistant, data.boards, data.addons, minutes, starter.added_by, data.task)
     if data.launch:
         launcher.launch_run(run.id, token, _public(api_url))
         db.refresh(run)
@@ -79,7 +79,7 @@ def start_run(db: Session, data: RunCreate, starter: Viewer, api_url: str) -> tu
 
 def issue_run(
     db: Session,
-    agent: Agent,
+    assistant: Assistant,
     boards: list[str],
     addons: list[str] | None,
     minutes: int,
@@ -87,19 +87,19 @@ def issue_run(
     task: str = "",
     depth: int = 0,
 ) -> tuple[Run, str]:
-    """A run for an active agent, checked against what it has: the owner's start_run, or a
+    """A run for an active assistant, checked against what it has: the owner's start_run, or a
     trigger (trigger_firing.py) acting for the owner. Returns it with its token."""
-    agent_viewer = Viewer(role="agent", agent_name=agent.name)
-    boards = _checked_boards(db, agent_viewer, boards)
-    addons = _checked_addons(db, agent, addons)
+    assistant_viewer = Viewer(role="assistant", assistant_name=assistant.name)
+    boards = _checked_boards(db, assistant_viewer, boards)
+    addons = _checked_addons(db, assistant, addons)
     if minutes > settings.run_minutes_max:
         raise RunNotAllowedError(f"A token can last at most {settings.run_minutes_max // (24 * 60)} days")
     if not settings.run_token_secret:
         raise RunNotAllowedError("Set RUN_TOKEN_SECRET (or OWNER_TOKEN) to start runs")
 
     run = Run(
-        agent=agent.name,
-        agent_id=agent.id,
+        assistant=assistant.name,
+        assistant_id=assistant.id,
         boards=boards,
         addons=addons,
         started_by=started_by,
@@ -110,15 +110,15 @@ def issue_run(
     db.add(run)
     db.commit()
     db.refresh(run)
-    claims = RunClaims(run_id=run.id, agent=run.agent, scopes=frozenset(scopes_of(run)), expires_at=_aware(run.expires_at))
+    claims = RunClaims(run_id=run.id, assistant=run.assistant, scopes=frozenset(scopes_of(run)), expires_at=_aware(run.expires_at))
     return run, make_run_token(claims)
 
 
 def make_kit(db: Session, run: Run, token: str, api_url: str) -> RunKit:
     """The kit for a run just started: its token, where to connect, its prompt, and the
     line that sets up a sandbox for it."""
-    agent = _agent_of(db, run)
-    return build_kit(describe_run(db, run), run, agent, token, _public(api_url), _sandbox_services(db, run, agent))
+    assistant = _assistant_of(db, run)
+    return build_kit(describe_run(db, run), run, assistant, token, _public(api_url), _sandbox_services(db, run, assistant))
 
 
 def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> SandboxSetup:
@@ -127,27 +127,27 @@ def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> San
     skills_service.UnknownSkillsError if one of its skills has gone."""
     if not is_live(run):
         raise RunNotAllowedError(f"This run has {'finished' if run.finished_at else 'run out'}")
-    agent = _agent_of(db, run)
+    assistant = _assistant_of(db, run)
     api_url = _public(api_url)
-    skills = run_skill_names(agent)
-    names = run_addon_names(run, agent)
+    skills = run_skill_names(assistant)
+    names = run_addon_names(run, assistant)
     addons = [addons_service.describe_addon(addon) for addon in addons_service.find_addons(db, names)]
-    reach = agents_service.agent_boards(db, agent) if run.boards == [ALL_BOARDS] else run.boards
+    reach = assistants_service.assistant_boards(db, assistant) if run.boards == [ALL_BOARDS] else run.boards
     agents_md = write_agents_md(
-        run.agent, agent.id, agent.description, run.boards, addons, agent.addon_instructions, skills,
-        agents_service.teammates_of(db, agent, reach),
+        run.assistant, assistant.id, assistant.description, run.boards, addons, assistant.addon_instructions, skills,
+        assistants_service.teammates_of(db, assistant, reach),
     )
-    prompt = build_prompt(run, agent, api_url)
-    return build_sandbox_setup(run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run, agent))
+    prompt = build_prompt(run, assistant, api_url)
+    return build_sandbox_setup(run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run, assistant))
 
 
-def preview_agents_md(db: Session, agent: Agent) -> str:
-    """The AGENTS.md a run of this agent would get, on all its boards and with all its add-ons."""
-    addons = [addons_service.describe_addon(addon) for addon in addons_service.find_addons(db, agent.addons)]
-    boards = agents_service.agent_boards(db, agent)
+def preview_agents_md(db: Session, assistant: Assistant) -> str:
+    """The AGENTS.md a run of this assistant would get, on all its boards and with all its add-ons."""
+    addons = [addons_service.describe_addon(addon) for addon in addons_service.find_addons(db, assistant.addons)]
+    boards = assistants_service.assistant_boards(db, assistant)
     return write_agents_md(
-        agent.name, agent.id, agent.description, boards, addons, agent.addon_instructions,
-        run_skill_names(agent), agents_service.teammates_of(db, agent, boards),
+        assistant.name, assistant.id, assistant.description, boards, addons, assistant.addon_instructions,
+        run_skill_names(assistant), assistants_service.teammates_of(db, assistant, boards),
     )
 
 
@@ -166,33 +166,33 @@ def is_live(run: Run) -> bool:
     return _state(run) in ("starting", "working")
 
 
-def count_runs_started_since(db: Session, agent: Agent, started_by_prefix: str, since: datetime) -> int:
-    """How many of this agent's runs were started this way since then (the triggers' daily cap)."""
-    query = select(Run).where(Run.agent_id == agent.id, Run.created_at >= since)
+def count_runs_started_since(db: Session, assistant: Assistant, started_by_prefix: str, since: datetime) -> int:
+    """How many of this assistant's runs were started this way since then (the triggers' daily cap)."""
+    query = select(Run).where(Run.assistant_id == assistant.id, Run.created_at >= since)
     return sum(1 for run in db.exec(query) if run.started_by.startswith(started_by_prefix))
 
 
-def list_live_runs(db: Session, agent: str) -> list[Run]:
-    """This agent's runs whose tokens still work, newest first."""
-    query = select(Run).where(Run.agent == agent, Run.finished_at.is_(None)).order_by(Run.created_at.desc())
+def list_live_runs(db: Session, assistant: str) -> list[Run]:
+    """This assistant's runs whose tokens still work, newest first."""
+    query = select(Run).where(Run.assistant == assistant, Run.finished_at.is_(None)).order_by(Run.created_at.desc())
     return [run for run in db.exec(query) if is_live(run)]
 
 
-def has_live_run_started_by(db: Session, agent: Agent, started_by_prefix: str) -> bool:
-    query = select(Run).where(Run.agent_id == agent.id, Run.finished_at.is_(None))
+def has_live_run_started_by(db: Session, assistant: Assistant, started_by_prefix: str) -> bool:
+    query = select(Run).where(Run.assistant_id == assistant.id, Run.finished_at.is_(None))
     return any(run.started_by.startswith(started_by_prefix) and is_live(run) for run in db.exec(query))
 
 
 def can_see_run(viewer: Viewer, run: Run) -> bool:
-    """The owner, or the agent on this run's own token."""
-    return viewer.is_owner or (viewer.is_agent and viewer.run_id == run.id)
+    """The owner, or the assistant on this run's own token."""
+    return viewer.is_owner or (viewer.is_assistant and viewer.run_id == run.id)
 
 
-def list_runs(db: Session, agent: str | None = None) -> list[RunOut]:
+def list_runs(db: Session, assistant: str | None = None) -> list[RunOut]:
     """Newest first."""
     query = select(Run).order_by(Run.created_at.desc()).limit(LIST_LIMIT)
-    if agent:
-        query = query.where(Run.agent == agent)
+    if assistant:
+        query = query.where(Run.assistant == assistant)
     return [describe_run(db, run) for run in db.exec(query)]
 
 
@@ -240,7 +240,7 @@ def finish_run(db: Session, run: Run, summary: str) -> Run:
 
 
 def set_run_status(db: Session, run: Run, text: str) -> Run:
-    """The agent's one line on what this run is doing now."""
+    """The assistant's one line on what this run is doing now."""
     run.status = text.strip()[:STATUS_MAX_LENGTH]
     db.add(run)
     db.commit()
@@ -254,39 +254,39 @@ def list_runs_to_stop(db: Session) -> list[Run]:
     return [run for run in db.exec(query) if _state(run) == "expired"]
 
 
-def _agent_of(db: Session, run: Run) -> Agent:
-    """The run's agent: the one it was issued to. A run whose agent was removed (even if another
+def _assistant_of(db: Session, run: Run) -> Assistant:
+    """The run's assistant: the one it was issued to. A run whose assistant was removed (even if another
     has its name now) has nothing to set up."""
-    agent = agents_service.get_agent(db, run.agent)
-    if agent is None or agent.id != run.agent_id:
-        raise RunNotAllowedError(f"The agent this run was issued to ({run.agent}, {run.agent_id}) was removed")
-    return agent
+    assistant = assistants_service.get_assistant(db, run.assistant)
+    if assistant is None or assistant.id != run.assistant_id:
+        raise RunNotAllowedError(f"The assistant this run was issued to ({run.assistant}, {run.assistant_id}) was removed")
+    return assistant
 
 
-def _sandbox_services(db: Session, run: Run, agent: Agent) -> list[str]:
-    """The sandbox's own tools (web, code, github) its add-ons allow, of those its agent still has."""
-    names = run_addon_names(run, agent)
+def _sandbox_services(db: Session, run: Run, assistant: Assistant) -> list[str]:
+    """The sandbox's own tools (web, code, github) its add-ons allow, of those its assistant still has."""
+    names = run_addon_names(run, assistant)
     return [addon.service for addon in addons_service.find_addons(db, names) if addon.kind == "sandbox"]
 
 
-def _checked_addons(db: Session, agent: Agent, asked: list[str] | None) -> list[str]:
-    """All the agent's add-ons that are still defined, or the ones asked for, each the agent's."""
-    has = [addon.name for addon in addons_service.find_addons(db, agent.addons)]
+def _checked_addons(db: Session, assistant: Assistant, asked: list[str] | None) -> list[str]:
+    """All the assistant's add-ons that are still defined, or the ones asked for, each the assistant's."""
+    has = [addon.name for addon in addons_service.find_addons(db, assistant.addons)]
     if asked is None:
         return has
     missing = [name for name in dict.fromkeys(asked) if name not in has]
     if missing:
-        raise RunNotAllowedError(f"{agent.name} doesn't have the add-ons: {', '.join(missing)}")
+        raise RunNotAllowedError(f"{assistant.name} doesn't have the add-ons: {', '.join(missing)}")
     return list(dict.fromkeys(asked))
 
 
 def _public(api_url: str) -> str:
-    """The address agents reach this API at: PUBLIC_API_URL, or the one the request came in on."""
+    """The address assistants reach this API at: PUBLIC_API_URL, or the one the request came in on."""
     return (settings.public_api_url or api_url).rstrip("/")
 
 
-def _checked_boards(db: Session, agent_viewer: Viewer, asked: list[str]) -> list[str]:
-    """The boards as asked, once each is one the agent is signed on to; ["*"] stays as it is."""
+def _checked_boards(db: Session, assistant_viewer: Viewer, asked: list[str]) -> list[str]:
+    """The boards as asked, once each is one the assistant is signed on to; ["*"] stays as it is."""
     if ALL_BOARDS in asked:
         if len(asked) > 1:
             raise RunNotAllowedError('Give either "*" (all its boards) or a list of boards, not both')
@@ -294,8 +294,8 @@ def _checked_boards(db: Session, agent_viewer: Viewer, asked: list[str]) -> list
     boards: list[str] = []
     for slug in dict.fromkeys(asked):
         board = boards_service.get_board(db, slug)
-        if board is None or not boards_service.can_add_to_board(agent_viewer, board):
-            raise RunNotAllowedError(f"{agent_viewer.agent_name} isn't signed on to board {slug}")
+        if board is None or not boards_service.can_add_to_board(assistant_viewer, board):
+            raise RunNotAllowedError(f"{assistant_viewer.assistant_name} isn't signed on to board {slug}")
         boards.append(board.slug)
     return boards
 

@@ -8,7 +8,7 @@
  * A question asked about no entry yet has an entry titled as the question
  * (comments/service.py ask_question), so its words show once, as the title.
  *
- * Used by CommentIndex (the studio's comments), AgentDetail and RunDetail.
+ * Used by CommentIndex (the studio's comments), AssistantDetail and RunDetail.
  * Looks: .comment-said in styles/comments.css.
  */
 

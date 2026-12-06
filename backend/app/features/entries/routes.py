@@ -7,8 +7,8 @@ Entry endpoints:
   GET    /api/entries/page    the same, a page at a time: ?board=&limit=&cursor=
                               returns {entries, next_cursor}; pass next_cursor back for more
   GET    /api/entries/{id}    one entry
-  POST   /api/entries         create (owner, or an agent on its boards: saved unlisted)
-  PATCH  /api/entries/{id}    edit (owner, or an agent on agents' unpublished entries)
+  POST   /api/entries         create (owner, or an assistant on its boards: saved unlisted)
+  PATCH  /api/entries/{id}    edit (owner, or an assistant on assistants' unpublished entries)
   DELETE /api/entries/{id}    delete (owner only)
   POST   /api/entries/read-all-again   queue every entry to be read again (owner only);
                               ?only_missing=true: just those with no embedding from the current model
@@ -16,7 +16,7 @@ Entry endpoints:
   POST   /api/entries/{id}/read-again  read every part afresh, then tag and embed it (owner only)
 
 POST /api/entries is also the capture endpoint: a phone shortcut can call it
-directly with the owner token. Agents usually come in through agent_server/ (MCP)
+directly with the owner token. Assistants usually come in through assistant_server/ (MCP)
 instead, which uses the same service.
 """
 
@@ -102,12 +102,12 @@ def update_entry(
     if entry is None:
         raise HTTPException(status_code=404, detail="Entry not found")
     if not can_edit(viewer, entry):
-        raise HTTPException(status_code=403, detail="Agents can only edit agents' unpublished entries")
+        raise HTTPException(status_code=403, detail="Assistants can only edit assistants' unpublished entries")
     try:
         return service.update_entry(db, entry, changes, viewer)
     except service.UnknownBoardError as error:
         raise HTTPException(status_code=422, detail=str(error))
-    except (service.AgentCannotPublishError, service.BoardNotAllowedError) as error:
+    except (service.AssistantCannotPublishError, service.BoardNotAllowedError) as error:
         raise HTTPException(status_code=403, detail=str(error))
 
 

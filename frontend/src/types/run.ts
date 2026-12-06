@@ -1,26 +1,26 @@
 /**
  * Run data shapes, matching backend/app/features/runs/schemas.py: a run is
- * one session of one agent, which is one token: what it may reach and for how
+ * one session of one assistant, which is one token: what it may reach and for how
  * long; what the owner sends to issue one; and the kit that comes back once,
- * with the token; and a run's notes (its plans). What the agent is for is its
- * manifest (types/agent.ts).
+ * with the token; and a run's notes (its plans). What the assistant is for is its
+ * manifest (types/assistant.ts).
  */
 
-/** starting (issued, nothing heard yet), working (its agent has called in), done (finished:
+/** starting (issued, nothing heard yet), working (its assistant has called in), done (finished:
  * token retired, sandbox stopped) or expired (ran out first). */
 export type RunState = "starting" | "working" | "done" | "expired";
 
-/** In a run's boards: every board its agent is signed on to, now or later. */
+/** In a run's boards: every board its assistant is signed on to, now or later. */
 export const ALL_BOARDS = "*";
 
 export interface Run {
   id: string;
-  agent: string;
-  /** The id of the agent it was issued to (types/agent.ts). */
-  agent_id: string;
-  /** Slugs, or ["*"]: every board its agent is signed on to. */
+  assistant: string;
+  /** The id of the assistant it was issued to (types/assistant.ts). */
+  assistant_id: string;
+  /** Slugs, or ["*"]: every board its assistant is signed on to. */
   boards: string[];
-  /** The add-ons it may use, by name: its agent's, or fewer. */
+  /** The add-ons it may use, by name: its assistant's, or fewer. */
   addons: string[];
   /** "owner", or "trigger:mention" / "trigger:entry" / "trigger:schedule". */
   started_by: string;
@@ -33,14 +33,14 @@ export interface Run {
   created_at: string;
   expires_at: string;
   finished_at: string | null;
-  /** The harness's own page for this run (e.g. a claude.ai/code session); "" until the agent sets it. */
+  /** The harness's own page for this run (e.g. a claude.ai/code session); "" until the assistant sets it. */
   session_url: string;
-  /** What the agent says it did, left when it finished. */
+  /** What the assistant says it did, left when it finished. */
   summary: string;
   state: RunState;
-  /** The agent's one line on what this run is doing now. */
+  /** The assistant's one line on what this run is doing now. */
   status: string;
-  /** When its agent first called in; null while it's starting. */
+  /** When its assistant first called in; null while it's starting. */
   started_at: string | null;
   scopes: string[];
   /** Ids of the entries it added. */
@@ -56,7 +56,7 @@ export interface Run {
 export interface RunNote {
   id: string;
   run_id: string | null;
-  agent: string;
+  assistant: string;
   board: string | null;
   type: string;
   text: string;
@@ -65,9 +65,9 @@ export interface RunNote {
 
 /** What the owner sends to issue a token. */
 export interface RunCreate {
-  agent: string;
+  assistant: string;
   boards: string[];
-  /** Leave out for all its agent's add-ons. */
+  /** Leave out for all its assistant's add-ons. */
   addons?: string[];
   minutes: number;
   /** What this session is for, written into its prompt. */
@@ -93,6 +93,6 @@ export interface RunKit {
   prompt: string;
   /** The script that sets up a sandbox for whichever run's token fetches it (?harness=claude_code for Claude Code). */
   sandbox_url: string;
-  /** By harness name ("pi", "claude_code"): one line that sets up a sandbox and starts the agent. */
+  /** By harness name ("pi", "claude_code"): one line that sets up a sandbox and starts the assistant. */
   setups: Record<string, HarnessSetup>;
 }

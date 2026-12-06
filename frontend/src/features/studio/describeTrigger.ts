@@ -1,6 +1,6 @@
 /**
  * describeTrigger: one trigger as a plain sentence of when it starts a run,
- * for the agent's list of triggers: "when mentioned by you or critic, on os",
+ * for the assistant's list of triggers: "when mentioned by you or critic, on os",
  * "when an entry tagged bread is added, on any of its boards", "Mon, Fri at
  * 09:00 UTC". DAY_NAMES are the week's days as the backend counts them (0 is
  * Monday).
@@ -8,7 +8,7 @@
  * Used by TriggerList and TriggerForm.
  */
 
-import type { Trigger, TriggerKind } from "../../types/agent";
+import type { Trigger, TriggerKind } from "../../types/assistant";
 
 export const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 

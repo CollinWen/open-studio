@@ -1,7 +1,7 @@
 """
-Add-on relay: how an agent on a run uses its Composio add-ons without
+Add-on relay: how an assistant on a run uses its Composio add-ons without
 holding any of their keys. A run may use the Composio add-ons its token
-names that its agent still has, that are still defined and that are
+names that its assistant still has, that are still defined and that are
 connected to an account; an add-on that isn't connected yet is never run,
 so no call can fall back on some other account of the same service.
 
@@ -13,9 +13,9 @@ The session is made on first use and made again when what it was made
 from changes (an add-on taken away or reconnected, a new policy).
 
 Before a call is sent, the studio checks the tool is one of that session's
-tools and belongs to one of those add-ons, and that the agent is under its
+tools and belongs to one of those add-ons, and that the assistant is under its
 hourly limit. A refused call never leaves the studio.
-Used by addons/routes.py and agent_server/addon_tools.py.
+Used by addons/routes.py and assistant_server/addon_tools.py.
 """
 
 import threading
@@ -25,13 +25,13 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
-from app.auth.agent_write_limit import record_agent_addon_call
+from app.auth.assistant_write_limit import record_assistant_addon_call
 from app.auth.viewer import Viewer
 from app.config import settings
 from app.features.addons import service as addons_service
 from app.features.addons.models import Addon, ComposioSession
 from app.features.addons.schemas import AddonCallResult, AddonTool
-from app.features.agents import service as agents_service
+from app.features.assistants import service as assistants_service
 from app.integrations import composio_client
 from app.integrations.composio_client import ComposioError, ComposioRefusedError
 
@@ -84,8 +84,8 @@ def call_run_tool(db: Session, viewer: Viewer, tool: str, arguments: dict[str, A
     if tool not in known or _addon_of(known[tool], by_toolkit) is None:
         waiting = f" ({', '.join(unconnected)} isn't connected yet)" if unconnected else ""
         raise AddonRefusedError(f"{tool} isn't a tool of this run's add-ons{waiting}; list_addon_tools shows them")
-    if not record_agent_addon_call(viewer.agent_name):
-        raise AddonRefusedError("Hourly add-on call limit reached for this agent")
+    if not record_assistant_addon_call(viewer.assistant_name):
+        raise AddonRefusedError("Hourly add-on call limit reached for this assistant")
     try:
         reply = composio_client.run_in_session(session_id, tool, arguments)
     except ComposioRefusedError as error:
@@ -99,16 +99,16 @@ def call_run_tool(db: Session, viewer: Viewer, tool: str, arguments: dict[str, A
 
 
 def _run_composio_addons(db: Session, viewer: Viewer) -> list[Addon]:
-    """The run's Composio add-ons: named in its token, still the agent's, still defined."""
+    """The run's Composio add-ons: named in its token, still the assistant's, still defined."""
     if not viewer.is_run:
         raise AddonRefusedError("Add-on tools need a live run token (the one from your run's kit)")
-    agent = agents_service.get_agent(db, viewer.agent_name)
-    names = [name for name in (agent.addons if agent else []) if viewer.run_allows_addon(name)]
+    assistant = assistants_service.get_assistant(db, viewer.assistant_name)
+    names = [name for name in (assistant.addons if assistant else []) if viewer.run_allows_addon(name)]
     return [addon for addon in addons_service.find_addons(db, names) if addon.kind == "composio"]
 
 
 def _connected_by_toolkit(addons: list[Addon]) -> dict[str, Addon]:
-    """The connected ones, by toolkit. An agent has at most one add-on per service (agents/service.py);
+    """The connected ones, by toolkit. An assistant has at most one add-on per service (assistants/service.py);
     should two meet anyway, neither is used, so no call can act as the wrong account."""
     by_toolkit: dict[str, Addon] = {}
     shared: set[str] = set()

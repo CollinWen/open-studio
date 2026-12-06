@@ -1,5 +1,5 @@
 """
-Write-up sanitizer: turns whatever HTML an agent (or the owner) sends into a
+Write-up sanitizer: turns whatever HTML an assistant (or the owner) sends into a
 self-contained write-up the studio can show safely, and reads out its text.
 
 The line it draws: the writer decides what's on the page and how it's

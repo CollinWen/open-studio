@@ -1,0 +1,147 @@
+"""
+Assistant service: the owner adding, changing, pausing and removing assistants
+(their description, manifest, boards, skills, add-ons and the instructions
+for each add-on). What starts runs for an assistant on its own is its triggers
+(assistants/triggers.py); what it's doing now is its runs' status. An assistant's
+skills must be in the skill catalog (skills/service.py) and its add-ons
+defined (addons/service.py), so a run can always set them up. Its
+instructions are shown only to the owner.
+
+Which boards an assistant may add to is kept on each board, so setting an
+assistant's boards, and removing one, go through boards/service.py. Assistants have
+no token of their own: the owner issues each session's token as a run
+(runs/service.py).
+Every assistant can see the others (as visitors do, without the owner's
+instructions), so they know whom to hand work to (assistant_server/team_tools.py,
+and the teammates in each run's AGENTS.md).
+Used by assistants/routes.py, comments/service.py, runs/service.py and assistant_server/.
+"""
+
+from sqlmodel import Session, select
+
+from app.features.addons import service as addons_service
+from app.features.assistants import triggers
+from app.features.assistants.models import Assistant
+from app.features.assistants.schemas import AssistantCreate, AssistantOut, AssistantUpdate
+from app.features.boards import service as boards_service
+from app.features.boards.schemas import BoardUpdate
+from app.features.skills import service as skills_service
+
+
+class AssistantExistsError(Exception):
+    """An assistant with this name is already there."""
+
+
+def list_assistants(db: Session, for_owner: bool = False) -> list[AssistantOut]:
+    """Most recently seen first; assistants never seen yet at the end, newest first."""
+    assistants = list(db.exec(select(Assistant).order_by(Assistant.created_at.desc())))
+    seen = sorted((assistant for assistant in assistants if assistant.last_seen_at), key=lambda a: a.last_seen_at, reverse=True)
+    never_seen = [assistant for assistant in assistants if not assistant.last_seen_at]
+    return [describe_assistant(db, assistant, for_owner) for assistant in [*seen, *never_seen]]
+
+
+def get_assistant(db: Session, name: str) -> Assistant | None:
+    return db.get(Assistant, name)
+
+
+def assistant_names(db: Session) -> set[str]:
+    """Every assistant's name, so a comment's @names can be checked (comments/mentions.py)."""
+    return set(db.exec(select(Assistant.name)))
+
+
+def teammates_of(db: Session, assistant: Assistant, boards: list[str]) -> list[AssistantOut]:
+    """The other assistants signed on to any of these boards, as anyone may see them, for a run's
+    AGENTS.md: who else works here, what each is for and what it can use."""
+    shared = set(boards)
+    others = [other for other in list_assistants(db) if other.name != assistant.name]
+    return [other for other in others if shared & set(other.boards)]
+
+
+def describe_assistant(db: Session, assistant: Assistant, for_owner: bool = False) -> AssistantOut:
+    """The assistant as the owner sees it, or (for_owner False) as everyone else does: no instructions."""
+    fields = assistant.model_dump()
+    if not for_owner:
+        fields["addon_instructions"] = {}
+    return AssistantOut(**fields, boards=assistant_boards(db, assistant))
+
+
+def assistant_boards(db: Session, assistant: Assistant) -> list[str]:
+    """The boards it's signed on to (each board keeps its own list of assistants)."""
+    return [board.slug for board in boards_service.list_boards(db) if assistant.name in board.assistants]
+
+
+def create_assistant(db: Session, data: AssistantCreate) -> Assistant:
+    if db.get(Assistant, data.name) is not None:
+        raise AssistantExistsError(f"Assistant {data.name} already exists")
+    skills_service.check_skill_names(data.skills)
+    addons_service.check_addon_names(db, data.addons)
+    assistant = Assistant(
+        name=data.name,
+        description=data.description,
+        manifest=data.manifest,
+        skills=data.skills,
+        addons=list(dict.fromkeys(data.addons)),
+        addon_instructions=_kept_instructions(data.addons, data.addon_instructions),
+    )
+    db.add(assistant)
+    db.commit()
+    _sign_on_to_boards(db, assistant.name, data.boards)
+    db.refresh(assistant)
+    return assistant
+
+
+def update_assistant(db: Session, assistant: Assistant, changes: AssistantUpdate) -> Assistant:
+    fields = changes.model_dump(exclude_unset=True)
+    if fields.get("skills"):
+        skills_service.check_skill_names(fields["skills"])
+    if "addons" in fields:
+        addons_service.check_addon_names(db, fields["addons"])
+        fields["addons"] = list(dict.fromkeys(fields["addons"]))
+    if "addons" in fields or "addon_instructions" in fields:
+        fields["addon_instructions"] = _kept_instructions(
+            fields.get("addons", assistant.addons), fields.get("addon_instructions", assistant.addon_instructions)
+        )
+    boards = fields.pop("boards", None)
+    for field, value in fields.items():
+        setattr(assistant, field, value)
+    db.add(assistant)
+    db.commit()
+    if boards is not None:
+        _sign_on_to_boards(db, assistant.name, boards)
+    db.refresh(assistant)
+    return assistant
+
+
+def _kept_instructions(addons: list[str], instructions: dict[str, str]) -> dict[str, str]:
+    """Only instructions for add-ons it has, and only ones with words in them."""
+    return {name: text.strip() for name, text in instructions.items() if name in addons and text.strip()}
+
+
+def _sign_on_to_boards(db: Session, name: str, slugs: list[str]) -> None:
+    """Put the assistant on exactly these boards (unknown slugs are skipped)."""
+    for board in boards_service.list_boards(db):
+        on = name in board.assistants
+        if board.slug in slugs and not on:
+            boards_service.update_board(db, board, BoardUpdate(assistants=[*board.assistants, name]))
+        elif board.slug not in slugs and on:
+            boards_service.update_board(db, board, BoardUpdate(assistants=[n for n in board.assistants if n != name]))
+
+
+def drop_addon(db: Session, addon_name: str) -> None:
+    """Take an add-on off every assistant that has it, with the owner's instructions for it, so an
+    add-on defined later under the same name starts with no assistants (addons/service.py)."""
+    for assistant in db.exec(select(Assistant)):
+        if addon_name in assistant.addons:
+            assistant.addons = [name for name in assistant.addons if name != addon_name]
+            assistant.addon_instructions = {k: v for k, v in assistant.addon_instructions.items() if k != addon_name}
+            db.add(assistant)
+    db.commit()
+
+
+def remove_assistant(db: Session, assistant: Assistant) -> None:
+    """Take it off every board and forget it; its tokens stop working. What it added and
+    wrote stays, signed with its name."""
+    _sign_on_to_boards(db, assistant.name, [])
+    triggers.remove_assistant_triggers(db, assistant.name)
+    db.delete(assistant)
+    db.commit()

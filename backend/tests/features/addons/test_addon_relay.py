@@ -1,13 +1,13 @@
 """
-Tests for the add-on relay (an agent's side), with a stand-in for Composio:
+Tests for the add-on relay (an assistant's side), with a stand-in for Composio:
 a run lists the tools of its connected Composio add-ons, through one
 Composio session made on first use (from the saved policy when there is one,
 each add-on's account pinned), never Composio's own tools; it calls one in
 that session; an add-on not yet connected is left out of the session, its
 tools neither listed nor run; the session is made again when an account or
 the policy changes; a tool of another toolkit, an add-on the run left out
-or the agent lost, a token that isn't a run's, or the hourly limit all
-refuse before anything is sent; Composio's own refusal reaches the agent in
+or the assistant lost, a token that isn't a run's, or the hourly limit all
+refuse before anything is sent; Composio's own refusal reaches the assistant in
 its words; and the same works over MCP.
 """
 
@@ -16,9 +16,9 @@ from dataclasses import replace
 
 import pytest
 
-from conftest import AGENT_BOARD, OWNER_HEADERS
+from conftest import ASSISTANT_BOARD, OWNER_HEADERS
 
-from app.auth import agent_write_limit
+from app.auth import assistant_write_limit
 from app.features.addons import relay
 from app.integrations import composio_client
 
@@ -73,13 +73,13 @@ def _addon(client, service: str, connect_as: str | None) -> str:
 
 
 def _setup(client, run_addons=None, search_account="ca_exa_1") -> tuple[dict, str, str, str]:
-    """A mail add-on and a search add-on (both connected unless told), an agent with both and web, and a run."""
+    """A mail add-on and a search add-on (both connected unless told), an assistant with both and web, and a run."""
     mail, search = _addon(client, "gmail", "ca_gmail_1"), _addon(client, "exa", search_account)
-    agent = f"r-{uuid.uuid4().hex[:8]}"
-    client.post("/api/agents", json={"name": agent, "boards": [AGENT_BOARD], "addons": ["web", mail, search]}, headers=OWNER_HEADERS)
-    run = {"agent": agent, "boards": ["*"], **({"addons": run_addons(mail, search)} if run_addons else {})}
+    assistant = f"r-{uuid.uuid4().hex[:8]}"
+    client.post("/api/assistants", json={"name": assistant, "boards": [ASSISTANT_BOARD], "addons": ["web", mail, search]}, headers=OWNER_HEADERS)
+    run = {"assistant": assistant, "boards": ["*"], **({"addons": run_addons(mail, search)} if run_addons else {})}
     kit = client.post("/api/runs", json=run, headers=OWNER_HEADERS).json()
-    return {"Authorization": f"Bearer {kit['token']}"}, agent, mail, search
+    return {"Authorization": f"Bearer {kit['token']}"}, assistant, mail, search
 
 
 def _call(client, headers, tool, arguments):
@@ -123,13 +123,13 @@ def test_the_session_is_made_again_when_an_account_or_the_policy_changes(client,
 
 
 def test_calls_outside_the_runs_add_ons_are_refused_before_anything_is_sent(client, composio):
-    headers, agent, mail, search = _setup(client, run_addons=lambda mail, search: [mail])
+    headers, assistant, mail, search = _setup(client, run_addons=lambda mail, search: [mail])
     assert _call(client, headers, "EXA_SEARCH", {}).status_code == 403
     assert _call(client, headers, "SLACK_SEND_MESSAGE", {}).status_code == 403
     assert _call(client, headers, "COMPOSIO_SEARCH_TOOLS", {}).status_code == 403
     assert _call(client, {"Authorization": OWNER_HEADERS["Authorization"]}, "GMAIL_FETCH_EMAILS", {}).status_code == 403
     assert [tool["addon"] for tool in client.get("/api/addon-tools", headers=headers).json()] == [mail, mail]
-    client.patch(f"/api/agents/{agent}", json={"addons": ["web"]}, headers=OWNER_HEADERS)
+    client.patch(f"/api/assistants/{assistant}", json={"addons": ["web"]}, headers=OWNER_HEADERS)
     assert _call(client, headers, "GMAIL_FETCH_EMAILS", {}).status_code == 403
     assert composio["calls"] == []
 
@@ -148,8 +148,8 @@ def test_composios_refusal_and_the_hourly_limit(client, composio, monkeypatch):
     headers, *_ = _setup(client)
     refused = _call(client, headers, "GMAIL_SEND_EMAIL", {})
     assert refused.status_code == 403
-    agent_write_limit.forget_agent_writes()
-    monkeypatch.setattr(agent_write_limit, "settings", replace(agent_write_limit.settings, agent_addon_calls_per_hour=2))
+    assistant_write_limit.forget_assistant_writes()
+    monkeypatch.setattr(assistant_write_limit, "settings", replace(assistant_write_limit.settings, assistant_addon_calls_per_hour=2))
     assert [_call(client, headers, "EXA_SEARCH", {}).status_code for _ in range(3)] == [200, 200, 403]
 
 

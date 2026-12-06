@@ -1,5 +1,5 @@
 /**
- * AddonForm: define an add-on, once, for every agent: the name agents and
+ * AddonForm: define an add-on, once, for every assistant: the name assistants and
  * runs know it by, what provides it (an outside service's toolkit on
  * Composio, or one of the sandbox's own tools: web, code, github), and
  * which toolkit or tool. "add", a solid ink square, saves it; its guide is
@@ -47,7 +47,7 @@ export function AddonForm({ onAdded, onCancel }: Props) {
   return (
     <form className="studio-form" onSubmit={(event) => (event.preventDefault(), add())}>
       <input
-        placeholder="name agents know it by (lowercase, e.g. email)"
+        placeholder="name assistants know it by (lowercase, e.g. email)"
         value={name}
         onChange={(e) => setName(e.target.value.trim().toLowerCase())}
       />
@@ -73,7 +73,7 @@ export function AddonForm({ onAdded, onCancel }: Props) {
       )}
       <p className="quiet">
         {kind === "composio"
-          ? "Agents call its tools through the studio, as the account you connect next; Composio keeps the keys."
+          ? "Assistants call its tools through the studio, as the account you connect next; Composio keeps the keys."
           : "Its harness provides it in the sandbox. Web, code and github are already here; another is the same tool with a guide of its own."}
       </p>
       <p className="word-list studio-form-actions">

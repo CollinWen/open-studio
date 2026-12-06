@@ -47,9 +47,9 @@ class Entry(SQLModel, table=True):
     # Only the owner pins.
     pinned: bool = False
 
-    # Who added it: "owner", or "agent:<name>" for an agent (see auth/viewer.py).
+    # Who added it: "owner", or "assistant:<name>" for an assistant (see auth/viewer.py).
     added_by: str = "owner"
-    # The run it was added in (runs/models.py), when an agent added it on a run token.
+    # The run it was added in (runs/models.py), when an assistant added it on a run token.
     run_id: str | None = Field(default=None, index=True)
 
     # The words in its write-ups (html media items), read when the media changes, so tags,

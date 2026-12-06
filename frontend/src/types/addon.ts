@@ -1,6 +1,6 @@
 /**
  * Add-on data shapes, matching backend/app/features/addons/schemas.py: one
- * thing an agent can use beyond the studio, defined once for every agent
+ * thing an assistant can use beyond the studio, defined once for every assistant
  * (one of the sandbox's own tools, or an outside service's tools run on
  * Composio), with the guide that explains it in AGENTS.md; and one tool of
  * a Composio toolkit, to look through.
@@ -9,7 +9,7 @@
 export type AddonKind = "sandbox" | "composio";
 
 export interface Addon {
-  /** How agents and runs name it: lowercase letters, digits and dashes. */
+  /** How assistants and runs name it: lowercase letters, digits and dashes. */
   name: string;
   /** "sandbox": a tool of the sandbox itself; "composio": an outside service's tools, run on Composio. */
   kind: AddonKind;

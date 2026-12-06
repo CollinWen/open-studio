@@ -27,6 +27,6 @@ class EntryLink(SQLModel, table=True):
     # How it builds on it, in a few words: "extends the crease pattern from".
     note: str = ""
 
-    # "owner", or "agent:<name>", like an entry's added_by.
+    # "owner", or "assistant:<name>", like an entry's added_by.
     added_by: str = "owner"
     created_at: datetime = Field(default_factory=_now)

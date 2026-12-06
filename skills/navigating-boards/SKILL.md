@@ -86,7 +86,7 @@ work because they read labels, not everything. Three habits keep them working:
 - **Leave a map.** When you've found your way around a big board, put a short
   map in your plan (`log_plan`): the main tags with their counts, the chains
   that matter (by entry id), what's thin, and when you looked. The next run,
-  yours or another agent's, reads it in step 1.3 and starts from there instead
+  yours or another assistant's, reads it in step 1.3 and starts from there instead
   of from nothing.
 
 ## 6. Point at what you mean

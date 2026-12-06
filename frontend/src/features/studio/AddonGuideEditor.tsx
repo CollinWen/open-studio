@@ -3,7 +3,7 @@
  * is, what it's for, how it works and what to watch, in markdown, as it goes
  * into the AGENTS.md of every run that has it. Above the text, what provides
  * it and the account it acts as. "save", a solid ink square, keeps it. How
- * one agent in particular should use it is written in that agent's window
+ * one assistant in particular should use it is written in that assistant's window
  * instead.
  *
  * Used by AddonManager, in a PaperWindow; a Composio add-on's tools are

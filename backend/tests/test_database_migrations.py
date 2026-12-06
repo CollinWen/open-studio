@@ -2,7 +2,8 @@
 Tests for database_migrations.py: steps run once and in order on an existing
 database, and a brand-new database skips them (its tables are already current);
 a step that adds a column a newly created table already has is skipped, so a
-database several steps behind still starts.
+database several steps behind still starts; the live database (step 49) comes
+through the rename of agents to assistants whole.
 """
 
 from sqlalchemy import create_engine, text
@@ -70,29 +71,62 @@ def test_a_step_adding_a_column_a_new_table_already_has_is_skipped(tmp_path, mon
         assert connection.execute(text("PRAGMA user_version")).scalar_one() == 3
 
 
-def test_the_real_steps_start_a_database_from_before_comments(tmp_path):
-    """The case that stopped a local server: a database at the last step before comments
-    (38), opened by today's code. create_all makes entry_comment whole, mentions and all,
-    and every step after 38 still applies."""
+def test_the_real_steps_rename_agents_to_assistants(tmp_path):
+    """The live database as it was at step 49, with agents, opened by today's code: create_all
+    makes the assistant tables empty first, then the rename steps put the agents' rows in them,
+    and an agent's entries, comments and links are signed by the assistant."""
     from sqlmodel import SQLModel
 
     from app import database as _database  # noqa: F401  (registers every table)
 
-    engine = create_engine(f"sqlite:///{tmp_path / 'v38.db'}")
+    engine = create_engine(f"sqlite:///{tmp_path / 'v49.db'}")
     SQLModel.metadata.create_all(engine)
     with engine.begin() as connection:
-        # What a database at step 38 still had: the agent log, and agents with a status.
-        connection.execute(text(
-            "CREATE TABLE agent_log_line (id VARCHAR, agent VARCHAR, board VARCHAR, type VARCHAR, "
-            "text VARCHAR, entry_id VARCHAR, run_id VARCHAR, created_at DATETIME)"
-        ))
-        connection.execute(text("ALTER TABLE agent ADD COLUMN status VARCHAR NOT NULL DEFAULT ''"))
-        connection.execute(text("PRAGMA user_version = 38"))
+        # Today's tables put back in their step-49 names, holding one agent's work.
+        for statement in [
+            "ALTER TABLE assistant RENAME TO agent",
+            "ALTER TABLE assistant_trigger RENAME TO agent_trigger",
+            "ALTER TABLE agent_trigger RENAME COLUMN assistant TO agent",
+            "ALTER TABLE run RENAME COLUMN assistant TO agent",
+            "ALTER TABLE run RENAME COLUMN assistant_id TO agent_id",
+            "ALTER TABLE run_note RENAME COLUMN assistant TO agent",
+            "ALTER TABLE board RENAME COLUMN assistants TO agents",
+            "DROP INDEX ix_assistant_id",
+            "CREATE UNIQUE INDEX ix_agent_id ON agent (id)",
+            "DROP INDEX ix_assistant_trigger_assistant",
+            "CREATE INDEX ix_agent_trigger_agent ON agent_trigger (agent)",
+            "DROP INDEX ix_run_assistant",
+            "CREATE INDEX ix_run_agent ON run (agent)",
+            "DROP INDEX ix_run_note_assistant",
+            "CREATE INDEX ix_run_note_agent ON run_note (agent)",
+            "INSERT INTO agent (name, id, description, manifest, skills, addons, addon_instructions, active, "
+            "created_at) VALUES ('scout', 'a1', '', '', '[]', '[]', '{}', 1, '2026-01-01')",
+            "INSERT INTO agent_trigger (id, agent, kind, boards, from_authors, tags, days, time, instructions, "
+            "active, created_at) VALUES ('t1', 'scout', 'mention', '[]', '[]', '[]', '[]', '', '', 1, '2026-01-01')",
+            "INSERT INTO board (slug, name, description, agents, created_at) VALUES ('os', 'os', '', '[\"scout\"]', "
+            "'2026-01-01')",
+            "INSERT INTO entry (id, title, description, kind, source_name, source_url, media, visibility, tags, "
+            "embedding, embedding_model, created_at, updated_at, added_by, board, run_id, writeup_text, readings, "
+            "pinned, occurred_at) VALUES ('e1', 't', '', 'note', '', '', '[]', 'unlisted', '[]', NULL, '', "
+            "'2026-01-01', '2026-01-01', 'agent:scout', 'os', NULL, '', '{}', 0, '2026-01-01')",
+            "INSERT INTO entry_comment (id, entry_id, author, kind, text, run_id, mentions, created_at) "
+            "VALUES ('c1', 'e1', 'agent:scout', 'finding', 'x', NULL, '[]', '2026-01-01')",
+            "PRAGMA user_version = 49",
+        ]:
+            connection.execute(text(statement))
+    SQLModel.metadata.create_all(engine)  # as on startup: the assistant tables, new and empty
 
     database_migrations.apply_migrations(engine, fresh_database=False)
 
     with engine.connect() as connection:
         assert connection.execute(text("PRAGMA user_version")).scalar_one() == len(database_migrations.MIGRATIONS)
+        assert connection.execute(text("SELECT name, id FROM assistant")).all() == [("scout", "a1")]
+        assert connection.execute(text("SELECT assistant FROM assistant_trigger")).all() == [("scout",)]
+        assert connection.execute(text("SELECT assistants FROM board")).all() == [('["scout"]',)]
+        assert connection.execute(text("SELECT added_by FROM entry")).all() == [("assistant:scout",)]
+        assert connection.execute(text("SELECT author FROM entry_comment")).all() == [("assistant:scout",)]
+        tables = [row[0] for row in connection.execute(text("SELECT name FROM sqlite_master WHERE type='table'"))]
+    assert "agent" not in tables and "agent_trigger" not in tables
 
 
 def test_the_agent_log_splits_into_comments_and_run_notes(tmp_path):
@@ -111,6 +145,8 @@ def test_the_agent_log_splits_into_comments_and_run_notes(tmp_path):
             "CREATE TABLE agent_log_line (id VARCHAR, agent VARCHAR, board VARCHAR, type VARCHAR, "
             "text VARCHAR, entry_id VARCHAR, run_id VARCHAR, created_at DATETIME)"
         ))
+        # run_note as it was when these steps ran, before agents were called assistants.
+        connection.execute(text("ALTER TABLE run_note RENAME COLUMN assistant TO agent"))
         connection.execute(text(
             "INSERT INTO entry (id, title, description, kind, source_name, source_url, media, visibility, "
             "tags, embedding, embedding_model, created_at, updated_at, added_by, board, run_id, writeup_text, "
