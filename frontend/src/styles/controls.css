@@ -253,6 +253,9 @@ button[type="submit"]:disabled {
   --icon-inset: calc((var(--mark-choice) - var(--dot-large)) / 2);
   width: calc(100% + 2 * var(--icon-inset));
   margin: 0 calc(-1 * var(--icon-inset));
+  /* One line tall, whatever its icons' boxes add up to, so the editor ends on the graph paper. */
+  height: var(--line);
+  align-items: center;
 }
 
 /* The icons rest in soft ink, so the row stays quiet beside the text. */

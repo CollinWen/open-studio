@@ -1,26 +1,18 @@
 /**
- * TriggerList: an assistant's triggers, what starts a run for it on its own, as
- * a Ledger: when (a sentence: "when mentioned by you", "Mon, Fri at 09:00
- * UTC"), where (which of its boards), how it should respond (the owner's
- * instructions, or a quiet "no instructions"), and when it last started a
- * run. A trigger that's turned off fades. Each row links to its window
- * (?trigger=<id>) to change it.
+ * TriggerList: an assistant's triggers, what starts a run for it on its own,
+ * one to a line, sized for its setup's narrow column: when, as a sentence
+ * ("when mentioned by you", "Mon, Fri at 09:00 UTC"), and where (which of
+ * its boards), then in quiet ink how it should respond (the owner's
+ * instructions) and when it last started a run. A trigger that's turned off
+ * is quiet. Each links to its window (?trigger=<id>) to change it.
  *
- * Used by AssistantDetail ("triggers").
+ * Used by AssistantSetup ("triggers").
  */
 
-import { Ledger } from "../../components/Ledger";
-import { LedgerRow } from "../../components/LedgerRow";
+import { Link } from "react-router-dom";
 import type { Trigger } from "../../types/assistant";
 import { formatTimeAgo } from "../entries/formatTimeAgo";
 import { describeTriggerWhen, describeTriggerWhere } from "./describeTrigger";
-
-const COLUMNS = [
-  { label: "starts a run", span: 3 },
-  { label: "on", span: 2 },
-  { label: "how it responds", span: 5 },
-  { label: "last", span: 2 },
-];
 
 interface Props {
   triggers: Trigger[];
@@ -30,26 +22,21 @@ interface Props {
 
 export function TriggerList({ triggers, linkTo }: Props) {
   if (triggers.length === 0) {
-    return <p className="quiet">No triggers: it runs only when you start it.</p>;
+    return <p className="quiet">None: it runs only when you start it.</p>;
   }
   return (
-    <Ledger columns={COLUMNS}>
+    <div className="fact-lines">
       {triggers.map((trigger) => (
-        <LedgerRow
-          key={trigger.id}
-          to={linkTo(trigger.id)}
-          className={trigger.active ? undefined : "is-faded"}
-          cells={[
-            <>
-              {describeTriggerWhen(trigger)}
-              {!trigger.active && <span className="quiet"> (off)</span>}
-            </>,
-            <span className="quiet">{describeTriggerWhere(trigger)}</span>,
-            trigger.instructions || <span className="quiet">no instructions: its manifest decides</span>,
-            <span className="quiet">{trigger.last_fired_at ? formatTimeAgo(trigger.last_fired_at) : "never"}</span>,
-          ]}
-        />
+        <p key={trigger.id} className={trigger.active ? undefined : "quiet"}>
+          <Link to={linkTo(trigger.id)} className="is-underlined">
+            {describeTriggerWhen(trigger)}, on {describeTriggerWhere(trigger)}
+          </Link>
+          <span className="quiet">
+            {trigger.active ? "" : " (off)"} · {trigger.instructions || "its manifest decides how"} · last{" "}
+            {trigger.last_fired_at ? formatTimeAgo(trigger.last_fired_at) : "never"}
+          </span>
+        </p>
       ))}
-    </Ledger>
+    </div>
   );
 }

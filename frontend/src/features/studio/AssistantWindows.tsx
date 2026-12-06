@@ -2,8 +2,8 @@
  * AssistantWindows: the studio's assistant windows, each a PaperWindow opened from
  * the URL (useAssistantWindowParam), so each can be linked to:
  *
- *   ?add-assistant          add an assistant (AssistantForm)
- *   ?assistant=<name>       change one (AssistantForm)
+ *   ?add-assistant      add an assistant (AssistantForm); once added, it's
+ *                       changed in place on its page
  *   ?issue=<name>       start a run for it (TokenForm): on the launcher, or
  *                       by hand with a token; once started, the same window
  *                       shows the token once (TokenNotice), and closing it
@@ -41,7 +41,6 @@ interface Props {
 export function AssistantWindows({ assistants, boards, addons, onChanged, pageAssistant, triggers = [], onTriggersChanged }: Props) {
   const windows = useAssistantWindowParam();
   const [issued, setIssued] = useState<RunKit | null>(null);
-  const editing = assistants.find((assistant) => assistant.name === windows.editingAssistant) ?? null;
   const issuingTo = assistants.find((assistant) => assistant.name === windows.issuingFor) ?? null;
   const editingTrigger = triggers.find((trigger) => trigger.id === windows.editingTrigger) ?? null;
   const triggerOpen = pageAssistant !== undefined && (windows.isAddingTrigger || editingTrigger !== null);
@@ -59,14 +58,12 @@ export function AssistantWindows({ assistants, boards, addons, onChanged, pageAs
   return (
     <>
       <PaperWindow
-        open={windows.isAddingAssistant || editing !== null}
-        title={editing ? `Change ${editing.name} (${editing.id})` : "Add an assistant"}
+        open={windows.isAddingAssistant}
+        title="Add an assistant"
         onClose={windows.closeAssistantWindows}
       >
-        {(windows.isAddingAssistant || editing) && (
+        {windows.isAddingAssistant && (
           <AssistantForm
-            key={editing?.name ?? "new"}
-            assistant={editing}
             boards={boards}
             addons={addons}
             onSaved={saved}

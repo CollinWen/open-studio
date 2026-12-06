@@ -3,8 +3,7 @@
  * every assistant and what it's doing (anyone), and, for the owner, adding,
  * changing (description, manifest, boards, skills, add-ons and the
  * instructions for each), its triggers (what starts a run for it on its own),
- * pausing and removing assistants, one assistant's AGENTS.md
- * as its runs get it, and every assistant as assistants.yaml. Assistants have no token of
+ * pausing and removing assistants, and every assistant as assistants.yaml. Assistants have no token of
  * their own: tokens are runs (runsApi.ts).
  */
 
@@ -39,9 +38,6 @@ export const updateAssistant = (name: string, changes: Partial<AssistantSettings
   backendRequest<Assistant>(assistantPath(name), { method: "PATCH", body: JSON.stringify(changes) });
 
 export const removeAssistant = (name: string) => backendRequest<void>(assistantPath(name), { method: "DELETE" });
-
-/** The AGENTS.md its runs get, from its settings as saved: what it has and how to use each. */
-export const fetchAgentsMd = (name: string) => backendRequest<string>(`${assistantPath(name)}/agents-md`, { asText: true });
 
 /** Every assistant as assistants.yaml (no tokens), as text, for the owner to download. */
 export const fetchAssistantsYaml = () => backendRequest<string>("/api/assistants/export", { asText: true });
