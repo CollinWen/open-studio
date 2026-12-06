@@ -51,9 +51,10 @@ docker run --rm \
 ```
 
 The assistant runs as the image's unprivileged `node` user, so it can't change Pi or
-the start script. Pi picks its model from its own settings. To choose one, mount
-`/home/node/.pi/agent/settings.json` (`{"defaultProvider": "openrouter", "defaultModel": "…"}`)
-or bake it into an image built on this one.
+the start script. Its model is the one picked for runs on the studio's settings page
+(an OpenRouter id, which the setup passes to Pi with `--provider openrouter --model`), or
+`[sandbox] model` in deploy.toml until one is picked. With neither, Pi uses its own settings
+(mount `/home/node/.pi/agent/settings.json` to choose them).
 
 ## Started by the studio (the launcher)
 

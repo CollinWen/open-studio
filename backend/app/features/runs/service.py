@@ -41,6 +41,7 @@ from app.features.assistants.models import Assistant
 from app.features.boards import service as boards_service
 from app.features.comments import service as comments_service
 from app.features.entries import service as entries_service
+from app.features.model_settings.current_models import model_for
 from app.features.runs import launcher, run_notes
 from app.features.runs.models import Run
 from app.features.runs.run_kit import build_kit, build_prompt, run_addon_names, run_skill_names
@@ -147,7 +148,9 @@ def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> San
         lead_rules.summarize_lead(db, assistant, its_boards) if run.lead else None, lead_rules.lead_name(db, assistant),
     )
     prompt = build_prompt(run, assistant, api_url)
-    return build_sandbox_setup(run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run, assistant))
+    return build_sandbox_setup(
+        run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run, assistant), model_for("runs")
+    )
 
 
 def preview_agents_md(db: Session, assistant: Assistant) -> str:

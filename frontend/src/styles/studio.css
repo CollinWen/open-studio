@@ -1,8 +1,8 @@
 /*
  * Studio: the owner's pieces (features/studio/). The lines of the studio's
  * forms (entry, add-on, assistant with its add-on instructions, token), the
- * media list editor, an add-on's tools, a token shown whole (once), the cards for assistants and runs, and an
- * assistant's and a run's pages.
+ * media list editor, an add-on's tools, a token shown whole (once), the cards for assistants and runs, an
+ * assistant's and a run's pages, and the settings' model fields.
  *
  * Part of global.css. The window the forms open in is paper-window.css.
  */
@@ -148,6 +148,23 @@ button.studio-card {
 /* ---- The studio's settings (StudioSettings): a caption over each, a line apart ---- */
 .settings-list {
   gap: var(--line);
+}
+
+/* A job's model (ModelSettings): an underlined field the width of a long one, what the job does under it. */
+.model-setting {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.model-setting input {
+  width: var(--field-width-long);
+  max-width: 100%;
+  box-shadow: var(--underline-faint);
+}
+
+.model-setting input:focus {
+  box-shadow: var(--underline);
 }
 
 /* ---- An assistant's page and a run's page (AssistantDetail, RunDetail) ---- */

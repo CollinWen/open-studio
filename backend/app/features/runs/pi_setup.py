@@ -8,9 +8,10 @@ one pass in print mode that may use only the run's tools: read, grep, find
 and ls always, bash, edit and write with the code add-on, and the studio's
 own tools.
 
-Pi's settings, model and model key (OPENROUTER_API_KEY, say) stay where the
-sandbox keeps them, in ~/.pi/agent and its environment: they belong to the
-harness, not to the run. Pi only reads a folder's .pi/ when it's trusted,
+Pi's model key (OPENROUTER_API_KEY) stays where the sandbox keeps it, in its
+environment: it belongs to the harness, not to the run. Its model is the
+owner's pick for runs on the settings page (an OpenRouter id, passed with
+--provider openrouter); with none, Pi's own settings in ~/.pi/agent decide. Pi only reads a folder's .pi/ when it's trusted,
 hence --approve. Pi has no web tool of its own, so the web add-on reaches
 the web through bash (with the code add-on), or a Composio add-on searches.
 Used by sandbox_setup.py; claude_code_setup.py is the same for Claude Code.
@@ -54,7 +55,10 @@ def allowed_tools(services: list[str]) -> list[str]:
     return [*tools, STUDIO_TOOLS]
 
 
-def start_command(prompt_file: str, mcp_url: str, services: list[str]) -> str:
-    """The shell command that starts the assistant in Pi, from inside the run's folder."""
+def start_command(prompt_file: str, mcp_url: str, services: list[str], model: str = "") -> str:
+    """The shell command that starts the assistant in Pi, from inside the run's folder, on this
+    OpenRouter model (or Pi's own default when empty)."""
     tools = ",".join(allowed_tools(services))
-    return f'exec pi --approve --print --tools {shlex.quote(tools)} "$(cat {shlex.quote(prompt_file)})"'
+    # OpenRouter ids have a slash ("anthropic/claude-haiku-5.5"), so the provider is named apart.
+    on_model = f"--provider openrouter --model {shlex.quote(model)} " if model else ""
+    return f'exec pi --approve --print {on_model}--tools {shlex.quote(tools)} "$(cat {shlex.quote(prompt_file)})"'

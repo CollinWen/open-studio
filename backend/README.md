@@ -5,7 +5,10 @@ Python API built with FastAPI. Stores entries in a SQLite file, asks an LLM
 After each save, in the background, it reads every part of an entry into words
 (the source link's own text, each picture described by a model that can see,
 the write-ups) and makes one embedding from all of it; the owner sees what was
-read at the foot of the entry page. After changing EMBEDDING_MODEL or
+read at the foot of the entry page. Which model does each job (tags, pictures,
+embeddings, runs) is picked on the studio's settings page; TAG_MODEL,
+PICTURE_MODEL, EMBEDDING_MODEL and SANDBOX_MODEL are only the defaults. A new
+embedding model picked there reads every entry again on its own; after changing
 PICTURE_MODEL, read everything again:
 `curl -X POST "$API/api/entries/read-all-again" -H "Authorization: Bearer $OWNER_TOKEN"`.
 
@@ -64,6 +67,7 @@ API docs appear at http://localhost:8000/docs.
 | `app/features/capture/` | Paste a link, get a prefilled entry draft back (`POST /api/capture/link`) |
 | `app/features/tags/` | The LLM prompt that suggests tags; tag counts; the owner's tag descriptions and importance (key / normal / hidden) |
 | `app/features/related/` | Finds the entries closest in meaning to a given one (shared tags as fallback) |
+| `app/features/model_settings/` | Which model on OpenRouter each job uses: tags, pictures, embeddings, and runs (passed to Pi). The owner's pick (`GET/PUT /api/model-settings`), else its default from `config.py` (`current_models.py`, read on every use); the lists to pick from, common ones first, from OpenRouter's live lists kept for an hour (`model_catalog.py`). A new embedding model queues every entry to be read again. |
 | `app/features/search/` | `GET /api/search?q=` — ranks entries by meaning (embeddings) and boosts plain word matches; text-only without an OpenRouter key |
 | `app/features/media/` | Image and video uploads, stored as the original file (on disk locally, in Cloudflare R2 in production); write-ups (an entry's HTML), made safe first by `writeup_sanitizer.py` (allow lists in `writeup_allow_lists.py`; styles keep only their layout, `writeup_css_filter.py`; nothing runs or loads from elsewhere) and stored the same way; `service.py` also reads a write-up's words back for the entry's tags, Related and search |
 | `app/assistant_server/` | The studio as an MCP server at `/mcp`, for assistants: board tools (boards, a board's brief), read tools (search, recent changes, related), write tools (add, improve) and chain tools (read a chain, link entries), comment tools (comment on an entry, ask a question that becomes an entry, read comments and the owner's answers), run tools (read your run, write and read plans, set a status, leave a link to your harness's session, finish it) and add-on tools (list your run's add-on tools, call one). Same rules as the web routes. How assistants should use it: `skills/open-studio/SKILL.md`. |

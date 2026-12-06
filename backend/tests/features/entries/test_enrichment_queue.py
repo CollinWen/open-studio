@@ -26,7 +26,7 @@ def _read(entry_id: str) -> Entry:
 
 
 def test_what_was_worked_out_is_saved(monkeypatch):
-    result = Enrichment(readings={"picture /media/a.jpg": "fish"}, tags=["fish"], embedding=[0.5])
+    result = Enrichment(readings={"picture /media/a.jpg": "fish"}, tags=["fish"], embedding=[0.5], embedding_model="m/e")
     monkeypatch.setattr(enrichment_queue, "enrich_entry", lambda entry, tags, again: result)
     entry_id = _stored()
 
@@ -34,7 +34,7 @@ def test_what_was_worked_out_is_saved(monkeypatch):
 
     entry = _read(entry_id)
     assert (entry.readings, entry.tags, entry.embedding) == (result.readings, ["fish"], [0.5])
-    assert entry.embedding_model == enrichment_queue.settings.embedding_model
+    assert entry.embedding_model == "m/e"
 
 
 def test_a_reading_of_an_older_version_is_dropped(monkeypatch):

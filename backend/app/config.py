@@ -86,6 +86,9 @@ class Settings:
     sandbox_image: str = os.environ.get("SANDBOX_IMAGE", "")
     # The harness the sandbox starts (pi or claude_code), and the machine's size and region.
     sandbox_harness: str = os.environ.get("SANDBOX_HARNESS", "pi")
+    # The OpenRouter model a run uses in Pi, unless the owner picks one on the settings page.
+    # Empty: Pi's own default (its settings in the sandbox).
+    sandbox_model: str = os.environ.get("SANDBOX_MODEL", "")
     sandbox_memory_mb: int = int(os.environ.get("SANDBOX_MEMORY_MB", "1024"))
     sandbox_region: str = os.environ.get("SANDBOX_REGION", "")
     # Start sandboxes without making the request wait on Fly. Off in tests.
@@ -119,7 +122,8 @@ class Settings:
     composio_policy: str = os.environ.get("COMPOSIO_POLICY", "")
     composio_base_url: str = os.environ.get("COMPOSIO_BASE_URL", "https://backend.composio.dev")
 
-    # OpenRouter: one key covers both the tag model and the embedding model.
+    # OpenRouter: one key covers every model below. These are the defaults: the owner can pick
+    # others on the studio's settings page (features/model_settings/), kept in the database.
     openrouter_api_key: str = os.environ.get("OPENROUTER_API_KEY", "")
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     tag_model: str = os.environ.get("TAG_MODEL", "z-ai/glm-5.3-flash")

@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from app.config import settings
 from app.features.entries.entry_reading import picture_address, picture_key, read_entry_parts
 from app.features.entries.models import Entry
+from app.features.model_settings.current_models import model_for
 from app.features.tags.tag_suggester import suggest_tags
 from app.integrations import openrouter_http
 from app.integrations.embedding_client import embed_text
@@ -40,6 +41,8 @@ class Enrichment:
     tags: list[str] | None
     # None: the embedding couldn't be made; keep the old one.
     embedding: list[float] | None
+    # The model that made it, picked when the embedding was asked for.
+    embedding_model: str = ""
 
 
 def enrich_entry(entry: Entry, existing_tags: list[str], read_again: bool = False) -> Enrichment | None:
@@ -64,11 +67,12 @@ def enrich_entry(entry: Entry, existing_tags: list[str], read_again: bool = Fals
             log.exception("Tag suggestion failed for entry %s", entry.id)
 
     embedding = None
+    embedding_model = model_for("embeddings")
     try:
-        embedding = embed_text(build_embedding_text(entry, readings, tags))
+        embedding = embed_text(build_embedding_text(entry, readings, tags), embedding_model)
     except Exception:
         log.exception("Embedding failed for entry %s", entry.id)
-    return Enrichment(readings=readings, tags=tags, embedding=embedding)
+    return Enrichment(readings=readings, tags=tags, embedding=embedding, embedding_model=embedding_model)
 
 
 def build_embedding_text(entry: Entry, readings: dict[str, str] | None = None, tags: list[str] | None = None) -> str:

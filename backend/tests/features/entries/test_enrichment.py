@@ -50,7 +50,7 @@ def test_tags_and_the_embedding_come_from_every_part(monkeypatch):
     monkeypatch.setattr(enrichment.openrouter_http, "is_configured", lambda: True)
     monkeypatch.setattr(enrichment, "read_entry_parts", lambda entry, earlier: {"picture /media/a.jpg": "ginger and scallion"})
     monkeypatch.setattr(enrichment, "suggest_tags", lambda **prompt: seen.update(prompt) or ["fish"])
-    monkeypatch.setattr(enrichment, "embed_text", lambda text: seen.update(embedded=text) or [1.0, 0.0])
+    monkeypatch.setattr(enrichment, "embed_text", lambda text, model: seen.update(embedded=text) or [1.0, 0.0])
 
     entry = Entry(title="Halibut", media=[{"type": "image", "url": "/media/a.jpg"}])
     result = enrich_entry(entry, existing_tags=[])

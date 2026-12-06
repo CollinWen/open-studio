@@ -9,16 +9,15 @@ feature that uses them (e.g. features/tags/tag_suggester.py).
 import json
 from typing import Any
 
-from app.config import settings
 from app.integrations.openrouter_http import post_to_openrouter
 
 
-def ask_llm(system: str, user: str, model: str | None = None) -> str:
+def ask_llm(system: str, user: str, model: str) -> str:
     """Send one system + user message and return the model's reply text."""
     reply = post_to_openrouter(
         "/chat/completions",
         {
-            "model": model or settings.tag_model,
+            "model": model,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},

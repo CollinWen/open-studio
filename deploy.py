@@ -101,7 +101,7 @@ def send_fly_secrets(config: dict, stage: bool) -> None:
     if sandbox.get("fly_app") and sandbox.get("fly_api_token"):
         settings["SANDBOX_FLY_APP"] = sandbox["fly_app"]
         settings["FLY_API_TOKEN"] = sandbox["fly_api_token"]
-        for key in ("harness", "image", "region"):
+        for key in ("harness", "image", "region", "model"):
             if sandbox.get(key):
                 settings[f"SANDBOX_{key.upper()}"] = sandbox[key]
     # Optional: the key run tokens are signed with. Without it one is made from owner_token.
