@@ -1,11 +1,11 @@
 """
-Run tokens: the short-lived pass a run's agent works with, and checking one.
+Run tokens: the short-lived pass a run's assistant works with, and checking one.
 
 A run token is readable on purpose. It is three parts joined by dots:
 
   run.<what it allows>.<signature>
 
-The middle part is plain JSON in base64 (decode it to see the run, the agent,
+The middle part is plain JSON in base64 (decode it to see the run, the assistant,
 its scopes and when it stops working). The signature is an HMAC-SHA256 of the
 rest with RUN_TOKEN_SECRET (config.py), so nobody can widen a token without
 the studio's secret, and every backend machine can check one without asking
@@ -32,7 +32,7 @@ VERSION = 1
 @dataclass(frozen=True)
 class RunClaims:
     run_id: str
-    agent: str
+    assistant: str
     scopes: frozenset[str]
     expires_at: datetime
 
@@ -41,7 +41,7 @@ def make_run_token(claims: RunClaims) -> str:
     body = {
         "v": VERSION,
         "run": claims.run_id,
-        "agent": claims.agent,
+        "assistant": claims.assistant,
         "scopes": sorted(claims.scopes),
         "exp": int(claims.expires_at.timestamp()),
     }
@@ -65,7 +65,9 @@ def read_run_token(token: str) -> RunClaims | None:
         body = json.loads(_decode(payload))
         claims = RunClaims(
             run_id=str(body["run"]),
-            agent=str(body["agent"]),
+            # Tokens issued before the rename to "assistant" (2026-12-05) say "agent"; they
+            # can live 90 days, so both are read.
+            assistant=str(body["assistant"] if "assistant" in body else body["agent"]),
             scopes=frozenset(str(scope) for scope in body["scopes"]),
             expires_at=datetime.fromtimestamp(int(body["exp"]), tz=timezone.utc),
         )

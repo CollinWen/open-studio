@@ -1,7 +1,7 @@
 """
 Add-on API shapes: what the owner sends to define or change an add-on, what
 comes back, connecting one to its account, a toolkit's tools for the owner
-to look through, and what an agent sees of its add-ons' tools and a call.
+to look through, and what an assistant sees of its add-ons' tools and a call.
 
 A Composio add-on's service is Composio's own toolkit slug ("gmail") and its
 tools are Composio's tool slugs ("GMAIL_CREATE_EMAIL_DRAFT").
@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-# Lowercase letters, digits and dashes, like an agent's name.
+# Lowercase letters, digits and dashes, like an assistant's name.
 AddonName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")]
 # The sandbox's own tools an add-on of kind "sandbox" can stand for.
 SANDBOX_SERVICES = ("web", "code", "github")
@@ -41,7 +41,7 @@ class AddonCreate(BaseModel):
 
 
 class AddonUpdate(BaseModel):
-    """Only the guide changes here. Its kind and service stay (agents know it by them);
+    """Only the guide changes here. Its kind and service stay (assistants know it by them);
     its account changes by connecting it again."""
 
     guide: str = Field(max_length=GUIDE_MAX_LENGTH)
@@ -83,7 +83,7 @@ class CatalogTool(BaseModel):
 
 
 class AddonTool(BaseModel):
-    """One tool a run may call, as its agent sees it."""
+    """One tool a run may call, as its assistant sees it."""
 
     tool: str
     addon: str

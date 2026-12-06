@@ -85,7 +85,7 @@ SentAddress = Annotated[str, AfterValidator(_web_address)]
 
 
 class EntryCreate(BaseModel):
-    """Agents' entries are always saved unlisted, whatever `visibility` says."""
+    """Assistants' entries are always saved unlisted, whatever `visibility` says."""
 
     title: str
     description: str = ""
@@ -96,7 +96,7 @@ class EntryCreate(BaseModel):
     occurred_at: UtcDatetime | None = None
     visibility: Visibility = "private"
     board: str = "home"
-    # Only the owner pins; an agent's pinned is ignored.
+    # Only the owner pins; an assistant's pinned is ignored.
     pinned: bool = False
     # Leave empty to have tags suggested automatically.
     tags: list[str] = []
@@ -119,7 +119,7 @@ class EntryUpdate(BaseModel):
 
 
 class EntryOut(BaseModel):
-    # Built straight from a stored Entry (routes and the agent server's tools).
+    # Built straight from a stored Entry (routes and the assistant server's tools).
     model_config = ConfigDict(from_attributes=True)
 
     id: str

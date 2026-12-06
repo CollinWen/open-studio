@@ -2,10 +2,10 @@
 Board service: listing, making and changing boards, and who may add entries
 to which board.
 
-The owner may add to any board. An agent may add only to boards that list its
-name; that keeps each agent's work inside the effort it was signed on to.
-An agent on a run token may add only to the board its run is for.
-Used by boards/routes.py, entries/service.py and agent_server/.
+The owner may add to any board. An assistant may add only to boards that list its
+name; that keeps each assistant's work inside the effort it was signed on to.
+An assistant on a run token may add only to the board its run is for.
+Used by boards/routes.py, entries/service.py and assistant_server/.
 """
 
 from sqlmodel import Session, select
@@ -56,7 +56,7 @@ def update_board(db: Session, board: Board, changes: BoardUpdate) -> Board:
 
 
 def can_add_to_board(viewer: Viewer, board: Board) -> bool:
-    """The owner, or an agent signed on to the board (and, on a run token, one the run allows)."""
+    """The owner, or an assistant signed on to the board (and, on a run token, one the run allows)."""
     if viewer.is_owner:
         return True
-    return viewer.is_agent and viewer.agent_name in board.agents and viewer.run_allows_board(board.slug)
+    return viewer.is_assistant and viewer.assistant_name in board.assistants and viewer.run_allows_board(board.slug)

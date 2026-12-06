@@ -1,5 +1,5 @@
 """
-Comment API shapes: what the owner or an agent writes on an entry, a question
+Comment API shapes: what the owner or an assistant writes on an entry, a question
 that needs an entry of its own, and what comes back (with the entry's title
 and board, so a list of comments can say where each is).
 """
@@ -41,7 +41,7 @@ class CommentOut(BaseModel):
     text: str
     reply_to: str | None
     run_id: str | None
-    # Who it's addressed to (agent names, or "owner"), from its @names and what it replies to.
+    # Who it's addressed to (assistant names, or "owner"), from its @names and what it replies to.
     mentions: list[str]
     created_at: datetime
     # For a question: whether anything has replied to it yet. Always False for other kinds.

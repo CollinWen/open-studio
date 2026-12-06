@@ -9,7 +9,7 @@
  *
  * It starts a section with a single rule above, or none when it's the
  * first thing under the header's rule (a board page, which has no intro).
- * Anything passed as children sits under the words (a board's agents).
+ * Anything passed as children sits under the words (a board's assistants).
  * Used by BrowsePanel and StudioPage. Looks: .section-line.
  */
 

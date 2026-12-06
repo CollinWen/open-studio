@@ -55,7 +55,7 @@ while reading). Then help their reading become active:
   the source.
 - **Link their note.** When the owner writes such a note, suggest in a
   `thought` which earlier notes it connects to, Zettelkasten-style. (You can
-  link only agents' unpublished entries yourself; the owner makes the rest.)
+  link only assistants' unpublished entries yourself; the owner makes the rest.)
 - **Resurface their notes, not the source.** When a later find touches the same
   idea, quote the owner's own note in your comment, not the original source:
   their words are what they'll remember.

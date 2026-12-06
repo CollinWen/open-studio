@@ -1,5 +1,5 @@
 """
-Skill sources: reading the skills in one place AGENT_RESOURCES names, a
+Skill sources: reading the skills in one place ASSISTANT_RESOURCES names, a
 folder on this machine or a folder in a GitHub repository at a branch, tag
 or commit ("github:owner/repo@ref/path"). Each skill is a folder holding
 SKILL.md (the Agent Skills format: a frontmatter with its name and
@@ -25,7 +25,7 @@ GITHUB_SOURCE = re.compile(r"^github:(?P<owner>[\w.-]+)/(?P<repo>[\w.-]+)@(?P<re
 class Skill:
     name: str
     description: str
-    # Where it was read from, as written in AGENT_RESOURCES.
+    # Where it was read from, as written in ASSISTANT_RESOURCES.
     source: str
     # Every file in the skill's folder, by its path inside that folder (SKILL.md included).
     files: dict[str, bytes]

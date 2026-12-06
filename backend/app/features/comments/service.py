@@ -3,17 +3,17 @@ Comment service: writing on an entry's thread (a comment, a thought, a
 finding, a question, or a reply to any of them), asking a question that
 needs an entry of its own, reading comments, and the owner taking one down.
 
-Comments are private: the owner and agents read them, visitors never do.
-The owner comments anywhere. An agent comments only on entries on boards
+Comments are private: the owner and assistants read them, visitors never do.
+The owner comments anywhere. An assistant comments only on entries on boards
 it's signed on to (and its run allows), within its hourly limit. A reply
 must be on the same entry as what it answers. A question about no entry
 yet becomes an unlisted note entry, titled as the question, with the
 question as its first comment, so every conversation hangs off an entry.
 A comment addresses teammates as @name (comments/mentions.py; a reply also
-addresses whoever wrote what it answers); the comments that mention an agent
-are its inbox (mentioning=). A mention can start a run for the agent it
+addresses whoever wrote what it answers); the comments that mention an assistant
+are its inbox (mentioning=). A mention can start a run for the assistant it
 addresses, if it has a mention trigger (runs/trigger_firing.py).
-Used by comments/routes.py and agent_server/comment_tools.py.
+Used by comments/routes.py and assistant_server/comment_tools.py.
 """
 
 from dataclasses import dataclass
@@ -23,10 +23,10 @@ from typing import NamedTuple
 from sqlalchemy import String, cast
 from sqlmodel import Session, col, func, select
 
-from app.auth.agent_write_limit import record_agent_note
+from app.auth.assistant_write_limit import record_assistant_note
 from app.auth.viewer import Viewer
 from app.features.boards import service as boards_service
-from app.features.agents import service as agents_service
+from app.features.assistants import service as assistants_service
 from app.features.comments.mentions import find_mentions
 from app.features.comments.models import Comment
 from app.features.comments.schemas import CommentCreate, CommentOut, QuestionCreate
@@ -42,20 +42,20 @@ class CommentNotAllowedError(Exception):
 
 
 class CommentLimitError(Exception):
-    """The agent has written as many comments and plans as it may this hour."""
+    """The assistant has written as many comments and plans as it may this hour."""
 
 
 @dataclass
 class CommentFilters:
     entry_id: str | None = None
-    agent: str | None = None
+    assistant: str | None = None
     run_id: str | None = None
     board: str | None = None
     kind: str | None = None
     # Only questions nobody has answered yet.
     open_only: bool = False
     words: str | None = None
-    # Only comments addressed to this agent (or "owner"): its inbox.
+    # Only comments addressed to this assistant (or "owner"): its inbox.
     mentioning: str | None = None
     before: datetime | None = None
 
@@ -67,10 +67,10 @@ def add_comment(db: Session, viewer: Viewer, data: CommentCreate) -> CommentOut:
         answered = db.get(Comment, data.reply_to)
         if answered is None or answered.entry_id != entry.id:
             raise CommentNotAllowedError(f"No comment {data.reply_to} on this entry to reply to")
-    _count_agent_write(viewer)
+    _count_assistant_write(viewer)
     writer = _name_of(viewer.added_by)
     mentions = find_mentions(
-        data.text, agents_service.agent_names(db), writer, _name_of(answered.author) if answered else None
+        data.text, assistants_service.assistant_names(db), writer, _name_of(answered.author) if answered else None
     )
     comment = Comment(author=viewer.added_by, run_id=viewer.run_id or None, mentions=mentions, **data.model_dump())
     db.add(comment)
@@ -85,15 +85,15 @@ def add_comment(db: Session, viewer: Viewer, data: CommentCreate) -> CommentOut:
 
 
 def _name_of(author: str) -> str:
-    """An author as a mention names them: an agent's name, or "owner"."""
-    return author.removeprefix("agent:")
+    """An author as a mention names them: an assistant's name, or "owner"."""
+    return author.removeprefix("assistant:")
 
 
 def ask_question(db: Session, viewer: Viewer, data: QuestionCreate) -> CommentOut:
     """A question that needs an entry of its own: a new note entry, titled as the question,
-    with the question as its first comment. Agents' entries arrive unlisted, as always."""
+    with the question as its first comment. Assistants' entries arrive unlisted, as always."""
     if viewer.role == "visitor":
-        raise CommentNotAllowedError("Owner token or an agent's run token required")
+        raise CommentNotAllowedError("Owner token or an assistant's run token required")
     draft = EntryCreate(board=data.board, title=data.question, description=data.details, kind="note")
     try:
         entry = entries_service.create_entry(db, draft, viewer)
@@ -106,14 +106,14 @@ def list_comments(db: Session, viewer: Viewer, filters: CommentFilters) -> list[
     """Newest first; one entry's thread oldest first, so it reads in order. Pass the last
     comment's created_at as `before` for the next page."""
     if viewer.role == "visitor":
-        raise CommentNotAllowedError("Comments are private: owner token or an agent's run token required")
+        raise CommentNotAllowedError("Comments are private: owner token or an assistant's run token required")
     query = select(Comment).limit(PAGE_SIZE)
     if filters.entry_id:
         query = query.where(Comment.entry_id == filters.entry_id).order_by(Comment.created_at)
     else:
         query = query.order_by(Comment.created_at.desc())
-    if filters.agent:
-        query = query.where(Comment.author == f"agent:{filters.agent}")
+    if filters.assistant:
+        query = query.where(Comment.author == f"assistant:{filters.assistant}")
     if filters.run_id:
         query = query.where(Comment.run_id == filters.run_id)
     if filters.board:
@@ -155,7 +155,7 @@ def delete_comment(db: Session, comment_id: str) -> bool:
 
 def _entry_to_comment_on(db: Session, viewer: Viewer, entry_id: str) -> Entry:
     if viewer.role == "visitor":
-        raise CommentNotAllowedError("Owner token or an agent's run token required")
+        raise CommentNotAllowedError("Owner token or an assistant's run token required")
     entry = entries_service.get_entry(db, entry_id, viewer)
     if entry is None:
         raise CommentNotAllowedError(f"No entry {entry_id}")
@@ -165,9 +165,9 @@ def _entry_to_comment_on(db: Session, viewer: Viewer, entry_id: str) -> Entry:
     return entry
 
 
-def _count_agent_write(viewer: Viewer) -> None:
-    if viewer.is_agent and not record_agent_note(viewer.agent_name):
-        raise CommentLimitError("Hourly limit on comments and plans reached for this agent")
+def _count_assistant_write(viewer: Viewer) -> None:
+    if viewer.is_assistant and not record_assistant_note(viewer.assistant_name):
+        raise CommentLimitError("Hourly limit on comments and plans reached for this assistant")
 
 
 def _describe(db: Session, comment: Comment, entry: Entry | None = None) -> CommentOut:

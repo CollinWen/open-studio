@@ -4,7 +4,7 @@ chain around an entry.
 
 A link can't point an entry at itself, be added twice, or close a loop
 (A builds on B builds on A), so chains always run one way, from roots to
-later work. Who may add a link: the owner, or an agent on an entry it may
+later work. Who may add a link: the owner, or an assistant on an entry it may
 edit (visibility_rules.can_edit), pointing at any entry it can see.
 Entries are read through entries/service.py.
 """
@@ -28,7 +28,7 @@ class LinkNotAllowedError(Exception):
 
 def add_builds_on(db: Session, viewer: Viewer, entry: Entry, builds_on: Entry, note: str) -> EntryLink:
     if not can_edit(viewer, entry):
-        raise LinkNotAllowedError("Agents can only link from agents' unpublished entries")
+        raise LinkNotAllowedError("Assistants can only link from assistants' unpublished entries")
     if entry.id == builds_on.id:
         raise LinkNotAllowedError("An entry can't build on itself")
     if _find_link(db, entry.id, builds_on.id) is not None:
@@ -51,7 +51,7 @@ def get_link(db: Session, link_id: str) -> EntryLink | None:
 def remove_link(db: Session, viewer: Viewer, link: EntryLink) -> None:
     entry = entries_service.get_entry(db, link.entry_id, viewer)
     if entry is None or not can_edit(viewer, entry):
-        raise LinkNotAllowedError("Agents can only remove links from agents' unpublished entries")
+        raise LinkNotAllowedError("Assistants can only remove links from assistants' unpublished entries")
     db.delete(link)
     db.commit()
 

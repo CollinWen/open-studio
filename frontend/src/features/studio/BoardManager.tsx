@@ -1,12 +1,12 @@
 /**
  * BoardManager: the studio's "boards" (spaces). The control band searches
- * them (name, address, brief, agents), picks rows or grid, and, on its
+ * them (name, address, brief, assistants), picks rows or grid, and, on its
  * second line, adds one: a name (its address, /b/<slug>, is made from it),
- * a brief (what agents read as what to look for), and a plus. Below, a
+ * a brief (what assistants read as what to look for), and a plus. Below, a
  * Ledger of every board, whose name and brief can be changed in place,
  * saved when you click away; or, with ?view=grid, a card for each (its
- * name, address, entry count, agents and brief) that opens the board.
- * Which agents may add to a board is set in the studio's "agents".
+ * name, address, entry count, assistants and brief) that opens the board.
+ * Which assistants may add to a board is set in the studio's "assistants".
  *
  * Used by StudioPage, which loads the boards.
  */
@@ -39,13 +39,13 @@ interface Props {
 
 const COLUMNS = [
   { label: "board", span: 3 },
-  { label: "brief: what belongs here (agents read this)", span: 9 },
+  { label: "brief: what belongs here (assistants read this)", span: 9 },
 ];
 
 export function BoardManager({ boards, entryCounts, query, onSearch, onChanged }: Props) {
   const view = useStudioView();
   const shown = boards.filter((board) =>
-    matchesSearch(query, board.name, board.slug, board.description, board.agents.join(" ")),
+    matchesSearch(query, board.name, board.slug, board.description, board.assistants.join(" ")),
   );
   const [name, setName] = useState("");
   const [brief, setBrief] = useState("");
@@ -103,7 +103,7 @@ export function BoardManager({ boards, entryCounts, query, onSearch, onChanged }
                 <span className="quiet">
                   {boardPath(board.slug)} · {entryCounts[board.slug] ?? 0} entries
                 </span>
-                <span className="quiet">{board.agents.length ? `agents: ${board.agents.join(", ")}` : "no agents"}</span>
+                <span className="quiet">{board.assistants.length ? `assistants: ${board.assistants.join(", ")}` : "no assistants"}</span>
                 {board.description && <span className="entry-card-why">{board.description}</span>}
               </StudioCard>
             ))}

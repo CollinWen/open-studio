@@ -1,9 +1,9 @@
 /**
  * AddonToolList: what a Composio add-on can do: its toolkit's tools on
  * Composio, searchable, each with what it does and Composio's own hint of
- * whether it only reads or can change and delete things. Agents with the
+ * whether it only reads or can change and delete things. Assistants with the
  * add-on can call any of them that Composio allows: to keep one from an
- * agent, or have it ask you first, set that on Composio, which checks
+ * assistant, or have it ask you first, set that on Composio, which checks
  * every call.
  *
  * Used by AddonManager, under the add-on's guide.

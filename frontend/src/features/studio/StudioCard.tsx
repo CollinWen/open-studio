@@ -6,7 +6,7 @@
  * thing is paused, ran out or is hidden.
  *
  * The one card for every studio section but entries (which use the board's
- * own EntryCard): AgentCard, RunCard, and the boards, tags, add-ons and
+ * own EntryCard): AssistantCard, RunCard, and the boards, tags, add-ons and
  * comments grids. Looks: .studio-card in styles/studio.css, on the entry
  * cards' frame (board.css).
  */

@@ -1,6 +1,6 @@
 """
 Tests for GET /api/auth/owner: the owner's password passes, and anything
-else (no sign-in, a wrong password, an agent's token) is turned away.
+else (no sign-in, a wrong password, an assistant's token) is turned away.
 """
 
 from conftest import OWNER_HEADERS, SCOUT_HEADERS

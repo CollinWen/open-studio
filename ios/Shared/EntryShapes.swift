@@ -51,12 +51,12 @@ enum Visibility: String, Codable, CaseIterable {
     case `private`, unlisted, `public`
 }
 
-/// One board from GET /api/boards: a separate space, and the agents signed on to it.
+/// One board from GET /api/boards: a separate space, and the assistants signed on to it.
 struct Board: Decodable, Identifiable {
     var slug: String
     var name: String
     var description: String
-    var agents: [String]
+    var assistants: [String]
 
     var id: String { slug }
 }

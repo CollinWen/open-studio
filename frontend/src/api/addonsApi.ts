@@ -3,7 +3,7 @@
  * all for the owner: every add-on, defining one (its guide starts from a
  * template), changing its guide, removing one, a Composio add-on's tools,
  * and connecting one to its account on Composio's own sign-in page. Which
- * agents use an add-on, and how, is saved with the agent (agentsApi.ts).
+ * assistants use an add-on, and how, is saved with the assistant (assistantsApi.ts).
  */
 
 import type { Addon, AddonKind, CatalogTool } from "../types/addon";

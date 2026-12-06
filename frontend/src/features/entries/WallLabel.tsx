@@ -2,7 +2,7 @@
  * WallLabel: the museum-style placard for an entry, every fact about it in
  * one place: (for the owner) "edit" and who sees it, then a stack of small
  * captions over their values: Board (linking back to it), Kind, Date,
- * Source (SourceLink), Added by when an agent added it, and Tags.
+ * Source (SourceLink), Added by when an assistant added it, and Tags.
  *
  * Used by EntryPage, which sets it in the narrow column beside the entry's
  * notes and pictures (.entry-aside in styles/entry-page.css).
@@ -34,7 +34,7 @@ export function WallLabel({ entry, ownerActions }: { entry: Entry; ownerActions?
     facts.push([
       "Added by",
       <>
-        {entry.added_by.replace("agent:", "")} <span className="quiet">(agent)</span>
+        {entry.added_by.replace("assistant:", "")} <span className="quiet">(assistant)</span>
       </>,
     ]);
   }

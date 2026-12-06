@@ -1,19 +1,19 @@
 """
 Tests for boards: the home board always exists and is listed first, only the
 owner makes boards, entries land on the home board unless told otherwise,
-listings filter by board, agents only add to boards they're signed on to, and
+listings filter by board, assistants only add to boards they're signed on to, and
 "Related" never crosses into another board.
 """
 
 import uuid
 
-from conftest import AGENT_BOARD, OWNER_HEADERS, SCOUT_HEADERS
+from conftest import ASSISTANT_BOARD, OWNER_HEADERS, SCOUT_HEADERS
 
 
-def _new_board(client, agents: list[str] | None = None) -> str:
+def _new_board(client, assistants: list[str] | None = None) -> str:
     slug = f"b-{uuid.uuid4().hex[:8]}"
     response = client.post(
-        "/api/boards", json={"slug": slug, "name": slug, "agents": agents or []}, headers=OWNER_HEADERS
+        "/api/boards", json={"slug": slug, "name": slug, "assistants": assistants or []}, headers=OWNER_HEADERS
     )
     assert response.status_code == 200, response.text
     return slug
@@ -47,21 +47,21 @@ def test_listings_filter_by_board(client):
     assert entry_id not in home_ids
 
 
-def test_agents_add_only_to_their_boards(client):
-    elsewhere = _new_board(client, agents=["archivist"])
+def test_assistants_add_only_to_their_boards(client):
+    elsewhere = _new_board(client, assistants=["archivist"])
     refused = client.post("/api/entries", json={"title": "x", "board": elsewhere}, headers=SCOUT_HEADERS)
     assert refused.status_code == 403
     assert (
         client.post("/api/entries", json={"title": "x", "board": "home"}, headers=SCOUT_HEADERS).status_code
         == 403
     )
-    allowed = client.post("/api/entries", json={"title": "x", "board": AGENT_BOARD}, headers=SCOUT_HEADERS)
+    allowed = client.post("/api/entries", json={"title": "x", "board": ASSISTANT_BOARD}, headers=SCOUT_HEADERS)
     assert allowed.status_code == 200
 
 
-def test_agents_cannot_move_entries_off_their_boards(client):
+def test_assistants_cannot_move_entries_off_their_boards(client):
     entry = client.post(
-        "/api/entries", json={"title": "x", "board": AGENT_BOARD}, headers=SCOUT_HEADERS
+        "/api/entries", json={"title": "x", "board": ASSISTANT_BOARD}, headers=SCOUT_HEADERS
     ).json()
     moved = client.patch(f"/api/entries/{entry['id']}", json={"board": "home"}, headers=SCOUT_HEADERS)
     assert moved.status_code == 403

@@ -5,7 +5,7 @@
  * board says what it is and shows examples at once. With a
  * tag picked it says what that tag means instead.
  *
- * The text is the board's own description (the brief agents read), so it
+ * The text is the board's own description (the brief assistants read), so it
  * is written in one place, in markdown (MarkdownText). A long one is cut to fit its tile; "read all"
  * opens it to its full length.
  * Used by BoardPage, which hands it to EntryGrid or puts it above rows.

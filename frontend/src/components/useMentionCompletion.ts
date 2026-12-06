@@ -3,7 +3,7 @@
  * the word before the caret is "@" plus the start of one of the given names,
  * it offers the names that fit (at most MAX_SHOWN); arrow keys move through
  * them, Enter or Tab picks one, Escape puts them away, and picking writes
- * "@name " in place of what was typed. Knows nothing of agents: any list of
+ * "@name " in place of what was typed. Knows nothing of assistants: any list of
  * names works.
  *
  * Used by TextEditor (its `mentions`), which shows the offer with MentionList.

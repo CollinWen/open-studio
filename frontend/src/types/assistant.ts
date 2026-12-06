@@ -1,0 +1,51 @@
+/**
+ * Assistant data shapes, matching backend/app/features/assistants/schemas.py.
+ */
+
+export interface Assistant {
+  name: string;
+  /** Its own short id, shown beside its name and never changed; a later assistant given the same name gets another. */
+  id: string;
+  /** One line on what it's for, for the assistant lists. */
+  description: string;
+  /** Its standing job, written into every run's prompt: objective, focus, which tools for what, what it hands back. */
+  manifest: string;
+  /** A paused assistant can read, but not add or log anything. */
+  active: boolean;
+  last_seen_at: string | null;
+  created_at: string;
+  /** Boards it's signed on to. */
+  boards: string[];
+  /** Skills it works with, by name (folders in the assistant resources). */
+  skills: string[];
+  /** The add-ons it uses, by name (types/addon.ts). */
+  addons: string[];
+  /** The owner's instructions for any of its add-ons, by add-on. Only the owner sees them; others get {}. */
+  addon_instructions: Record<string, string>;
+}
+
+/** What can start a run for an assistant on its own: a comment addressed to it, a new entry, a time. */
+export type TriggerKind = "mention" | "entry" | "schedule";
+
+/** One condition that starts a run for an assistant, and how it should respond (assistants/triggers.py). */
+export interface Trigger {
+  id: string;
+  assistant: string;
+  kind: TriggerKind;
+  /** Only on these of its boards; empty: any of them. */
+  boards: string[];
+  /** For a mention or a new entry: only from these writers ("owner", assistant names); empty: anyone. */
+  from_authors: string[];
+  /** For a new entry: only with one of these tags; empty: any. */
+  tags: string[];
+  /** For a schedule: days (0 is Monday) and a time of day, "HH:MM" in UTC. */
+  days: number[];
+  time: string;
+  /** How the assistant should respond, written into the run's task. */
+  instructions: string;
+  active: boolean;
+  last_fired_at: string | null;
+  created_at: string;
+}
+
+export type TriggerSettings = Omit<Trigger, "id" | "assistant" | "last_fired_at" | "created_at">;

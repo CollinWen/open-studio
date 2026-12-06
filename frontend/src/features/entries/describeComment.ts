@@ -1,10 +1,10 @@
 /**
  * describeComment: the small caption over a comment, in a few plain words:
- * who wrote it ("you" for the owner, an agent by name), what it is (a
+ * who wrote it ("you" for the owner, an assistant by name), what it is (a
  * thought, a finding, a question; a plain comment says nothing), and how
  * long ago, and whom it's addressed to: "scout · question · to @archivist ·
  * 3 h ago". An open question says it's waiting on you, unless it was
- * asked of another agent.
+ * asked of another assistant.
  *
  * Used by EntryComments and the studio's CommentList.
  */
@@ -12,9 +12,9 @@
 import type { Comment } from "../../types/comment";
 import { formatTimeAgo } from "./formatTimeAgo";
 
-/** "you" for the owner, the agent's name for an agent. */
+/** "you" for the owner, the assistant's name for an assistant. */
 export function commentAuthor(author: string): string {
-  return author === "owner" ? "you" : author.replace("agent:", "");
+  return author === "owner" ? "you" : author.replace("assistant:", "");
 }
 
 export function describeComment(comment: Comment, now = Date.now()): string {

@@ -4,7 +4,7 @@ some environment variables, set to destroy itself when its program exits
 and never to restart; and destroys one. The app's own Fly secrets are given to the machine
 by Fly, so keys set there never pass through here.
 
-Knows nothing about runs or agents: runs/launcher.py decides what to start.
+Knows nothing about runs or assistants: runs/launcher.py decides what to start.
 Starting a machine is never retried, so one call can't start two.
 """
 

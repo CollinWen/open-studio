@@ -11,7 +11,7 @@ Everything hangs from the left edge and the top, as on the site, so
 centering (and spreading things out evenly) is removed too.
 
 Used by writeup_sanitizer.py. The list of properties is repeated for
-agents in skills/studio-writeup/SKILL.md; keep the two in step.
+assistants in skills/studio-writeup/SKILL.md; keep the two in step.
 """
 
 import re

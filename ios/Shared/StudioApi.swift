@@ -1,7 +1,7 @@
 /**
  * StudioApi: every call the phone makes to the Open Studio backend.
  *
- *   GET  /api/boards                    the boards, home first, with their agents
+ *   GET  /api/boards                    the boards, home first, with their assistants
  *   GET  /api/entries/page?board=       a board's newest entries (to pick one to build on)
  *   POST /api/capture/link              a link -> prefilled entry draft
  *   POST /api/media                     upload one photo or video -> its URL

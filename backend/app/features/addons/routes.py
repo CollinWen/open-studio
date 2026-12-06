@@ -13,9 +13,9 @@ Add-on endpoints:
   GET    /api/addon-tools?q=            the tools of the caller's run's Composio add-ons (a run token)
   POST   /api/addon-tools/{tool}        run one, body {"arguments": {...}} (a run token)
 
-Which agents use an add-on, and the owner's instructions for each, are on
-the agent (agents/routes.py). Agents with MCP use list_addon_tools and
-call_addon_tool instead (agent_server/addon_tools.py).
+Which assistants use an add-on, and the owner's instructions for each, are on
+the assistant (assistants/routes.py). Assistants with MCP use list_addon_tools and
+call_addon_tool instead (assistant_server/addon_tools.py).
 """
 
 from fastapi import APIRouter, Depends, HTTPException

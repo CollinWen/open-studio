@@ -1,13 +1,13 @@
 /**
- * AddonPicker: the add-on part of the agent window. Every add-on is an
- * oval, filled when the agent has it; pointing at one says what it is.
+ * AddonPicker: the add-on part of the assistant window. Every add-on is an
+ * oval, filled when the assistant has it; pointing at one says what it is.
  * Under them, for each add-on it has, a TextEditor for the owner's
- * instructions: how this agent should use it ("draft replies; never send").
+ * instructions: how this assistant should use it ("draft replies; never send").
  * They go into its runs' AGENTS.md, under that add-on's guide. An add-on it still has
  * that was since removed from the studio is named in a quiet line: saving
- * the agent drops it.
+ * the assistant drops it.
  *
- * Used by AgentForm. Add-ons themselves are defined, and their guides
+ * Used by AssistantForm. Add-ons themselves are defined, and their guides
  * written, on the studio's add-ons page (AddonManager).
  */
 
@@ -17,8 +17,8 @@ import type { Addon } from "../../types/addon";
 import { summarizeAddon } from "./addonSummary";
 
 interface Props {
-  /** The agent's name, or "" while it's being added. */
-  agent: string;
+  /** The assistant's name, or "" while it's being added. */
+  assistant: string;
   addons: Addon[];
   picked: string[];
   instructions: Record<string, string>;
@@ -26,7 +26,7 @@ interface Props {
   onInstruct: (instructions: Record<string, string>) => void;
 }
 
-export function AddonPicker({ agent, addons, picked, instructions, onPick, onInstruct }: Props) {
+export function AddonPicker({ assistant, addons, picked, instructions, onPick, onInstruct }: Props) {
   const known = addons.filter((addon) => picked.includes(addon.name));
   const gone = picked.filter((name) => !addons.some((addon) => addon.name === name));
   const toggle = (name: string) => onPick(picked.includes(name) ? picked.filter((one) => one !== name) : [...picked, name]);
@@ -52,11 +52,11 @@ export function AddonPicker({ agent, addons, picked, instructions, onPick, onIns
       {known.map((addon) => (
         <div key={addon.name} className="addon-instructions">
           <span className="quiet">
-            {addon.name}: how {agent || "this agent"} should use it
+            {addon.name}: how {assistant || "this assistant"} should use it
           </span>
           <TextEditor
             rows={2}
-            label={`how ${agent || "this agent"} should use ${addon.name}`}
+            label={`how ${assistant || "this assistant"} should use ${addon.name}`}
             placeholder="optional: what to do with it, or never do (its guide says what it is)"
             value={instructions[addon.name] ?? ""}
             onChange={(text) => onInstruct({ ...instructions, [addon.name]: text })}

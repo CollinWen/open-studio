@@ -1,21 +1,21 @@
 """
 Entry service: the rules for listing, creating, editing and deleting entries,
-for each kind of viewer (visitor, agent, owner).
+for each kind of viewer (visitor, assistant, owner).
 
 Who can see and edit what lives in entries/visibility_rules.py. Every entry is
-on one board; an agent may only add to (or move entries onto) boards it is
-signed on to (boards/service.py). Entries added by an agent are recorded with
+on one board; an assistant may only add to (or move entries onto) boards it is
+signed on to (boards/service.py). Entries added by an assistant are recorded with
 its name (and the run it was on, if any) and start unlisted and unpinned (only
 the owner publishes or pins). When an entry's
 media changes, the words of its write-ups are read back (media/service.py).
 After every save that changes an entry's meaning, its parts are read and it is
-tagged and embedded in the background (enrichment_queue.py), so saving never waits. An agent can't add a second entry for a link
+tagged and embedded in the background (enrichment_queue.py), so saving never waits. An assistant can't add a second entry for a link
 that is already in the studio; it gets the existing one back instead. A new
-entry can start runs for the agents on its board with a new-entry trigger
+entry can start runs for the assistants on its board with a new-entry trigger
 (runs/trigger_firing.py).
 
 Long collections can be read a page at a time (list_entry_page). Other
-features (related, search, tags, entry_links, runs, agent_server) read entries
+features (related, search, tags, entry_links, runs, assistant_server) read entries
 through this file, never through the database directly.
 """
 
@@ -32,22 +32,22 @@ from app.features.entries.enrichment_queue import is_waiting, queue_enrichment
 from app.features.entries.models import Entry
 from app.features.entries.page_cursor import make_cursor, read_cursor
 from app.features.entries.schemas import EntryCreate, EntryReading, EntryUpdate, ReadingPart
-from app.features.entries.visibility_rules import AGENT_ENTRY_VISIBILITY, can_open, listing_condition
+from app.features.entries.visibility_rules import ASSISTANT_ENTRY_VISIBILITY, can_open, listing_condition
 from app.features.media import service as media_service
 
 MAX_PAGE_SIZE = 200
 
 
 class DuplicateLinkError(Exception):
-    """An agent tried to add a link that's already an entry. `existing` is None if the agent can't open it."""
+    """An assistant tried to add a link that's already an entry. `existing` is None if the assistant can't open it."""
 
     def __init__(self, existing: Entry | None):
         super().__init__("An entry for this link already exists")
         self.existing = existing
 
 
-class AgentCannotPublishError(Exception):
-    """An agent tried to change an entry's visibility; only the owner publishes."""
+class AssistantCannotPublishError(Exception):
+    """An assistant tried to change an entry's visibility; only the owner publishes."""
 
 
 class UnknownBoardError(Exception):
@@ -103,8 +103,8 @@ def get_entry(db: Session, entry_id: str, viewer: Viewer) -> Entry | None:
 def create_entry(db: Session, data: EntryCreate, viewer: Viewer) -> Entry:
     _check_can_add_to_board(db, viewer, data.board)
     entry = Entry(**data.model_dump(exclude_none=True), added_by=viewer.added_by, run_id=viewer.run_id or None)
-    if viewer.is_agent:
-        entry.visibility = AGENT_ENTRY_VISIBILITY
+    if viewer.is_assistant:
+        entry.visibility = ASSISTANT_ENTRY_VISIBILITY
         entry.pinned = False
         existing = _find_by_source_url(db, entry.source_url)
         if existing is not None:
@@ -119,7 +119,7 @@ def create_entry(db: Session, data: EntryCreate, viewer: Viewer) -> Entry:
 
 
 def _fire_entry_triggers(db: Session, entry: Entry) -> None:
-    """Start runs for the agents with a new-entry trigger here (runs/trigger_firing.py). Imported
+    """Start runs for the assistants with a new-entry trigger here (runs/trigger_firing.py). Imported
     here, not at the top, because runs reads entries through this file."""
     from app.features.runs import trigger_firing
 
@@ -144,10 +144,10 @@ def update_entry(db: Session, entry: Entry, changes: EntryUpdate, viewer: Viewer
         for field, value in changes.model_dump(exclude_unset=True).items()
         if getattr(entry, field) != value
     }
-    if viewer.is_agent and "visibility" in changed:
-        raise AgentCannotPublishError("Only the owner can change an entry's visibility")
-    if viewer.is_agent and "pinned" in changed:
-        raise AgentCannotPublishError("Only the owner can pin an entry")
+    if viewer.is_assistant and "visibility" in changed:
+        raise AssistantCannotPublishError("Only the owner can change an entry's visibility")
+    if viewer.is_assistant and "pinned" in changed:
+        raise AssistantCannotPublishError("Only the owner can pin an entry")
     if "board" in changed:
         _check_can_add_to_board(db, viewer, changed["board"])
     if "media" in changed:
@@ -208,7 +208,7 @@ def _check_can_add_to_board(db: Session, viewer: Viewer, slug: str) -> None:
     if board is None:
         raise UnknownBoardError(f"No board {slug}")
     if not boards_service.can_add_to_board(viewer, board):
-        raise BoardNotAllowedError(f"This agent isn't signed on to the {slug} board")
+        raise BoardNotAllowedError(f"This assistant isn't signed on to the {slug} board")
 
 
 def _find_by_source_url(db: Session, source_url: str) -> Entry | None:

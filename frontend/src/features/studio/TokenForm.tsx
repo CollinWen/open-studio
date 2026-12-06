@@ -1,16 +1,16 @@
 /**
- * TokenForm: start a run for an agent (one session). First where it runs:
+ * TokenForm: start a run for an assistant (one session). First where it runs:
  * "on the launcher" (the studio starts its sandbox on Fly now; such a run is
  * short, 20 minutes to 2 hours) or "by hand" (you get its token and kit, to
  * run it in a harness yourself; 20 minutes to 90 days). Then its task (a
  * TextEditor; what this session is for, written into its prompt; empty: you
  * tell it in its harness), the boards it may reach (all its boards, which
- * follows the agent's boards later, or some of them), the add-ons it may use
- * (all its agent's unless you pick fewer) and how long it lasts. The main
+ * follows the assistant's boards later, or some of them), the add-ons it may use
+ * (all its assistant's unless you pick fewer) and how long it lasts. The main
  * button, a solid ink square, says what happens: "start" or "issue token".
  * The kit comes back to onIssued either way.
  *
- * Used by AgentWindows, in a PaperWindow; TokenNotice then shows the token once.
+ * Used by AssistantWindows, in a PaperWindow; TokenNotice then shows the token once.
  */
 
 import { useState } from "react";
@@ -18,21 +18,21 @@ import { issueToken } from "../../api/runsApi";
 import { LoadingWord } from "../../components/LoadingWord";
 import { TextEditor } from "../../components/TextEditor";
 import { WordChoice } from "../../components/WordChoice";
-import type { Agent } from "../../types/agent";
+import type { Assistant } from "../../types/assistant";
 import { ALL_BOARDS, type RunKit } from "../../types/run";
 import { DEFAULT_LAUNCHED_LENGTH, DEFAULT_TOKEN_LENGTH, LAUNCHED_LENGTHS, TOKEN_LENGTHS } from "./tokenLengths";
 
 interface Props {
-  agent: Agent;
+  assistant: Assistant;
   onIssued: (kit: RunKit) => void;
   onCancel: () => void;
 }
 
 const ISSUING = "starting";
 
-export function TokenForm({ agent, onIssued, onCancel }: Props) {
+export function TokenForm({ assistant, onIssued, onCancel }: Props) {
   const [boards, setBoards] = useState<string[]>([ALL_BOARDS]);
-  // null: all its agent's add-ons.
+  // null: all its assistant's add-ons.
   const [addons, setAddons] = useState<string[] | null>(null);
   const [launch, setLaunch] = useState(true);
   const [minutes, setMinutes] = useState(DEFAULT_LAUNCHED_LENGTH.minutes);
@@ -59,7 +59,7 @@ export function TokenForm({ agent, onIssued, onCancel }: Props) {
 
   const issue = () => {
     setStatus(ISSUING);
-    issueToken({ agent: agent.name, boards, minutes, task: task.trim(), launch, ...(addons ? { addons } : {}) })
+    issueToken({ assistant: assistant.name, boards, minutes, task: task.trim(), launch, ...(addons ? { addons } : {}) })
       .then(onIssued)
       .catch((error) => setStatus(error instanceof Error ? error.message : String(error)));
   };
@@ -80,7 +80,7 @@ export function TokenForm({ agent, onIssued, onCancel }: Props) {
           active={boards[0] === ALL_BOARDS}
           onPick={() => setBoards([ALL_BOARDS])}
         />
-        {agent.boards.map((slug) => (
+        {assistant.boards.map((slug) => (
           <WordChoice
             key={slug}
             label={slug}
@@ -90,11 +90,11 @@ export function TokenForm({ agent, onIssued, onCancel }: Props) {
           />
         ))}
       </p>
-      {agent.addons.length > 0 && (
+      {assistant.addons.length > 0 && (
         <p className="word-list is-ovals" role="group" aria-label="add-ons it may use">
           <span className="quiet">add-ons</span>
           <WordChoice label="all its add-ons" look="oval" active={addons === null} onPick={() => setAddons(null)} />
-          {agent.addons.map((name) => (
+          {assistant.addons.map((name) => (
             <WordChoice
               key={name}
               label={name}

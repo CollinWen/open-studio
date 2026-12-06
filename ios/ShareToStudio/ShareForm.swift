@@ -2,7 +2,7 @@
  * ShareForm: what you see after choosing "Open Studio" in the share sheet,
  * built the same way as a page on the site: the site name with cancel and
  * save, a double rule, what's being added (its picture and title), the board
- * it goes on as a section line (with the agents signed on to it), one shaded
+ * it goes on as a section line (with the assistants signed on to it), one shaded
  * control band (made by me / inspiration, private / unlisted / public, and
  * "builds on" behind the caret), then a note on why it's here.
  * Notes and photos show an editable title instead of a fixed one.
@@ -98,8 +98,8 @@ struct ShareForm: View {
                 Text(problem).foregroundStyle(StudioStyle.inkSoft)
             } else if model.boards.isEmpty {
                 LoadingWord(text: "loading boards")
-            } else if let agents = model.pickedBoard?.agents, !agents.isEmpty {
-                Text("with " + agents.joined(separator: ", ")).foregroundStyle(StudioStyle.inkSoft)
+            } else if let assistants = model.pickedBoard?.assistants, !assistants.isEmpty {
+                Text("with " + assistants.joined(separator: ", ")).foregroundStyle(StudioStyle.inkSoft)
             }
         }
         .padding(.bottom, StudioStyle.line / 2)

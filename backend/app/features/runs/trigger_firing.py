@@ -1,14 +1,14 @@
 """
-Trigger firing: the studio starting a run for an agent on its own when one of
-its triggers (agents/triggers.py) matches what just happened: a comment
+Trigger firing: the studio starting a run for an assistant on its own when one of
+its triggers (assistants/triggers.py) matches what just happened: a comment
 addressed to it, a new entry on its boards, or a schedule coming due. The
 run's task says what happened, then how the owner wants it to respond (the
 trigger's instructions); it is short (TRIGGER_RUN_MINUTES) and its sandbox is
 started on the launcher.
 
-The guards, so agents can't keep starting each other:
-  - never for a paused agent, nor for what an agent did itself
-  - at most TRIGGER_RUNS_PER_DAY triggered runs per agent a day, and one live at a
+The guards, so assistants can't keep starting each other:
+  - never for a paused assistant, nor for what an assistant did itself
+  - at most TRIGGER_RUNS_PER_DAY triggered runs per assistant a day, and one live at a
     time (a mention while one is live waits in its inbox for the next run)
   - each triggered run is one hand-off deeper than the run whose comment or entry
     started it (the owner's at 0); none past TRIGGER_DEPTH_MAX
@@ -24,9 +24,9 @@ from datetime import datetime, timedelta, timezone
 from sqlmodel import Session
 
 from app.config import settings
-from app.features.agents import service as agents_service
-from app.features.agents import triggers as triggers_service
-from app.features.agents.models import Agent, AgentTrigger
+from app.features.assistants import service as assistants_service
+from app.features.assistants import triggers as triggers_service
+from app.features.assistants.models import Assistant, AssistantTrigger
 from app.features.runs import launcher, service as runs_service
 from app.features.runs.schemas import ALL_BOARDS
 from app.integrations import fly_machines
@@ -47,7 +47,7 @@ def fire_for_comment(
     board: str,
     text: str,
 ) -> list[str]:
-    """Start a run for each agent the comment addresses that has a matching mention trigger."""
+    """Start a run for each assistant the comment addresses that has a matching mention trigger."""
     happened = (
         f'@{writer} wrote to you on "{entry_title}" (entry {entry_id}, on {board}), comment {comment_id}:\n'
         f'"{text}"\n'
@@ -60,13 +60,13 @@ def fire_for_comment(
 def fire_for_entry(
     db: Session, board: str, entry_id: str, title: str, tags: list[str], added_by: str, run_id: str | None
 ) -> list[str]:
-    """Start a run for each agent on the entry's board with a matching new-entry trigger."""
-    adder = added_by.removeprefix("agent:")
+    """Start a run for each assistant on the entry's board with a matching new-entry trigger."""
+    adder = added_by.removeprefix("assistant:")
     happened = (
         f'A new entry on {board}, added by {added_by}: "{title}" (entry {entry_id}). Read it (get_entry). '
         "If it's nothing for you, finish the run straight away."
     )
-    names = [agent.name for agent in agents_service.list_agents(db) if board in agent.boards]
+    names = [assistant.name for assistant in assistants_service.list_assistants(db) if board in assistant.boards]
     return _fire(db, "entry", names, adder, run_id, board, happened, tags={tag.lower() for tag in tags})
 
 
@@ -76,10 +76,10 @@ def fire_due_schedules(db: Session, now: datetime) -> list[str]:
     for trigger in triggers_service.list_triggers(db, kind="schedule"):
         if not trigger.active or not _is_due(trigger, now):
             continue
-        agent = agents_service.get_agent(db, trigger.agent)
+        assistant = assistants_service.get_assistant(db, trigger.assistant)
         happened = f"Your scheduled run ({_days_and_time(trigger)} UTC)."
-        if agent is not None and _launcher_ready() and _may_start(db, agent):
-            run_id = _start(db, agent, trigger, trigger.boards or [ALL_BOARDS], happened, depth=1, now=now)
+        if assistant is not None and _launcher_ready() and _may_start(db, assistant):
+            run_id = _start(db, assistant, trigger, trigger.boards or [ALL_BOARDS], happened, depth=1, now=now)
             started += [run_id] if run_id else []
         triggers_service.note_fired(db, trigger, now)
     return started
@@ -103,22 +103,22 @@ def _fire(
         return []
     started = []
     for name in dict.fromkeys(names):
-        agent = agents_service.get_agent(db, name)
-        if agent is None or name == source or not _may_start(db, agent):
+        assistant = assistants_service.get_assistant(db, name)
+        if assistant is None or name == source or not _may_start(db, assistant):
             continue
-        boards = agents_service.agent_boards(db, agent)
+        boards = assistants_service.assistant_boards(db, assistant)
         trigger = next(
             (one for one in triggers_service.list_triggers(db, name, kind) if _matches(one, board, boards, source, tags)),
             None,
         )
         if trigger is not None:
-            run_id = _start(db, agent, trigger, [board], happened, depth, datetime.now(timezone.utc))
+            run_id = _start(db, assistant, trigger, [board], happened, depth, datetime.now(timezone.utc))
             started += [run_id] if run_id else []
     return started
 
 
-def _matches(trigger: AgentTrigger, board: str, agent_boards: list[str], source: str, tags: set[str] | None) -> bool:
-    if not trigger.active or board not in (trigger.boards or agent_boards):
+def _matches(trigger: AssistantTrigger, board: str, assistant_boards: list[str], source: str, tags: set[str] | None) -> bool:
+    if not trigger.active or board not in (trigger.boards or assistant_boards):
         return False
     if trigger.from_authors and source not in trigger.from_authors:
         return False
@@ -126,17 +126,17 @@ def _matches(trigger: AgentTrigger, board: str, agent_boards: list[str], source:
 
 
 def _start(
-    db: Session, agent: Agent, trigger: AgentTrigger, boards: list[str], happened: str, depth: int, now: datetime
+    db: Session, assistant: Assistant, trigger: AssistantTrigger, boards: list[str], happened: str, depth: int, now: datetime
 ) -> str | None:
     task = happened
     if trigger.instructions:
         task += f"\n\nHow to respond, from the owner:\n{trigger.instructions}"
     try:
         run, token = runs_service.issue_run(
-            db, agent, boards, None, settings.trigger_run_minutes, f"{TRIGGERED}{trigger.kind}", task, depth
+            db, assistant, boards, None, settings.trigger_run_minutes, f"{TRIGGERED}{trigger.kind}", task, depth
         )
     except runs_service.RunNotAllowedError as error:
-        log.info("Trigger %s didn't start a run for %s: %s", trigger.id, agent.name, error)
+        log.info("Trigger %s didn't start a run for %s: %s", trigger.id, assistant.name, error)
         return None
     triggers_service.note_fired(db, trigger, now)
     launcher.launch_run(run.id, token, settings.public_api_url.rstrip("/"))
@@ -147,14 +147,14 @@ def _launcher_ready() -> bool:
     return fly_machines.is_configured() and bool(settings.public_api_url)
 
 
-def _may_start(db: Session, agent: Agent) -> bool:
-    if not agent.active or runs_service.has_live_run_started_by(db, agent, TRIGGERED):
+def _may_start(db: Session, assistant: Assistant) -> bool:
+    if not assistant.active or runs_service.has_live_run_started_by(db, assistant, TRIGGERED):
         return False
     a_day_ago = datetime.now(timezone.utc) - timedelta(days=1)
-    return runs_service.count_runs_started_since(db, agent, TRIGGERED, a_day_ago) < settings.trigger_runs_per_day
+    return runs_service.count_runs_started_since(db, assistant, TRIGGERED, a_day_ago) < settings.trigger_runs_per_day
 
 
-def _is_due(trigger: AgentTrigger, now: datetime) -> bool:
+def _is_due(trigger: AssistantTrigger, now: datetime) -> bool:
     hours, minutes = (int(part) for part in trigger.time.split(":"))
     due = now.replace(hour=hours, minute=minutes, second=0, microsecond=0)
     if now.weekday() not in trigger.days or now < due:
@@ -168,5 +168,5 @@ def _is_due(trigger: AgentTrigger, now: datetime) -> bool:
 DAY_NAMES = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
-def _days_and_time(trigger: AgentTrigger) -> str:
+def _days_and_time(trigger: AssistantTrigger) -> str:
     return f"{', '.join(DAY_NAMES[day] for day in trigger.days)} at {trigger.time}"

@@ -1,17 +1,17 @@
 /**
- * TriggerList: an agent's triggers, what starts a run for it on its own, as
+ * TriggerList: an assistant's triggers, what starts a run for it on its own, as
  * a Ledger: when (a sentence: "when mentioned by you", "Mon, Fri at 09:00
  * UTC"), where (which of its boards), how it should respond (the owner's
  * instructions, or a quiet "no instructions"), and when it last started a
  * run. A trigger that's turned off fades. Each row links to its window
  * (?trigger=<id>) to change it.
  *
- * Used by AgentDetail ("triggers").
+ * Used by AssistantDetail ("triggers").
  */
 
 import { Ledger } from "../../components/Ledger";
 import { LedgerRow } from "../../components/LedgerRow";
-import type { Trigger } from "../../types/agent";
+import type { Trigger } from "../../types/assistant";
 import { formatTimeAgo } from "../entries/formatTimeAgo";
 import { describeTriggerWhen, describeTriggerWhere } from "./describeTrigger";
 

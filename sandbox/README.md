@@ -1,16 +1,16 @@
 # Sandbox
 
-The harness image: what every agent sandbox has before a run starts. Pi
+The harness image: what every assistant sandbox has before a run starts. Pi
 (the pi coding agent), git, curl and python, and a start script. Nothing in
 it knows about a particular run, and it holds no keys.
 
-An agent's sandbox has three layers, each set by a different hand:
+An assistant's sandbox has three layers, each set by a different hand:
 
 | Layer | Set by | Holds |
 |---|---|---|
 | Harness | Whoever runs the sandbox (this image, plus what you pass in) | Pi, its model and its model key (e.g. `OPENROUTER_API_KEY`) |
-| Run | The studio, at start, from the agent's settings and the run's token | The run's prompt, its AGENTS.md (each add-on and how to use it), its skills, the studio's MCP server (on the token), the tools it may use |
-| Grants | The owner, on the studio's agents and add-ons pages | Boards, skills, add-ons: checked by the studio on every call (and by Composio, for its own) |
+| Run | The studio, at start, from the assistant's settings and the run's token | The run's prompt, its AGENTS.md (each add-on and how to use it), its skills, the studio's MCP server (on the token), the tools it may use |
+| Grants | The owner, on the studio's assistants and add-ons pages | Boards, skills, add-ons: checked by the studio on every call (and by Composio, for its own) |
 
 The studio never sees the harness's keys, and the sandbox never sees the
 studio's. At start, `start-run.sh` fetches the run's setup script with the
@@ -19,14 +19,14 @@ run token alone (`GET /api/runs/current/sandbox.sh?harness=pi`, see
 into `./open-studio-run-<id>/`, sets `OPEN_STUDIO_API_URL`, `OPEN_STUDIO_MCP_URL`
 and `OPEN_STUDIO_RUN` for the harness, and starts Pi there.
 
-## Keys: the agent gets tools, not keys
+## Keys: the assistant gets tools, not keys
 
-| What the agent needs | Where its key lives |
+| What the assistant needs | Where its key lives |
 |---|---|
 | Its model (OpenRouter, ...) | The harness layer: this container's environment (`docker run -e`, or the sandbox app's Fly secrets) |
 | The studio | The run token, in `OPEN_STUDIO_TOKEN`; it stops working when the run ends |
-| Outside services' APIs (email, Exa, ...) | Composio, never the sandbox: the agent calls them as add-ons through the studio (`backend/README.md`, Add-ons) |
-| A program in the sandbox that reads a key itself (a CLI) | The harness layer too, kept apart per agent: run each agent's sandboxes from its own Fly app (or image) holding only that agent's keys. The studio never stores them |
+| Outside services' APIs (email, Exa, ...) | Composio, never the sandbox: the assistant calls them as add-ons through the studio (`backend/README.md`, Add-ons) |
+| A program in the sandbox that reads a key itself (a CLI) | The harness layer too, kept apart per assistant: run each assistant's sandboxes from its own Fly app (or image) holding only that assistant's keys. The studio never stores them |
 | `git push` | Planned: one-hour GitHub App tokens limited to a grant's repositories, which a git credential helper asks the studio for with the run token. Until then, Composio's GitHub tools (new repositories, files, issues), or a harness-layer key for a bot account that can reach only those repositories |
 
 ## Files
@@ -50,14 +50,14 @@ docker run --rm \
   open-studio-sandbox
 ```
 
-The agent runs as the image's unprivileged `node` user, so it can't change Pi or
+The assistant runs as the image's unprivileged `node` user, so it can't change Pi or
 the start script. Pi picks its model from its own settings. To choose one, mount
 `/home/node/.pi/agent/settings.json` (`{"defaultProvider": "openrouter", "defaultModel": "…"}`)
 or bake it into an image built on this one.
 
 ## Started by the studio (the launcher)
 
-The studio can start a run's sandbox itself: when one of an agent's
+The studio can start a run's sandbox itself: when one of an assistant's
 triggers fires (a mention, a new entry on its board, a schedule) or when
 the owner starts a run "on the launcher". Such a run is short (two hours
 at most); when it's done the studio retires its token and stops the

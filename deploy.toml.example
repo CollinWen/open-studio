@@ -17,13 +17,13 @@ access_key_id = ""               # from the R2 API token
 secret_access_key = ""
 bucket = "open-studio-media"
 
-[agents]
-# Where agents' skills are read from (AGENT_RESOURCES): GitHub folders at a branch, comma separated.
+[assistants]
+# Where assistants' skills are read from (ASSISTANT_RESOURCES): GitHub folders at a branch, comma separated.
 # Left out, a deploy from GitHub Actions uses this repo's skills/ at the commit it deploys.
 # resources = "github:CollinWen/open-studio@main/skills"
 
 [composio]
-# Optional: add-ons that are outside services' tools (email, Exa, ...), which agents use through
+# Optional: add-ons that are outside services' tools (email, Exa, ...), which assistants use through
 # the studio and Composio runs. Leave empty for none; connect accounts on the studio's add-ons page.
 api_key = ""                     # Composio project → Settings → API key
 # user_id = "open-studio"        # the Composio user your connected accounts belong to
@@ -41,4 +41,4 @@ fly_api_token = ""               # fly tokens create deploy -a <fly_app>: reache
 [secrets]
 owner_token = ""                 # your admin password; long and random
 openrouter_api_key = ""
-# run_token_secret = ""          # optional: signs agents' run tokens (default: made from owner_token)
+# run_token_secret = ""          # optional: signs assistants' run tokens (default: made from owner_token)

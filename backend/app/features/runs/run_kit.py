@@ -1,33 +1,33 @@
 """
-Run kit: everything a harness needs to set an agent to work on a run, in one
+Run kit: everything a harness needs to set an assistant to work on a run, in one
 reply. The token, the studio's MCP and API addresses (how to connect) and the
-prompt (who the agent is: its manifest and skills; the run's boards,
-add-ons and end time; the rules every agent works by) work with any
+prompt (who the assistant is: its manifest and skills; the run's boards,
+add-ons and end time; the rules every assistant works by) work with any
 harness: an MCP client, a box that calls an LLM with these tools, or plain
 HTTP. Per harness (Pi, Claude Code), `setups` holds one line to paste in an
 empty folder where that harness is installed: it fetches the run's sandbox
-setup with the token (sandbox_setup.py) and starts the agent there.
+setup with the token (sandbox_setup.py) and starts the assistant there.
 
 The prompt holds what stays the same from run to run, and the run's task
 when it has one (the owner's note, or what set it off: trigger_firing.py); without one,
-whatever runs the agent says what to do this session.
+whatever runs the assistant says what to do this session.
 Used by runs/service.py.
 """
 
 import shlex
 
 from app.config import settings
-from app.features.agents.models import Agent
+from app.features.assistants.models import Assistant
 from app.features.runs.models import Run
 from app.features.runs.sandbox_setup import HARNESSES, TOKEN_VARIABLE
 from app.features.runs.schemas import ALL_BOARDS, HarnessSetup, RunKit, RunOut
 
-# Every agent loads these, beside the skills its owner picked for it.
+# Every assistant loads these, beside the skills its owner picked for it.
 BASE_SKILLS = ("open-studio", "studio-collaborator", "reporting-run-status", "navigating-boards")
 
 
 def build_kit(
-    run_out: RunOut, run: Run, agent: Agent, token: str, api_url: str, sandbox_services: list[str]
+    run_out: RunOut, run: Run, assistant: Assistant, token: str, api_url: str, sandbox_services: list[str]
 ) -> RunKit:
     api_url = api_url.rstrip("/")
     sandbox_url = f"{api_url}/api/runs/current/sandbox.sh"
@@ -43,20 +43,20 @@ def build_kit(
         token=token,
         mcp_url=f"{api_url}/mcp",
         api_url=api_url,
-        prompt=build_prompt(run, agent, api_url),
+        prompt=build_prompt(run, assistant, api_url),
         sandbox_url=sandbox_url,
         setups=setups,
     )
 
 
-def run_addon_names(run: Run, agent: Agent) -> list[str]:
-    """The run's add-ons its agent still has: taking one off the agent takes it off its live runs too."""
-    return [name for name in run.addons if name in agent.addons]
+def run_addon_names(run: Run, assistant: Assistant) -> list[str]:
+    """The run's add-ons its assistant still has: taking one off the assistant takes it off its live runs too."""
+    return [name for name in run.addons if name in assistant.addons]
 
 
-def run_skill_names(agent: Agent) -> list[str]:
-    """The skills a run works with: the base two, then its agent's own."""
-    return list(dict.fromkeys([*BASE_SKILLS, *agent.skills]))
+def run_skill_names(assistant: Assistant) -> list[str]:
+    """The skills a run works with: the base two, then its assistant's own."""
+    return list(dict.fromkeys([*BASE_SKILLS, *assistant.skills]))
 
 
 def _sandbox_line(token: str, script_url: str) -> str:
@@ -77,9 +77,9 @@ def _task_section(run: Run) -> str:
             "Do that, within your manifest; when it's done, finish the run.")
 
 
-def build_prompt(run: Run, agent: Agent, api_url: str) -> str:
+def build_prompt(run: Run, assistant: Assistant, api_url: str) -> str:
     """The run's instructions, given to the model as its first message."""
-    addons = ", ".join(run_addon_names(run, agent)) or "none"
+    addons = ", ".join(run_addon_names(run, assistant)) or "none"
     if run.boards == [ALL_BOARDS]:
         boards = "every board you're signed on to (list_boards shows them)"
         first_read = "For each board you work on, start with get_board_brief, then read_plans and read_comments for it."
@@ -90,13 +90,13 @@ def build_prompt(run: Run, agent: Agent, api_url: str) -> str:
         first_read = f"Start with {first_read}, then read_plans and read_comments for each."
         reach = f"{boards} only"
     session_sites = f" (on {', '.join(settings.session_link_sites)})" if settings.session_link_sites else ""
-    skills = ", ".join(run_skill_names(agent))
+    skills = ", ".join(run_skill_names(assistant))
     return f"""\
-You are {run.agent}, an agent working for an Open Studio (one person's collection of their
+You are {run.assistant}, an assistant working for an Open Studio (one person's collection of their
 work and interests, split into boards), on run {run.id}.
 
 Your manifest, from the owner: what you're for and how you work.
-{agent.manifest.strip() or "(none yet: work as the boards' briefs ask)"}
+{assistant.manifest.strip() or "(none yet: work as the boards' briefs ask)"}
 
 Boards: {boards}. {first_read}
 Add only what fits a board's brief, building on what's already there.
@@ -113,8 +113,8 @@ Work in the open: set_status when you start (and as the work changes; the report
 your thoughts, findings and questions on the entry they're about (comment_on_entry; a
 question about no entry yet: ask_question). The owner answers in the entry's comments:
 read_comments for your own questions before you start. Comments are private.
-You work beside other agents (list_agents: what each is for and can use). Comments
-addressed to you are your inbox: read_comments(mentioning="{run.agent}") before you plan,
+You work beside other assistants (list_assistants: what each is for and can use). Comments
+addressed to you are your inbox: read_comments(mentioning="{run.assistant}") before you plan,
 and answer each with comment_on_entry(reply_to=...). To hand a teammate work or ask them,
 write @their-name in a comment on the entry it's about, saying what you want back.
 If your harness has a link to this session{session_sites}, a page where it can be watched,

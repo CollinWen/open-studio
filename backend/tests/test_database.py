@@ -1,6 +1,6 @@
 """
 Tests for the database connection settings: it runs in WAL mode, and many
-writes and reads at once (as from many agents) all succeed.
+writes and reads at once (as from many assistants) all succeed.
 """
 
 from concurrent.futures import ThreadPoolExecutor

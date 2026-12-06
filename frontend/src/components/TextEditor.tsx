@@ -1,7 +1,7 @@
 /**
  * TextEditor: the one field for writing more than a line, used everywhere
  * the site takes running text (an entry's notes, a board's brief, a tag's
- * description, an agent's manifest). It grows with what you write instead of
+ * description, an assistant's manifest). It grows with what you write instead of
  * scrolling inside itself, and reads markdown: **bold**, *italic*, `code`,
  * [links](address), lists, quotes and headings.
  *

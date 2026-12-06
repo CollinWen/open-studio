@@ -4,8 +4,8 @@ harness, from its token alone: the files for the run's own folder (its
 prompt, its AGENTS.md, its skills, how to reach the studio), the studio's
 addresses for the harness's environment, and the command that starts the
 harness there with only the run's tools. The skills are the run's
-(open-studio, studio-collaborator, reporting-run-status, navigating-boards and its agent's), read from
-the agent resources, files and all.
+(open-studio, studio-collaborator, reporting-run-status, navigating-boards and its assistant's), read from
+the assistant resources, files and all.
 
 Holds no secret: the token stays in the sandbox's OPEN_STUDIO_TOKEN. The
 harness itself and its model key belong to the sandbox, never the studio.
@@ -39,7 +39,7 @@ def build_sandbox_setup(
 ) -> SandboxSetup:
     """The setup for this run in this harness. `sandbox_services` are the sandbox's own tools its
     add-ons allow (web, code, github). Raises skills_service.UnknownSkillsError if a skill the
-    run needs isn't in the agent resources any more."""
+    run needs isn't in the assistant resources any more."""
     parts = HARNESSES[harness]
     mcp_url = f"{api_url}/mcp"
     skills = skills_service.find_skills(skill_names)

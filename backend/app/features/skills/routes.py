@@ -1,11 +1,11 @@
 """
 Skill endpoints:
 
-  GET /api/skills   every skill the studio can give an agent, read from the
-                    agent resources (AGENT_RESOURCES): name, description and
+  GET /api/skills   every skill the studio can give an assistant, read from the
+                    assistant resources (ASSISTANT_RESOURCES): name, description and
                     where it came from (owner only)
 
-An agent's picks are saved on the agent (agents/routes.py); each run's
+An assistant's picks are saved on the assistant (assistants/routes.py); each run's
 skills reach its sandbox with its setup (GET /api/runs/{id}/sandbox).
 """
 

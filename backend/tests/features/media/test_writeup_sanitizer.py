@@ -147,6 +147,6 @@ def test_unclosed_tags_are_closed():
 
 
 def test_the_skills_example_write_up_keeps_everything():
-    """skills/studio-writeup/example.html shows agents what survives; it must survive whole."""
+    """skills/studio-writeup/example.html shows assistants what survives; it must survive whole."""
     example = Path(__file__).resolve().parents[4] / "skills" / "studio-writeup" / "example.html"
     assert sanitize_writeup(example.read_text()).removed == []

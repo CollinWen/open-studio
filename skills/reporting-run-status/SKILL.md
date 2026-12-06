@@ -7,7 +7,7 @@ description: How a run on an Open Studio reports what it's doing, from first cal
 
 Every run has a **state**, which the studio keeps, and a **status**, which you
 keep. The owner sees both on the run's page and beside your name on your
-agent's page, often for several runs at once. Your status is how they tell
+assistant's page, often for several runs at once. Your status is how they tell
 what each one is doing without opening it.
 
 ## The states (the studio sets these)

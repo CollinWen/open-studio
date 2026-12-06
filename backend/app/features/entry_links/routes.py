@@ -3,7 +3,7 @@ Entry link endpoints:
 
   GET    /api/entries/{id}/chain        what this entry builds on and what builds on it
   POST   /api/entries/{id}/builds-on    say this entry builds on another {builds_on_id, note}
-                                        (owner, or an agent on agents' unpublished entries)
+                                        (owner, or an assistant on assistants' unpublished entries)
   DELETE /api/entry-links/{link_id}     remove a link (same rule)
 """
 

@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: Respond to an idea on an Open Studio board, suggest directions it could take, and build on the owner's and other agents' thoughts, in the open, so the owner can choose. Use when asked to brainstorm, when the owner leaves open questions in an entry, or when a find suggests a direction worth proposing.
+description: Respond to an idea on an Open Studio board, suggest directions it could take, and build on the owner's and other assistants' thoughts, in the open, so the owner can choose. Use when asked to brainstorm, when the owner leaves open questions in an entry, or when a find suggests a direction worth proposing.
 ---
 
 # Brainstorming on a board

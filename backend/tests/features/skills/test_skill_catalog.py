@@ -36,10 +36,10 @@ def _archive(files: dict[str, bytes]) -> bytes:
 
 @pytest.fixture
 def sources(monkeypatch):
-    """Point AGENT_RESOURCES at the given sources for one test, reading them afresh."""
+    """Point ASSISTANT_RESOURCES at the given sources for one test, reading them afresh."""
 
     def use(*names: str):
-        monkeypatch.setattr(service, "settings", replace(settings, agent_resources=names))
+        monkeypatch.setattr(service, "settings", replace(settings, assistant_resources=names))
         service.forget_catalog()
 
     yield use
@@ -79,10 +79,10 @@ def test_a_github_source_is_read_from_its_archive(sources, monkeypatch):
         return files_in_archive(archive, folder)
 
     monkeypatch.setattr(skill_sources, "read_github_folder", read_github_folder)
-    sources("github:someone/agent-resources@main/skills")
+    sources("github:someone/assistant-resources@main/skills")
     skills = service.list_skills()
-    assert asked == [("someone", "agent-resources", "main", "skills")]
-    assert [(skill.name, skill.source) for skill in skills] == [("exa-search", "github:someone/agent-resources@main/skills")]
+    assert asked == [("someone", "assistant-resources", "main", "skills")]
+    assert [(skill.name, skill.source) for skill in skills] == [("exa-search", "github:someone/assistant-resources@main/skills")]
     assert set(service.find_skills(["exa-search"])[0].files) == {"SKILL.md", "scripts/search.sh"}
 
 
@@ -103,7 +103,7 @@ def test_an_unreadable_source_keeps_the_last_catalog_or_says_so(sources, monkeyp
     sources(str(REPO_SKILLS_DIR))
     names = [skill.name for skill in service.list_skills()]
     # The source breaks once the catalog is due to be read again: the last good one is kept.
-    monkeypatch.setattr(service, "settings", replace(settings, agent_resources=("/no/such/folder",)))
+    monkeypatch.setattr(service, "settings", replace(settings, assistant_resources=("/no/such/folder",)))
     monkeypatch.setattr(service, "_read_again_at", 0.0)
     assert [skill.name for skill in service.list_skills()] == names
 

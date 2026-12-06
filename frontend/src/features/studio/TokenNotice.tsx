@@ -6,7 +6,7 @@
  * environment, mcp, http and the prompt. Closing the window forgets the
  * token for good.
  *
- * Used by AgentManager, in a PaperWindow, after TokenForm. The setups'
+ * Used by AssistantManager, in a PaperWindow, after TokenForm. The setups'
  * text is built in tokenSetups.ts.
  */
 
@@ -33,7 +33,7 @@ export function TokenNotice({ kit, onDone }: Props) {
   return (
     <div className="studio-form token-notice">
       <p>
-        {run.agent}'s token for run {run.id} (on {boards}, {addons}), until{" "}
+        {run.assistant}'s token for run {run.id} (on {boards}, {addons}), until{" "}
         {parseServerTime(run.expires_at).toLocaleString()}. It is shown only now: copy it before you close this.
       </p>
       <pre>{kit.token}</pre>

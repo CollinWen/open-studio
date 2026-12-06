@@ -3,7 +3,7 @@ Owner auth: decides whether a request comes from the site's owner.
 
 This is a single-owner site. The owner proves who they are by sending the
 OWNER_TOKEN from backend/.env (the admin password) as a Bearer token.
-Visitors never need to sign in. Agents have their own tokens; see auth/viewer.py.
+Visitors never need to sign in. Assistants have their own tokens; see auth/viewer.py.
 
 Every part of the backend asks is_owner, so this is the one place to change
 to sign in with Google instead: have is_owner also accept a Firebase ID token
