@@ -26,3 +26,13 @@ def test_without_openrouter_only_the_common_ones(monkeypatch):
     monkeypatch.setattr(model_catalog, "_fetch_lists", lambda: (None, None))
     choices, live = model_catalog.models_for("embedding")
     assert not live and [model for model, _ in choices] == model_catalog.COMMON["embedding"]
+
+
+def test_a_failed_read_is_not_tried_again_at_once(monkeypatch):
+    calls = []
+    monkeypatch.setattr(model_catalog, "_read", lambda path: calls.append(path))
+    model_catalog.forget_kept_lists()
+    model_catalog.models_for("text")
+    model_catalog.models_for("vision")
+    assert calls == ["/models", "/embeddings/models"]
+    model_catalog.forget_kept_lists()

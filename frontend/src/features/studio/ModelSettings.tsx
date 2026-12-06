@@ -74,8 +74,11 @@ function ModelJobField({ job: first }: { job: ModelJob }) {
           aria-label={`${job.job} model`}
           onChange={(event) => {
             setModel(event.target.value);
-            // Picking from the list fills the whole id at once: save it then.
-            if (job.choices.some((choice) => choice.id === event.target.value)) save(event.target.value);
+            // A pick from the list arrives without a typing kind; save it then. Typed ids wait for
+            // enter or a click away, so "openai/gpt-4o" isn't saved on the way to "openai/gpt-4o-mini".
+            const typing = (event.nativeEvent as InputEvent).inputType;
+            const picked = !typing || typing === "insertReplacementText";
+            if (picked && job.choices.some((choice) => choice.id === event.target.value)) save(event.target.value);
           }}
           onBlur={() => save(model)}
           onKeyDown={(event) => event.key === "Enter" && save(model)}

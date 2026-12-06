@@ -3,9 +3,10 @@ Model catalog: the models on OpenRouter that can do each kind of job (text,
 vision, embedding, tools), for the settings page's pick lists. A few common
 ones come first; the rest of OpenRouter's live list follows.
 
-The live list is fetched from OpenRouter's public lists and kept for an hour,
-only when the studio has an OpenRouter key (without one no model runs anyway,
-and tests never reach OpenRouter). If OpenRouter can't be reached, the common ones alone are
+The live list is fetched from OpenRouter's public lists and kept for an hour
+(a failed read is tried again after five minutes), only when the studio has
+an OpenRouter key (without one no model runs anyway, and tests never reach
+OpenRouter). If OpenRouter can't be reached, the common ones alone are
 offered and any model id is accepted.
 Used by model_settings/service.py.
 """
@@ -19,6 +20,9 @@ from app.integrations.openrouter_http import get_from_openrouter, is_configured
 log = logging.getLogger(__name__)
 
 KEEP_SECONDS = 3600
+# After a failed read, wait this long before trying OpenRouter again, so the settings page
+# doesn't wait on a dead connection every time it opens.
+RETRY_SECONDS = 300
 
 # A short list per kind, shown first. Picked for being cheap, quick and widely used.
 COMMON: dict[str, list[str]] = {
@@ -89,7 +93,8 @@ def _can_do(model: dict, needs: str) -> bool:
 def _fetch_lists() -> tuple[list[dict] | None, list[tuple[str, str]] | None]:
     """OpenRouter's chat models and its embedding models, each None if it couldn't be read."""
     with _lock:
-        if time.monotonic() - float(_kept["at"]) < KEEP_SECONDS and _kept["models"] is not None:
+        age = time.monotonic() - float(_kept["at"])
+        if _kept["at"] and age < (KEEP_SECONDS if _kept["models"] is not None else RETRY_SECONDS):
             return _kept["models"], _kept["embeddings"]  # type: ignore[return-value]
         chat = _read("/models")
         embedding_list = _read("/embeddings/models")
@@ -98,8 +103,7 @@ def _fetch_lists() -> tuple[list[dict] | None, list[tuple[str, str]] | None]:
             if embedding_list is not None
             else None
         )
-        if chat is not None:
-            _kept.update(at=time.monotonic(), models=chat, embeddings=embeddings)
+        _kept.update(at=time.monotonic(), models=chat, embeddings=embeddings)
         return chat, embeddings
 
 
