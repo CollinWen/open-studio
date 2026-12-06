@@ -1,38 +1,43 @@
 /**
- * AssistantDetail ( /studio/assistants/<id> ): one assistant, laid out like an entry's
- * page under its name (StudioPage sets the name as the intro). The control
- * band holds what the owner does with it: start a run (on the launcher, or
- * by hand with a token), change it, pause or resume it; behind the caret,
- * read its AGENTS.md or remove it (each opens a window, AssistantWindows). Then
- * its parts, each with its own address (?part=):
+ * AssistantDetail ( /studio/assistants/<id> ): one assistant on one page,
+ * under its name (StudioPage sets the name as the intro). The control band
+ * holds what the owner does with it: start a run (on the launcher, or by
+ * hand with a token), change it, pause or resume it; behind the caret,
+ * remove it. Then, laid out like an entry's page, a narrow column of facts
+ * that stays in view, with links to the page's parts (AssistantFacts),
+ * beside its parts, each in a frame (FramedSection) with what acts on it:
  *
- *   about     a narrow column of facts (its id, what it's doing now from its
- *             live runs, how many are running, its last run, when it was last
- *             seen, its boards, add-ons and skills) beside what it's for and
- *             its manifest
- *   triggers  what starts a run for it on its own, and how it should respond
- *             (TriggerList; a plus adds one)
- *   runs      its runs, live ones first (RunList)
- *   comments  what it wrote on entries (CommentList)
+ *   now            paused, idle or its live runs, and what a change does to
+ *                  them (AssistantNow)
+ *   what it's for  its one line and manifest; "change"
+ *   triggers       what starts a run for it on its own (TriggerList); a plus
+ *   runs           its latest runs, live ones first, and a link to all
+ *   comments       what it wrote lately, and a link to all
+ *   AGENTS.md      what its next run gets, shown whole (AgentsMdView)
  *
+ * An old address naming a part (?part=runs) scrolls to its frame.
  * Used by StudioPage, which loads the assistants, boards, add-ons and runs;
  * this loads the assistant's triggers and comments.
  */
 
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { fetchTriggers, removeAssistant, updateAssistant } from "../../api/assistantsApi";
 import { fetchComments } from "../../api/commentsApi";
 import { ControlBand } from "../../components/ControlBand";
+import { FramedSection } from "../../components/FramedSection";
 import { Icon } from "../../components/Icon";
 import { LabelRow } from "../../components/LabelRow";
+import { MarkdownText } from "../../components/MarkdownText";
 import { WordChoice } from "../../components/WordChoice";
 import type { Addon } from "../../types/addon";
 import type { Assistant, Trigger } from "../../types/assistant";
 import type { Comment } from "../../types/comment";
 import type { Board } from "../../types/entry";
 import type { Run } from "../../types/run";
-import { AssistantAbout } from "./AssistantAbout";
+import { AgentsMdView } from "./AgentsMdView";
+import { AssistantFacts } from "./AssistantFacts";
+import { AssistantNow } from "./AssistantNow";
 import { AssistantWindows } from "./AssistantWindows";
 import { CommentList } from "./CommentList";
 import { liveRunsOf } from "./describeAssistantNow";
@@ -41,8 +46,8 @@ import { RunList } from "./RunList";
 import { TriggerList } from "./TriggerList";
 import { useAssistantWindowParam } from "./useAssistantWindowParam";
 
-const PARTS = ["about", "triggers", "runs", "comments"] as const;
-type Part = (typeof PARTS)[number];
+// How many of its runs and comments its page shows; the rest are a link away.
+const LATEST = 5;
 
 interface Props {
   assistant: Assistant;
@@ -56,15 +61,14 @@ interface Props {
 export function AssistantDetail({ assistant, assistants, boards, addons, runs, onChanged }: Props) {
   const windows = useAssistantWindowParam();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const [params] = useSearchParams();
-  const asked = params.get("part") as Part | null;
-  const part: Part = asked && PARTS.includes(asked) ? asked : "about";
   const [triggers, setTriggers] = useState<Trigger[]>([]);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [message, setMessage] = useState("");
   const itsRuns = runs.filter((run) => run.assistant_id === assistant.id);
   const live = liveRunsOf(assistant, runs);
+  const liveFirst = [...itsRuns].sort((a, b) => Number(isLive(b)) - Number(isLive(a)));
+  const name = encodeURIComponent(assistant.name);
 
   const loadTriggers = () => fetchTriggers(assistant.name).then(setTriggers).catch(() => setTriggers([]));
   useEffect(() => {
@@ -73,6 +77,11 @@ export function AssistantDetail({ assistant, assistants, boards, addons, runs, o
       .then(setComments)
       .catch(() => setComments([]));
   }, [assistant.name]);
+
+  const part = params.get("part");
+  useEffect(() => {
+    if (part) document.getElementById(part)?.scrollIntoView();
+  }, [part, comments]);
 
   const act = (action: () => Promise<unknown>, then: () => void = onChanged) =>
     action()
@@ -90,14 +99,12 @@ export function AssistantDetail({ assistant, assistants, boards, addons, runs, o
       },
     );
 
-  const counts: Record<Part, string> = {
-    about: "",
-    triggers: triggers.length ? ` (${triggers.filter((one) => one.active).length} on)` : "",
-    runs: ` (${live.length ? `${live.length} running · ` : ""}${itsRuns.length})`,
-    comments: comments ? ` (${comments.length}${comments.length === 50 ? "+" : ""})` : "",
-  };
-  const partPath = (one: Part) => (one === "about" ? pathname : `${pathname}?part=${one}`);
-  const liveFirst = [...itsRuns].sort((a, b) => Number(isLive(b)) - Number(isLive(a)));
+  const change = (
+    <button type="button" className="square quiet" onClick={() => windows.openAssistantEdit(assistant.name)}>
+      change
+    </button>
+  );
+  const triggersOn = triggers.filter((one) => one.active).length;
 
   return (
     <>
@@ -108,9 +115,7 @@ export function AssistantDetail({ assistant, assistants, boards, addons, runs, o
             <button type="button" className="square is-primary" onClick={() => windows.openTokenIssue(assistant.name)} disabled={!assistant.active}>
               start a run
             </button>
-            <button type="button" className="square quiet" onClick={() => windows.openAssistantEdit(assistant.name)}>
-              change
-            </button>
+            {change}
             <WordChoice
               label={assistant.active ? "pause" : "resume"}
               active={!assistant.active}
@@ -121,9 +126,6 @@ export function AssistantDetail({ assistant, assistants, boards, addons, runs, o
         }
         more={
           <p className="word-list">
-            <button type="button" className="square quiet" onClick={() => windows.openAgentsMd(assistant.name)}>
-              AGENTS.md
-            </button>
             <button type="button" className="square quiet" onClick={remove}>
               remove
             </button>
@@ -131,41 +133,69 @@ export function AssistantDetail({ assistant, assistants, boards, addons, runs, o
         }
       />
       <LabelRow wide>
-        <nav className="word-list detail-parts" aria-label={`${assistant.name}'s parts`}>
-          {PARTS.map((one) => (
-            <Link key={one} to={partPath(one)} className={one === part ? "square is-current" : "square quiet"}>
-              {one}
-              <span className="section-count">{counts[one]}</span>
-            </Link>
-          ))}
-          {part === "triggers" && (
-            <button type="button" className="square quiet" onClick={windows.openNewTrigger} aria-label="add a trigger">
-              <Icon name="plus" />
-            </button>
-          )}
-        </nav>
+        <div className="entry-layout">
+          <AssistantFacts assistant={assistant} />
+          <div className="entry-main">
+            <FramedSection id="now" caption={assistant.active ? `Now (${live.length} running)` : "Now (paused)"}>
+              <AssistantNow assistant={assistant} runs={itsRuns} live={live} />
+            </FramedSection>
+
+            <FramedSection id="manifest" caption="What it's for" actions={change}>
+              {assistant.description && <p className="detail-lead">{assistant.description}</p>}
+              {assistant.manifest ? (
+                <MarkdownText text={assistant.manifest} />
+              ) : (
+                <p className="quiet">No manifest yet: change it to say what this assistant is for.</p>
+              )}
+            </FramedSection>
+
+            <FramedSection
+              id="triggers"
+              caption={`Triggers (${triggersOn} on)`}
+              actions={
+                <button type="button" className="square quiet" onClick={windows.openNewTrigger} aria-label="add a trigger">
+                  <Icon name="plus" />
+                </button>
+              }
+            >
+              <TriggerList triggers={triggers} linkTo={(id) => `?trigger=${id}`} />
+            </FramedSection>
+
+            <FramedSection
+              id="runs"
+              caption={`Runs (${itsRuns.length})`}
+              actions={
+                itsRuns.length > LATEST && (
+                  <Link to={`/studio/runs?assistant=${name}`} className="square quiet">
+                    all {itsRuns.length}
+                  </Link>
+                )
+              }
+            >
+              <RunList runs={liveFirst.slice(0, LATEST)} compact />
+            </FramedSection>
+
+            <FramedSection
+              id="comments"
+              caption={comments ? `Comments (${comments.length}${comments.length === 50 ? "+" : ""})` : "Comments"}
+              actions={
+                comments &&
+                comments.length > LATEST && (
+                  <Link to={`/studio/comments?show=all&assistant=${name}`} className="square quiet">
+                    all
+                  </Link>
+                )
+              }
+            >
+              {comments && (
+                <CommentList comments={comments.slice(0, LATEST)} empty="It hasn't commented on anything yet." />
+              )}
+            </FramedSection>
+
+            <AgentsMdView assistant={assistant.name} version={JSON.stringify(assistant)} />
+          </div>
+        </div>
       </LabelRow>
-      {part === "about" && <AssistantAbout assistant={assistant} runs={itsRuns} live={live} />}
-      {part === "triggers" && (
-        <LabelRow wide>
-          <TriggerList triggers={triggers} linkTo={(id) => `${pathname}?part=triggers&trigger=${id}`} />
-        </LabelRow>
-      )}
-      {part === "runs" && (
-        <LabelRow wide>
-          <RunList runs={liveFirst} compact />
-        </LabelRow>
-      )}
-      {part === "comments" && (
-        <LabelRow wide>
-          {comments && <CommentList comments={comments} empty="It hasn't commented on anything yet." />}
-          {comments && comments.length === 50 && (
-            <p className="detail-more">
-              <Link to={`/studio/comments?show=all&assistant=${encodeURIComponent(assistant.name)}`}>all its comments</Link>
-            </p>
-          )}
-        </LabelRow>
-      )}
       <AssistantWindows
         assistants={assistants}
         boards={boards}

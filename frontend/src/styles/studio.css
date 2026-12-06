@@ -1,8 +1,7 @@
 /*
  * Studio: the owner's pieces (features/studio/). The lines of the studio's
  * forms (entry, add-on, assistant with its add-on instructions, token), the
- * media list editor, an add-on's tools, text shown whole (a token, shown
- * once, and an assistant's AGENTS.md), the cards for assistants and runs, and an
+ * media list editor, an add-on's tools, a token shown whole (once), the cards for assistants and runs, and an
  * assistant's and a run's pages.
  *
  * Part of global.css. The window the forms open in is paper-window.css.
@@ -85,10 +84,9 @@
 }
 
 /* Text shown whole in its window, in the one typeface: a token and its
-   setups, an assistant's AGENTS.md. Lines wrap between words; only a word too
-   long for the line (a token) breaks inside. */
-.token-notice pre,
-.agents-md pre {
+   setups. Lines wrap between words; only a word too long for the line (a
+   token) breaks inside. */
+.token-notice pre {
   margin: 0 0 calc(var(--line) / 2);
   font-family: var(--font);
   font-size: var(--size-small);
@@ -166,14 +164,8 @@ button.studio-card {
   margin: calc(var(--line) / 2) 0 0;
 }
 
-/* An assistant's parts (about · triggers · runs · comments): a line of pick-one
-   words under its control band, a line of room below, the plus beside them. */
-.detail-parts {
-  margin: 0 0 var(--line);
-}
-
 /* A fact with several values on their own lines: an assistant's live runs, each
-   linked by its status. */
+   linked by its status, and the links to its page's parts. */
 .fact-lines {
   display: flex;
   flex-direction: column;
