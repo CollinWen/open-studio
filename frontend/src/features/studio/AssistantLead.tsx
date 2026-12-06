@@ -1,5 +1,5 @@
 /**
- * AssistantLead: the "lead" frame of an assistant's page, where the owner
+ * AssistantLead: the lead lines of an assistant's setup, where the owner
  * sets who manages what, each pick saved at once:
  *
  *   an assistant led by a lead   who leads it (a link), and "give back",
@@ -10,7 +10,7 @@
  *                                assistants it leads; off, which lead (if
  *                                any) should lead it
  *
- * Used by AssistantDetail. The rules (one lead each, a lead is never led) are
+ * Used by AssistantSetup. The rules (one lead each, a lead is never led) are
  * the backend's (assistants/lead_rules.py); a refusal shows beside the picks.
  */
 

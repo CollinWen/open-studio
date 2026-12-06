@@ -169,21 +169,46 @@ button.studio-card {
 
 /* ---- An assistant's page and a run's page (AssistantDetail, RunDetail) ---- */
 
-/* What an assistant is for, or a run's summary: the first thing to read, at the
-   size of an entry's notes. */
+/* An assistant's page: its setup in a narrow column (a third) beside its
+   manifest over its activity, all framed, a square apart like cards. Each
+   column is rounded down to whole graph-paper squares, so every frame's
+   edges land on the paper's lines. On a phone the three stack. */
+.assistant-layout {
+  --setup-width: round(down, (100% - var(--card-gap)) / 3, var(--grid-square));
+  display: grid;
+  grid-template-columns:
+    var(--setup-width)
+    round(down, 100% - var(--setup-width) - var(--card-gap), var(--grid-square));
+  gap: var(--card-gap);
+  align-items: start;
+}
+
+.assistant-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-gap);
+}
+
+@media (max-width: 720px) {
+  .assistant-layout {
+    grid-template-columns: round(down, 100%, var(--grid-square));
+  }
+}
+
+/* A run's task or summary: the first thing to read, at the size of an
+   entry's notes. */
 .detail-lead {
   margin: 0;
   max-width: var(--thread-width);
 }
 
-/* "all 12 runs" under an assistant's latest few: a line of room above. */
-.detail-more {
-  margin: calc(var(--line) / 2) 0 0;
-}
-
-/* A fact with several values on their own lines: an assistant's live runs, each
-   linked by its status, and the links to its page's parts. */
+/* Several values on their own lines: an assistant's triggers. */
 .fact-lines {
   display: flex;
   flex-direction: column;
+}
+
+.fact-lines > p {
+  margin: 0;
 }
