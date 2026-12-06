@@ -1,12 +1,12 @@
 /**
  * RunDetail ( /studio/runs/<id> ): one run, laid out like an entry's page
- * under its name (StudioPage sets "agent · when it started" as the intro).
- * The control band links to its agent's page and, when the agent left one,
- * to its harness's own session to watch how it worked (the agent sets that
+ * under its name (StudioPage sets "assistant · when it started" as the intro).
+ * The control band links to its assistant's page and, when the assistant left one,
+ * to its harness's own session to watch how it worked (the assistant sets that
  * link, so the site it goes to is written beside it). Then a narrow column
- * of facts (agent, id, who started it, state, its status while live, when it started and ends,
+ * of facts (assistant, id, who started it, state, its status while live, when it started and ends,
  * boards, add-ons, and where its sandbox was started) beside a wide one to
- * read: its task (the owner's note, or what set it off), the agent's summary,
+ * read: its task (the owner's note, or what set it off), the assistant's summary,
  * then the plans it wrote,
  * oldest first. Under them, the entries it added and its comments
  * (CommentList).
@@ -52,9 +52,9 @@ export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
 
   const facts: [string, ReactNode][] = [
     [
-      "Agent",
-      <Link to={`/studio/agents/${run.agent_id}`} className="is-underlined">
-        {run.agent}
+      "Assistant",
+      <Link to={`/studio/assistants/${run.assistant_id}`} className="is-underlined">
+        {run.assistant}
       </Link>,
     ],
     ["Run", run.id],
@@ -63,7 +63,7 @@ export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
     ...(isLive(run) ? [["Doing now", run.status || <span className="quiet">no status yet</span>] as [string, ReactNode]] : []),
     ["Started", formatMoment(run.created_at)],
     [isLive(run) ? "Ends" : "Ended", formatMoment(run.finished_at ?? run.expires_at)],
-    ["Boards", run.boards[0] === ALL_BOARDS ? "all its agent's boards" : run.boards.join(", ")],
+    ["Boards", run.boards[0] === ALL_BOARDS ? "all its assistant's boards" : run.boards.join(", ")],
     ["Add-ons", run.addons.join(", ") || "none"],
     ...(run.launched_on ? [["Sandbox", run.launched_on] as [string, ReactNode]] : []),
   ];
@@ -74,8 +74,8 @@ export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
         label="Run"
         controls={
           <div className="browse-controls word-list">
-            <Link to={`/studio/agents/${run.agent_id}`} className="square quiet">
-              {run.agent}'s page
+            <Link to={`/studio/assistants/${run.assistant_id}`} className="square quiet">
+              {run.assistant}'s page
             </Link>
             {run.session_url ? (
               <>
@@ -107,7 +107,7 @@ export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
             {run.summary ? (
               <MarkdownText text={run.summary} className="detail-lead" />
             ) : (
-              <p className="quiet">No summary yet: the agent leaves one when it finishes.</p>
+              <p className="quiet">No summary yet: the assistant leaves one when it finishes.</p>
             )}
             {notes.length > 0 && (
               <ol className="comment-thread">

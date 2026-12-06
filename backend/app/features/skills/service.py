@@ -1,12 +1,12 @@
 """
-Skill catalog: every skill the studio can give an agent, read from the
-sources in AGENT_RESOURCES (the first source wins when two hold a skill of
-the same name) and kept for AGENT_RESOURCES_CACHE_MINUTES, so GitHub isn't
+Skill catalog: every skill the studio can give an assistant, read from the
+sources in ASSISTANT_RESOURCES (the first source wins when two hold a skill of
+the same name) and kept for ASSISTANT_RESOURCES_CACHE_MINUTES, so GitHub isn't
 asked on every call. If a source can't be read, the last good catalog is
 kept; with none, the catalog is unavailable rather than quietly empty.
 
-Used by skills/routes.py (the list the agent window picks from),
-agents/service.py (checking an agent's picks) and runs/sandbox_setup.py
+Used by skills/routes.py (the list the assistant window picks from),
+assistants/service.py (checking an assistant's picks) and runs/sandbox_setup.py
 (writing a run's skills into its sandbox). Reading one source is in
 skill_sources.py.
 """
@@ -31,11 +31,11 @@ class SkillsUnavailableError(Exception):
 
 
 class UnknownSkillsError(Exception):
-    """Some names aren't skills in the agent resources."""
+    """Some names aren't skills in the assistant resources."""
 
     def __init__(self, names: list[str]):
         self.names = names
-        super().__init__(f"Not in the agent resources: {', '.join(names)}")
+        super().__init__(f"Not in the assistant resources: {', '.join(names)}")
 
 
 def list_skills() -> list[SkillOut]:
@@ -62,7 +62,7 @@ def find_skills(names: list[str]) -> list[Skill]:
 
 
 def forget_catalog() -> None:
-    """Read the sources again on the next call (tests, or after AGENT_RESOURCES changes)."""
+    """Read the sources again on the next call (tests, or after ASSISTANT_RESOURCES changes)."""
     global _catalog, _read_again_at
     with _lock:
         _catalog, _read_again_at = None, 0.0
@@ -75,7 +75,7 @@ def _read_catalog() -> dict[str, Skill]:
             return _catalog
         skills: dict[str, Skill] = {}
         problems: list[str] = []
-        for source in settings.agent_resources:
+        for source in settings.assistant_resources:
             try:
                 for skill in read_source(source):
                     skills.setdefault(skill.name, skill)
@@ -85,7 +85,7 @@ def _read_catalog() -> dict[str, Skill]:
             _read_again_at = time.monotonic() + RETRY_SECONDS
             return _catalog
         if problems:
-            raise SkillsUnavailableError("Can't read the agent resources: " + "; ".join(problems))
+            raise SkillsUnavailableError("Can't read the assistant resources: " + "; ".join(problems))
         _catalog = skills
-        _read_again_at = time.monotonic() + settings.agent_resources_cache_minutes * 60
+        _read_again_at = time.monotonic() + settings.assistant_resources_cache_minutes * 60
         return _catalog

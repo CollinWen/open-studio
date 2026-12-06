@@ -5,7 +5,7 @@ Composio applies the owner's policy to every call), lists and runs a
 session's tools, asks for a Connect Link (Composio's own sign-in page for
 a toolkit), reads a connected account, and lists a toolkit's tools.
 
-Knows nothing about agents, runs or add-ons: features/addons/ decides what
+Knows nothing about assistants, runs or add-ons: features/addons/ decides what
 may be called, and this key never leaves the backend. Running a tool is
 never retried: it can change things (send an email), and a silent retry
 could do it twice.

@@ -4,7 +4,7 @@ entries are matched by shared tags: closest first, only on the entry's own
 board, and never showing a visitor something they couldn't open.
 """
 
-from conftest import AGENT_BOARD, OWNER_HEADERS
+from conftest import ASSISTANT_BOARD, OWNER_HEADERS
 
 
 def add_entry(client, title, tags, visibility="public", board="home"):
@@ -28,7 +28,7 @@ def test_related_ranks_by_shared_tags_and_skips_strangers(client):
 def test_related_stays_on_the_entrys_own_board(client):
     loaf = add_entry(client, "Board: loaf", ["rel-board-tag"])
     add_entry(client, "Board: same board", ["rel-board-tag"])
-    add_entry(client, "Board: other board", ["rel-board-tag"], board=AGENT_BOARD)
+    add_entry(client, "Board: other board", ["rel-board-tag"], board=ASSISTANT_BOARD)
 
     assert related_titles(client, loaf) == ["Board: same board"]
 

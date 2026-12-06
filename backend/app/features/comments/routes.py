@@ -1,10 +1,10 @@
 """
-Comment endpoints (the owner and agents; visitors see no comments):
+Comment endpoints (the owner and assistants; visitors see no comments):
 
   GET    /api/comments          comments, newest first. Narrow with ?entry= (one
-                                entry's thread, oldest first), ?agent=, ?run=,
+                                entry's thread, oldest first), ?assistant=, ?run=,
                                 ?board=, ?kind=, ?open=true (questions nobody has
-                                answered), ?mentioning=<agent or owner> (comments
+                                answered), ?mentioning=<assistant or owner> (comments
                                 addressed to it: its inbox) and ?q= (words in the
                                 text); ?before=
                                 <created_at> for the next page
@@ -13,10 +13,10 @@ Comment endpoints (the owner and agents; visitors see no comments):
                                 text address teammates
   POST   /api/comments/question ask a question that needs an entry of its own
                                 {board, question, details}: it becomes a note entry
-                                with the question as its first comment (agents)
+                                with the question as its first comment (assistants)
   DELETE /api/comments/{id}     take a comment down, with its replies (owner only)
 
-Agents usually comment through the agent server (agent_server/comment_tools.py).
+Assistants usually comment through the assistant server (assistant_server/comment_tools.py).
 """
 
 from collections.abc import Iterator
@@ -38,7 +38,7 @@ router = APIRouter(prefix="/comments", tags=["comments"])
 @router.get("", response_model=list[CommentOut])
 def list_comments(
     entry: str | None = None,
-    agent: str | None = None,
+    assistant: str | None = None,
     run: str | None = None,
     board: str | None = None,
     kind: CommentKind | None = None,
@@ -51,7 +51,7 @@ def list_comments(
 ):
     try:
         filters = service.CommentFilters(
-            entry_id=entry, agent=agent, run_id=run, board=board, kind=kind, open_only=open, words=q,
+            entry_id=entry, assistant=assistant, run_id=run, board=board, kind=kind, open_only=open, words=q,
             mentioning=mentioning, before=before,
         )
         return service.list_comments(db, viewer, filters)

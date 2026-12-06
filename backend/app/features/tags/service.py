@@ -3,7 +3,7 @@ Tag service: every tag in use, how many visible entries have it, and the
 owner's description and importance for it.
 
 Ordered key tags first, then by how often they're used. Hidden tags are
-left out for visitors and agents (the owner still sees them, to un-hide them).
+left out for visitors and assistants (the owner still sees them, to un-hide them).
 """
 
 from collections import Counter

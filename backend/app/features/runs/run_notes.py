@@ -1,14 +1,14 @@
 """
-Run notes: a run's own record of what it set out to do. An agent writes a
+Run notes: a run's own record of what it set out to do. An assistant writes a
 plan before each piece of work; the owner reads them on the run's page, and
-other agents read them so two don't chase the same thing.
+other assistants read them so two don't chase the same thing.
 
-Notes are private, like comments: the owner and agents read them, visitors
+Notes are private, like comments: the owner and assistants read them, visitors
 never do. A plan's board must be one the run may add to; a run that reaches
-one board puts an unplaced plan there. What an agent says about an entry is
-a comment on it (comments/service.py); its status line is the agent's own
-(agents/service.py).
-Used by runs/routes.py and agent_server/run_tools.py.
+one board puts an unplaced plan there. What an assistant says about an entry is
+a comment on it (comments/service.py); its status line is the assistant's own
+(assistants/service.py).
+Used by runs/routes.py and assistant_server/run_tools.py.
 """
 
 from datetime import datetime
@@ -16,7 +16,7 @@ from typing import NamedTuple
 
 from sqlmodel import Session, func, select
 
-from app.auth.agent_write_limit import record_agent_note
+from app.auth.assistant_write_limit import record_assistant_note
 from app.auth.viewer import Viewer
 from app.features.boards import service as boards_service
 from app.features.runs.models import RunNote
@@ -30,20 +30,20 @@ class NoteNotAllowedError(Exception):
 
 
 class NoteLimitError(Exception):
-    """The agent has written as many comments and plans as it may this hour."""
+    """The assistant has written as many comments and plans as it may this hour."""
 
 
 def add_plan(db: Session, viewer: Viewer, data: PlanCreate) -> RunNoteOut:
     if not viewer.is_run:
-        raise NoteNotAllowedError("Only an agent on a run writes plans")
+        raise NoteNotAllowedError("Only an assistant on a run writes plans")
     board = data.board or viewer.run_board
     if board is not None:
         found = boards_service.get_board(db, board)
         if found is None or not boards_service.can_add_to_board(viewer, found):
             raise NoteNotAllowedError(f"You're not signed on to {board}")
-    if not record_agent_note(viewer.agent_name):
-        raise NoteLimitError("Hourly limit on comments and plans reached for this agent")
-    note = RunNote(run_id=viewer.run_id, agent=viewer.agent_name, board=board, type="plan", text=data.text)
+    if not record_assistant_note(viewer.assistant_name):
+        raise NoteLimitError("Hourly limit on comments and plans reached for this assistant")
+    note = RunNote(run_id=viewer.run_id, assistant=viewer.assistant_name, board=board, type="plan", text=data.text)
     db.add(note)
     db.commit()
     db.refresh(note)
@@ -65,18 +65,18 @@ def list_notes(
     db: Session,
     viewer: Viewer,
     run_id: str | None = None,
-    agent: str | None = None,
+    assistant: str | None = None,
     board: str | None = None,
     before: datetime | None = None,
 ) -> list[RunNoteOut]:
     """Newest first, 50 at a time; pass the oldest note's created_at as `before` for more."""
     if viewer.role == "visitor":
-        raise NoteNotAllowedError("Run notes are private: owner token or an agent's run token required")
+        raise NoteNotAllowedError("Run notes are private: owner token or an assistant's run token required")
     query = select(RunNote).order_by(RunNote.created_at.desc()).limit(PAGE_SIZE)
     if run_id:
         query = query.where(RunNote.run_id == run_id)
-    if agent:
-        query = query.where(RunNote.agent == agent)
+    if assistant:
+        query = query.where(RunNote.assistant == assistant)
     if board:
         query = query.where(RunNote.board == board)
     if before:

@@ -4,7 +4,7 @@ Board endpoints:
   GET   /api/boards           every board, home first
   GET   /api/boards/{slug}    one board
   POST  /api/boards           make a board (owner only)
-  PATCH /api/boards/{slug}    change a board's name, description or agents (owner only)
+  PATCH /api/boards/{slug}    change a board's name, description or assistants (owner only)
 
 A board's entries come from GET /api/entries?board=<slug>.
 """

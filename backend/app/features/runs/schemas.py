@@ -1,8 +1,8 @@
 """
 Run API shapes: what the owner sends to issue a token (start a run), what
 anyone allowed gets back about one (with its task, if it has one), the link to the harness's session an
-agent leaves on its run, the kit (everything any harness needs to set an
-agent to work, plus one line per harness that sets up a sandbox for it),
+assistant leaves on its run, the kit (everything any harness needs to set an
+assistant to work, plus one line per harness that sets up a sandbox for it),
 and that sandbox setup itself: the files a fresh sandbox writes and the
 command that starts its harness.
 A run token only goes over the wire once, in the kit.
@@ -13,7 +13,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-# In a run's boards: every board its agent is signed on to, now or later.
+# In a run's boards: every board its assistant is signed on to, now or later.
 ALL_BOARDS = "*"
 # The harnesses a sandbox can be set up for (runs/sandbox_setup.py).
 HarnessName = Literal["pi", "claude_code"]
@@ -22,10 +22,10 @@ TASK_MAX_LENGTH = 4000
 
 
 class RunCreate(BaseModel):
-    agent: str
-    # The boards it may add to and log on: slugs, or ["*"] for all its agent's boards.
+    assistant: str
+    # The boards it may add to and log on: slugs, or ["*"] for all its assistant's boards.
     boards: list[str] = Field(min_length=1)
-    # Leave out for all its agent's add-ons; a narrower list gives fewer.
+    # Leave out for all its assistant's add-ons; a narrower list gives fewer.
     addons: list[str] | None = None
     # How long its token works; the default and the most allowed are in config.py.
     minutes: int | None = Field(default=None, ge=1)
@@ -41,7 +41,7 @@ class RunFinish(BaseModel):
 
 
 class RunStatus(BaseModel):
-    """The agent's one line on what its run is doing now."""
+    """The assistant's one line on what its run is doing now."""
 
     text: str = Field(min_length=1, max_length=200)
 
@@ -62,10 +62,10 @@ class RunSession(BaseModel):
 
 class RunOut(BaseModel):
     id: str
-    agent: str
-    # The id of the agent it was issued to (agents/models.py).
-    agent_id: str
-    # Slugs, or ["*"]: every board its agent is signed on to.
+    assistant: str
+    # The id of the assistant it was issued to (assistants/models.py).
+    assistant_id: str
+    # Slugs, or ["*"]: every board its assistant is signed on to.
     boards: list[str]
     # The add-ons it may use, by name.
     addons: list[str]
@@ -78,13 +78,13 @@ class RunOut(BaseModel):
     created_at: datetime
     expires_at: datetime
     finished_at: datetime | None
-    # Where to watch the agent work, in its harness; empty until the agent sets it.
+    # Where to watch the assistant work, in its harness; empty until the assistant sets it.
     session_url: str
     summary: str
-    # starting (issued, nothing heard yet), working (its agent has called in), done (finished:
+    # starting (issued, nothing heard yet), working (its assistant has called in), done (finished:
     # its token retired, its sandbox stopped) or expired (its time ran out first).
     state: Literal["starting", "working", "done", "expired"]
-    # The agent's one line on what it's doing now.
+    # The assistant's one line on what it's doing now.
     status: str
     started_at: datetime | None
     # What it may do, as written in its token.
@@ -102,7 +102,7 @@ class HarnessSetup(BaseModel):
     """A ready way to run the kit in one particular harness."""
 
     # One line to paste into a shell where that harness is installed: it sets up a sandbox
-    # folder for the run (prompt, AGENTS.md, skills, studio connection) and starts the agent.
+    # folder for the run (prompt, AGENTS.md, skills, studio connection) and starts the assistant.
     command: str
     # That harness's names for the tools the run may use.
     allowed_tools: list[str]
@@ -117,12 +117,12 @@ class RunKit(BaseModel):
     token: str
     mcp_url: str
     api_url: str
-    # Who the agent is (its manifest), how to reach the studio, the run's limits.
+    # Who the assistant is (its manifest), how to reach the studio, the run's limits.
     prompt: str
     # The shell script that sets up a sandbox for the run whose token fetches it;
     # add ?harness=claude_code for Claude Code (Pi otherwise).
     sandbox_url: str
-    # By harness name ("pi", "claude_code"): one line that sets up a sandbox and starts the agent.
+    # By harness name ("pi", "claude_code"): one line that sets up a sandbox and starts the assistant.
     setups: dict[str, HarnessSetup]
 
 
@@ -167,7 +167,7 @@ class PlanCreate(BaseModel):
 class RunNoteOut(BaseModel):
     id: str
     run_id: str | None
-    agent: str
+    assistant: str
     board: str | None
     # "plan" (older lines may be a thought, finding or question about no entry).
     type: str

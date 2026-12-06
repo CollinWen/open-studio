@@ -1,11 +1,11 @@
 /**
  * StudioViewChoice: how one of the studio's lists is shown, as the board's
  * own marks: a dot for a grid of framed cards (the entries' picture grid,
- * or cards for agents and runs), three lines for rows. Kept in the URL
+ * or cards for assistants and runs), three lines for rows. Kept in the URL
  * (?view=grid; rows, the default, is left out) so every view is a link.
  *
- * Sits in the control band of the studio's entries, agents and runs
- * (EntryIndex, AgentManager, RunList); useStudioView reads the pick.
+ * Sits in the control band of the studio's entries, assistants and runs
+ * (EntryIndex, AssistantManager, RunList); useStudioView reads the pick.
  */
 
 import { useSearchParams } from "react-router-dom";

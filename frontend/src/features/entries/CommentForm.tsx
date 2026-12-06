@@ -2,7 +2,7 @@
  * CommentForm: the owner's field for writing on an entry's thread: a
  * TextEditor and its main button ("comment", or "reply" under a comment).
  * ⌘/Ctrl Enter sends it too. Clears itself once sent. Typing "@" offers the
- * active agents, so a comment can address one: a mention, which may
+ * active assistants, so a comment can address one: a mention, which may
  * start a run for it.
  *
  * Used by EntryComments, once at the foot of the thread and under any
@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState, type FormEvent } from "react";
-import { fetchAgents } from "../../api/agentsApi";
+import { fetchAssistants } from "../../api/assistantsApi";
 import { addComment } from "../../api/commentsApi";
 import { LoadingWord } from "../../components/LoadingWord";
 import { TextEditor } from "../../components/TextEditor";
@@ -26,8 +26,8 @@ interface Props {
 export function CommentForm({ entryId, replyTo, onSent, onCancel }: Props) {
   const [names, setNames] = useState<string[]>([]);
   useEffect(() => {
-    fetchAgents()
-      .then((agents) => setNames(agents.filter((agent) => agent.active).map((agent) => agent.name)))
+    fetchAssistants()
+      .then((assistants) => setNames(assistants.filter((assistant) => assistant.active).map((assistant) => assistant.name)))
       .catch(() => setNames([]));
   }, []);
   const [text, setText] = useState("");
@@ -58,7 +58,7 @@ export function CommentForm({ entryId, replyTo, onSent, onCancel }: Props) {
         rows={2}
         mentions={names}
         autoFocus={replyTo !== undefined}
-        placeholder={replyTo ? "your answer" : "a comment, for you and the agents"}
+        placeholder={replyTo ? "your answer" : "a comment, for you and the assistants"}
       />
       <p className="word-list">
         <button type="submit" className="square is-primary" disabled={sending || !text.trim()}>

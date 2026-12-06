@@ -1,22 +1,22 @@
 /**
- * AddonManager: the studio's "add-ons": everything an agent can be given
- * beyond the studio, each defined once for every agent. The control band
+ * AddonManager: the studio's "add-ons": everything an assistant can be given
+ * beyond the studio, each defined once for every assistant. The control band
  * holds a search (name, service, guide), rows or grid, and "add add-on".
  * Below, a Ledger of every add-on (or, with ?view=grid, a card for each,
  * which opens its guide): its name and what it
  * is (the first line of its guide), what provides it (the sandbox's own
  * tool, or a Composio toolkit), the account it acts as (with "connect",
- * which signs in on Composio's own page), the agents that use it, and
+ * which signs in on Composio's own page), the assistants that use it, and
  * "guide" and "remove" (web, code and github stay).
  *
  * "add add-on" opens AddonForm in a window (?add-addon); once it's added,
  * the same window shows its guide, written from a template, to change
  * (?addon=<name>: AddonGuideEditor, and a Composio add-on's tools under it,
- * AddonToolList). Which agents use an add-on, and how, is set in each
- * agent's window; what an agent may do with a service's tools is set on
+ * AddonToolList). Which assistants use an add-on, and how, is set in each
+ * assistant's window; what an assistant may do with a service's tools is set on
  * Composio, which checks every call.
  *
- * Used by StudioPage, which loads the add-ons and agents.
+ * Used by StudioPage, which loads the add-ons and assistants.
  */
 
 import { useState } from "react";
@@ -29,7 +29,7 @@ import { Ledger } from "../../components/Ledger";
 import { LedgerRow } from "../../components/LedgerRow";
 import { PaperWindow } from "../../components/PaperWindow";
 import type { Addon } from "../../types/addon";
-import type { Agent } from "../../types/agent";
+import type { Assistant } from "../../types/assistant";
 import { AddonForm } from "./AddonForm";
 import { AddonGuideEditor } from "./AddonGuideEditor";
 import { AddonToolList } from "./AddonToolList";
@@ -43,7 +43,7 @@ import { useAddonWindowParam } from "./useAddonWindowParam";
 
 interface Props {
   addons: Addon[];
-  agents: Agent[];
+  assistants: Assistant[];
   query: string;
   onSearch: (words: string) => void;
   onChanged: () => void;
@@ -57,11 +57,11 @@ const COLUMNS = [
   { label: "manage", span: 2 },
 ];
 
-export function AddonManager({ addons, agents, query, onSearch, onChanged }: Props) {
+export function AddonManager({ addons, assistants, query, onSearch, onChanged }: Props) {
   const windows = useAddonWindowParam();
   const view = useStudioView();
   const shown = addons.filter((addon) => matchesSearch(query, addon.name, addon.service, addon.guide));
-  const usersOf = (addon: Addon) => agents.filter((agent) => agent.addons.includes(addon.name));
+  const usersOf = (addon: Addon) => assistants.filter((assistant) => assistant.addons.includes(addon.name));
   const connection = useAddonConnection(onChanged);
   const [message, setMessage] = useState("");
   // Just added: its window opens before the reloaded list has it.
@@ -71,7 +71,7 @@ export function AddonManager({ addons, agents, query, onSearch, onChanged }: Pro
     (added && added.name === windows.openAddon ? added : null);
 
   const remove = (addon: Addon) =>
-    window.confirm(`Remove ${addon.name}? Agents that have it lose it, and so do their runs.`) &&
+    window.confirm(`Remove ${addon.name}? Assistants that have it lose it, and so do their runs.`) &&
     removeAddon(addon.name)
       .then(() => setMessage(""))
       .catch((error) => setMessage(error instanceof Error ? error.message : String(error)))
@@ -103,7 +103,7 @@ export function AddonManager({ addons, agents, query, onSearch, onChanged }: Pro
                 </span>
                 <span className="quiet">
                   {addon.kind === "sandbox" ? "nothing to connect" : addon.account || "not connected"} ·{" "}
-                  {usersOf(addon).map((agent) => agent.name).join(", ") || "no agent yet"}
+                  {usersOf(addon).map((assistant) => assistant.name).join(", ") || "no assistant yet"}
                 </span>
                 <span className="entry-card-why">{summarizeAddon(addon.guide)}</span>
               </StudioCard>
@@ -138,14 +138,14 @@ export function AddonManager({ addons, agents, query, onSearch, onChanged }: Pro
                     ),
                     users.length ? (
                       <span className="word-list">
-                        {users.map((agent) => (
-                          <Link key={agent.name} to={`/studio/agents/${agent.id}`}>
-                            {agent.name}
+                        {users.map((assistant) => (
+                          <Link key={assistant.name} to={`/studio/assistants/${assistant.id}`}>
+                            {assistant.name}
                           </Link>
                         ))}
                       </span>
                     ) : (
-                      <span className="quiet">no agent yet</span>
+                      <span className="quiet">no assistant yet</span>
                     ),
                     <span className="word-list">
                       <button type="button" className="quiet" onClick={() => windows.openAddonGuide(addon.name)}>

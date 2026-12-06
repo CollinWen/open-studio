@@ -1,6 +1,6 @@
 """
 Tests that an entry's kind is kept plain: "Photo", " photo " and "PHOTO"
-are all saved as "photo", on create and on edit, by the owner and agents
+are all saved as "photo", on create and on edit, by the owner and assistants
 alike, and a blank kind is a note. Also that the migration step brings
 kinds saved before this rule in line.
 """
@@ -8,11 +8,11 @@ kinds saved before this rule in line.
 from sqlalchemy import create_engine, text
 
 from app import database_migrations
-from conftest import AGENT_BOARD, OWNER_HEADERS, SCOUT_HEADERS
+from conftest import ASSISTANT_BOARD, OWNER_HEADERS, SCOUT_HEADERS
 
 
 def _create(client, headers=OWNER_HEADERS, **fields):
-    entry = {"title": "kinds", "board": AGENT_BOARD if headers is SCOUT_HEADERS else "home", **fields}
+    entry = {"title": "kinds", "board": ASSISTANT_BOARD if headers is SCOUT_HEADERS else "home", **fields}
     response = client.post("/api/entries", json=entry, headers=headers)
     assert response.status_code == 200, response.text
     return response.json()

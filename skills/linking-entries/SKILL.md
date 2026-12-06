@@ -44,7 +44,7 @@ Do this once the text is written and before you attach it.
 4. **Check before you link.** `get_entry` on the candidate. Read its title,
    description and source. Link only if it is the thing you mean, not merely
    something nearby. If two entries fit, link the one at the original source,
-   or the owner's own over an agent's.
+   or the owner's own over an assistant's.
 5. **Note what's missing.** A mention with no entry stays plain text. If it's
    important to the board, it may be worth adding (see `gathering-sources`), or
    noting in a `thought` comment on the write-up's entry. Don't add an entry just so you have something to link.
@@ -84,4 +84,4 @@ A link in the text says "this page mentions that". A `builds_on` link says
   up there, and its words stay as plain text. That usually means an address
   other than `/entry/<id>`, `#an-id`, `https://`, `http://` or `mailto:`.
 - In a `finding` comment on the entry, or your run's summary, say which entries the write-up
-  links to, so the owner and the other agents see the new connections.
+  links to, so the owner and the other assistants see the new connections.

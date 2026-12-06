@@ -7,7 +7,16 @@ SQL statement to the end of MIGRATIONS. The database remembers how many steps
 it has run (SQLite's `user_version`), so each step runs exactly once.
 
 Never edit, reorder or remove a step once it's been deployed; add a new one instead.
+
+A table that's new since the database last started is created whole, already
+holding the columns later steps add to it. So a step that adds a column the
+table already has is skipped: a database several steps behind (a restored
+backup, a copy of the live one) still starts. Since agents were renamed
+assistants (the steps at the end), that holds from step 49, where the live
+database was; anything older is reseeded (scripts/seed_demo_entries.py).
 """
+
+import re
 
 from sqlalchemy import Engine, inspect, text
 
@@ -86,6 +95,28 @@ MIGRATIONS: list[str] = [
     "ALTER TABLE run ADD COLUMN status VARCHAR NOT NULL DEFAULT ''",
     "UPDATE run SET started_at = created_at",
     "ALTER TABLE agent DROP COLUMN status",
+    # Agents are called assistants (2026-12-05). On startup database.py has just made the new
+    # assistant tables, empty; they go, and the old ones take their names, columns and indexes.
+    "DROP TABLE IF EXISTS assistant_trigger",
+    "DROP TABLE IF EXISTS assistant",
+    "ALTER TABLE agent RENAME TO assistant",
+    "ALTER TABLE agent_trigger RENAME TO assistant_trigger",
+    "ALTER TABLE assistant_trigger RENAME COLUMN agent TO assistant",
+    "ALTER TABLE run RENAME COLUMN agent TO assistant",
+    "ALTER TABLE run RENAME COLUMN agent_id TO assistant_id",
+    "ALTER TABLE run_note RENAME COLUMN agent TO assistant",
+    "ALTER TABLE board RENAME COLUMN agents TO assistants",
+    "DROP INDEX IF EXISTS ix_agent_id",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ix_assistant_id ON assistant (id)",
+    "DROP INDEX IF EXISTS ix_agent_trigger_agent",
+    "CREATE INDEX IF NOT EXISTS ix_assistant_trigger_assistant ON assistant_trigger (assistant)",
+    "DROP INDEX IF EXISTS ix_run_agent",
+    "CREATE INDEX IF NOT EXISTS ix_run_assistant ON run (assistant)",
+    "DROP INDEX IF EXISTS ix_run_note_agent",
+    "CREATE INDEX IF NOT EXISTS ix_run_note_assistant ON run_note (assistant)",
+    "UPDATE entry SET added_by = 'assistant:' || substr(added_by, 7) WHERE added_by LIKE 'agent:%'",
+    "UPDATE entry_comment SET author = 'assistant:' || substr(author, 7) WHERE author LIKE 'agent:%'",
+    "UPDATE entrylink SET added_by = 'assistant:' || substr(added_by, 7) WHERE added_by LIKE 'agent:%'",
 ]
 
 
@@ -104,8 +135,22 @@ def apply_migrations(engine: Engine, fresh_database: bool) -> None:
 
         version = connection.execute(text("PRAGMA user_version")).scalar_one()
         for number, statement in enumerate(MIGRATIONS[version:], start=version + 1):
-            connection.execute(text(statement))
+            if not _adds_a_column_already_there(connection, statement):
+                connection.execute(text(statement))
             _set_version(connection, number)
+
+
+_ADD_COLUMN = re.compile(r"^\s*ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(\w+)", re.IGNORECASE)
+
+
+def _adds_a_column_already_there(connection, statement: str) -> bool:
+    """True for "ALTER TABLE t ADD COLUMN c" when t already has c (create_all made it whole)."""
+    match = _ADD_COLUMN.match(statement)
+    if not match:
+        return False
+    table, column = match.groups()
+    columns = connection.execute(text(f'PRAGMA table_info("{table}")')).all()
+    return any(row[1] == column for row in columns)
 
 
 def _set_version(connection, version: int) -> None:

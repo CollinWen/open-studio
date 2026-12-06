@@ -1,6 +1,6 @@
 /**
  * linkSite: the site a link goes to ("claude.ai"), written beside a link an
- * agent left (a run's session link) so a misleading one shows itself.
+ * assistant left (a run's session link) so a misleading one shows itself.
  * Anything that isn't a full web address comes back as it is.
  *
  * Used by RunDetail.

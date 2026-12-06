@@ -6,7 +6,7 @@ tables, layout, embedded pictures, drawings) that the site shows in its own
 style. It is sanitized here (writeup_sanitizer.py), then stored as a file
 (integrations/media_storage.py), and becomes one `html` item in the entry's
 media list. Used by media/routes.py (the owner's upload) and
-agent_server/write_tools.py (attach_writeup). entries/service.py reads the
+assistant_server/write_tools.py (attach_writeup). entries/service.py reads the
 words back (read_writeup_text) for tags, Related and search.
 """
 

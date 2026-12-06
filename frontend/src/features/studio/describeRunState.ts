@@ -4,7 +4,7 @@
  * ago".
  * When a running one ends is on its own page (RunDetail).
  *
- * Used by RunList, RunCard, RunDetail and AgentDetail.
+ * Used by RunList, RunCard, RunDetail and AssistantDetail.
  */
 
 import type { Run } from "../../types/run";

@@ -15,7 +15,7 @@ class BoardCreate(BaseModel):
     slug: str = Field(pattern=SLUG_PATTERN)
     name: str
     description: str = ""
-    agents: list[str] = []
+    assistants: list[str] = []
 
 
 class BoardUpdate(BaseModel):
@@ -23,7 +23,7 @@ class BoardUpdate(BaseModel):
 
     name: str | None = None
     description: str | None = None
-    agents: list[str] | None = None
+    assistants: list[str] | None = None
 
 
 class BoardOut(BaseModel):
@@ -32,5 +32,5 @@ class BoardOut(BaseModel):
     slug: str
     name: str
     description: str
-    agents: list[str]
+    assistants: list[str]
     created_at: datetime

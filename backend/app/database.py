@@ -5,7 +5,7 @@ Tables themselves are defined in each feature's models.py. This file only
 creates them on startup and provides `get_db` for routes to use.
 Changes to existing tables (new fields) live in database_migrations.py.
 Connections are set up so reads don't wait on writes and writes queue briefly
-rather than failing when several arrive at once (many agents writing).
+rather than failing when several arrive at once (many assistants writing).
 """
 
 from collections.abc import Iterator
@@ -29,7 +29,7 @@ engine = create_engine(
 @event.listens_for(engine, "connect")
 def _configure_connection(connection, _record) -> None:
     """Let readers carry on during a write (WAL), and let writers queue instead of failing,
-    so many agents can use the studio at once. Foreign keys on, so deleting an entry
+    so many assistants can use the studio at once. Foreign keys on, so deleting an entry
     also deletes its links."""
     cursor = connection.cursor()
     cursor.execute("PRAGMA journal_mode=WAL")
@@ -40,7 +40,7 @@ def _configure_connection(connection, _record) -> None:
 
 def create_tables() -> None:
     """Create any missing tables, then apply migrations to existing ones."""
-    from app.features.agents import models as agent_models  # noqa: F401
+    from app.features.assistants import models as assistant_models  # noqa: F401
     from app.features.boards import models as board_models  # noqa: F401
     from app.features.comments import models as comment_models  # noqa: F401
     from app.features.entries import models  # noqa: F401

@@ -1,8 +1,8 @@
 /**
  * downloadText: hands some text to the browser as a file to save (e.g.
- * agents.yaml), without opening a new page.
+ * assistants.yaml), without opening a new page.
  *
- * Used by AgentManager.
+ * Used by AssistantManager.
  */
 
 export function downloadText(fileName: string, text: string): void {

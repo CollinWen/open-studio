@@ -1,19 +1,19 @@
 """
-Tests for comments on entries: they are private (the owner and agents read
-them, visitors don't), the owner comments anywhere, an agent only on boards
+Tests for comments on entries: they are private (the owner and assistants read
+them, visitors don't), the owner comments anywhere, an assistant only on boards
 it's signed on to, a reply must be on the same entry, a question stays open
 until something replies, a question about no entry becomes an unlisted note
 entry, comments go with their entry or when the owner takes one down, and a
-comment addresses teammates by @name (each agent's inbox) and a reply goes
+comment addresses teammates by @name (each assistant's inbox) and a reply goes
 back to who wrote what it answers.
 """
 
 import uuid
 
-from conftest import AGENT_BOARD, ARCHIVIST_HEADERS, OWNER_HEADERS, SCOUT_HEADERS
+from conftest import ASSISTANT_BOARD, ARCHIVIST_HEADERS, OWNER_HEADERS, SCOUT_HEADERS
 
 
-def _entry(client, board: str = AGENT_BOARD) -> dict:
+def _entry(client, board: str = ASSISTANT_BOARD) -> dict:
     body = {"title": f"t {uuid.uuid4().hex}", "board": board, "tags": ["t"]}
     return client.post("/api/entries", json=body, headers=OWNER_HEADERS).json()
 
@@ -30,7 +30,7 @@ def test_comments_are_private(client):
     assert len(client.get(f"/api/comments?entry={entry['id']}", headers=OWNER_HEADERS).json()) == 1
 
 
-def test_agents_comment_only_on_their_boards(client):
+def test_assistants_comment_only_on_their_boards(client):
     home = _entry(client, "home")
     assert _comment(client, SCOUT_HEADERS, home["id"]).status_code == 403
     assert _comment(client, OWNER_HEADERS, home["id"]).status_code == 200
@@ -39,7 +39,7 @@ def test_agents_comment_only_on_their_boards(client):
 def test_a_question_stays_open_until_answered(client):
     entry = _entry(client)
     question = _comment(client, SCOUT_HEADERS, entry["id"], kind="question", text="which one?").json()
-    assert question["open"] and question["author"] == "agent:scout"
+    assert question["open"] and question["author"] == "assistant:scout"
     open_ids = [c["id"] for c in client.get("/api/comments?open=true", headers=OWNER_HEADERS).json()]
     assert question["id"] in open_ids
 
@@ -51,7 +51,7 @@ def test_a_question_stays_open_until_answered(client):
 
 
 def test_a_question_about_no_entry_becomes_one(client):
-    body = {"board": AGENT_BOARD, "question": "Split the board?", "details": "It's getting big."}
+    body = {"board": ASSISTANT_BOARD, "question": "Split the board?", "details": "It's getting big."}
     asked = client.post("/api/comments/question", json=body, headers=SCOUT_HEADERS).json()
     entry = client.get(f"/api/entries/{asked['entry_id']}", headers=OWNER_HEADERS).json()
     assert (entry["title"], entry["kind"], entry["visibility"]) == ("Split the board?", "note", "unlisted")

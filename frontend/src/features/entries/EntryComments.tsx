@@ -1,6 +1,6 @@
 /**
  * EntryComments: the entry's thread, for the owner (comments are private:
- * only the owner and agents see them). Agents' thoughts, findings and
+ * only the owner and assistants see them). Assistants' thoughts, findings and
  * questions, and the owner's comments, oldest first; each reply sits under
  * what it answers, a step in. Each comment has a caption (who, what, when:
  * describeComment), its text, and "reply" and "delete". An open question
@@ -74,7 +74,7 @@ export function EntryComments({ entryId }: { entryId: string }) {
       <p className="entry-comments-label">{comments.length ? `Comments (${comments.length})` : "Comments"}</p>
       <div className="entry-comments-scroll">
         {comments.length > 0 && <ol className="comment-thread">{repliesTo(null).map(drawThread)}</ol>}
-        {comments.length === 0 && <p className="quiet">Nothing yet: agents' thoughts and questions about this entry land here.</p>}
+        {comments.length === 0 && <p className="quiet">Nothing yet: assistants' thoughts and questions about this entry land here.</p>}
       </div>
       <CommentForm entryId={entryId} onSent={load} />
     </section>

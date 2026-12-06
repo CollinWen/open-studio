@@ -1,0 +1,100 @@
+"""
+Assistant endpoints:
+
+  GET    /api/assistants                every assistant: boards, add-ons, last seen (anyone; add-on
+                                    instructions only for the owner)
+  GET    /api/assistants/export         every assistant as assistants.yaml: boards, skills, add-ons, triggers; no
+                                    tokens (owner only)
+  GET    /api/assistants/{name}         one assistant (anyone; its add-on instructions only for the owner)
+  GET    /api/assistants/{name}/agents-md  the AGENTS.md a run of it would get: its add-ons, skills,
+                                    boards (owner only)
+  POST   /api/assistants                add an assistant (owner only)
+  PATCH  /api/assistants/{name}         change its description, boards, skills, add-ons or instructions, or pause it
+                                    (owner only)
+  DELETE /api/assistants/{name}         remove it; its tokens stop working (owner only)
+
+Skills must be in the assistant resources (GET /api/skills) and add-ons defined
+(GET /api/addons); an unknown name is refused. Assistants have no token of their own: the owner issues one per
+session with POST /api/runs (runs/routes.py). A board's assistants can also be changed on the
+board (PATCH /api/boards/{slug}).
+What assistants say about entries is in comments/routes.py; their plans in runs/routes.py; what
+starts runs for them on their own in trigger_routes.py.
+"""
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import PlainTextResponse
+from sqlmodel import Session
+
+from app.auth.owner_auth import require_owner
+from app.auth.viewer import Viewer, current_viewer
+from app.database import get_db
+from app.features.assistants import service, triggers
+from app.features.assistants.assistants_yaml import write_assistants_yaml
+from app.features.assistants.models import Assistant
+from app.features.assistants.schemas import AssistantCreate, AssistantOut, AssistantUpdate
+from app.features.addons.service import AddonsClashError, UnknownAddonsError
+from app.features.runs import service as runs_service
+from app.features.skills.service import SkillsUnavailableError, UnknownSkillsError
+
+router = APIRouter(prefix="/assistants", tags=["assistants"])
+
+
+def _found(name: str, db: Session) -> Assistant:
+    assistant = service.get_assistant(db, name)
+    if assistant is None:
+        raise HTTPException(status_code=404, detail="Assistant not found")
+    return assistant
+
+
+@router.get("", response_model=list[AssistantOut])
+def list_assistants(viewer: Viewer = Depends(current_viewer), db: Session = Depends(get_db)):
+    return service.list_assistants(db, for_owner=viewer.is_owner)
+
+
+@router.get("/export", response_class=PlainTextResponse, dependencies=[Depends(require_owner)])
+def export_assistants(db: Session = Depends(get_db)):
+    headers = {"Content-Disposition": 'attachment; filename="assistants.yaml"'}
+    assistants = service.list_assistants(db, for_owner=True)
+    by_assistant = {
+        assistant.name: [triggers.describe_trigger(one) for one in triggers.list_triggers(db, assistant.name)] for assistant in assistants
+    }
+    return PlainTextResponse(write_assistants_yaml(assistants, by_assistant), media_type="application/yaml", headers=headers)
+
+
+@router.get("/{name}", response_model=AssistantOut)
+def get_assistant(name: str, viewer: Viewer = Depends(current_viewer), db: Session = Depends(get_db)):
+    return service.describe_assistant(db, _found(name, db), for_owner=viewer.is_owner)
+
+
+@router.get("/{name}/agents-md", response_class=PlainTextResponse, dependencies=[Depends(require_owner)])
+def preview_agents_md(name: str, db: Session = Depends(get_db)):
+    return PlainTextResponse(runs_service.preview_agents_md(db, _found(name, db)), media_type="text/markdown")
+
+
+@router.post("", response_model=AssistantOut, dependencies=[Depends(require_owner)])
+def create_assistant(data: AssistantCreate, db: Session = Depends(get_db)):
+    try:
+        assistant = service.create_assistant(db, data)
+    except service.AssistantExistsError as error:
+        raise HTTPException(status_code=409, detail=str(error))
+    except (UnknownSkillsError, UnknownAddonsError, AddonsClashError) as error:
+        raise HTTPException(status_code=422, detail=str(error))
+    except SkillsUnavailableError as error:
+        raise HTTPException(status_code=503, detail=str(error))
+    return service.describe_assistant(db, assistant, for_owner=True)
+
+
+@router.patch("/{name}", response_model=AssistantOut, dependencies=[Depends(require_owner)])
+def update_assistant(name: str, changes: AssistantUpdate, db: Session = Depends(get_db)):
+    try:
+        assistant = service.update_assistant(db, _found(name, db), changes)
+    except (UnknownSkillsError, UnknownAddonsError, AddonsClashError) as error:
+        raise HTTPException(status_code=422, detail=str(error))
+    except SkillsUnavailableError as error:
+        raise HTTPException(status_code=503, detail=str(error))
+    return service.describe_assistant(db, assistant, for_owner=True)
+
+
+@router.delete("/{name}", status_code=204, dependencies=[Depends(require_owner)])
+def remove_assistant(name: str, db: Session = Depends(get_db)):
+    service.remove_assistant(db, _found(name, db))

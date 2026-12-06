@@ -33,7 +33,7 @@ export interface Entry {
   updated_at: string;
   visibility: Visibility;
   tags: string[];
-  /** "owner", or "agent:<name>" for an entry an agent added. */
+  /** "owner", or "assistant:<name>" for an entry an assistant added. */
   added_by: string;
   /** Slug of the board it's on; "home" is the owner's own collection. */
   board: string;
@@ -46,7 +46,7 @@ export interface Board {
   slug: string;
   name: string;
   description: string;
-  agents: string[];
+  assistants: string[];
 }
 
 /** One page of entries from /api/entries/page. next_cursor is null on the last page. */

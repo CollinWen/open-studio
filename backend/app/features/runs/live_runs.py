@@ -4,7 +4,7 @@ that carries one (by auth/viewer.py), and noting the first time it does, which
 moves the run from "starting" to "working".
 
 A run token stops working when it expires (checked in auth/run_tokens.py) or
-when its run is finished, by the agent or the owner (checked here). Kept apart
+when its run is finished, by the assistant or the owner (checked here). Kept apart
 from service.py so auth can use it without pulling in the rest of the studio.
 """
 

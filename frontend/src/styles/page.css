@@ -3,7 +3,7 @@
  * (components/LabelRow), the frame around every page (the header that stays
  * at the top, the graph paper under everything, the footer), the section
  * line (components/SectionLine) and the shaded control band under it
- * (components/ControlBand).
+ * (components/ControlBand), and a framed section (components/FramedSection).
  *
  * Part of global.css.
  */
@@ -229,4 +229,32 @@ main {
 .site-footer-sign:hover .studio-mark rect {
   animation: mark-light var(--motion-ambient) 1 backwards;
   animation-delay: calc(var(--mark-order) * var(--motion-ambient) / 20);
+}
+
+/* ---- A framed section (components/FramedSection) ----
+   One part of a page in a card's frame: a thin line around plain paper,
+   its words a square in from it. Its caption is a small, quiet label, with
+   the words that act on it at the far end of the same line. */
+.framed-section {
+  outline: var(--rule-faint);
+  outline-offset: -1px;
+  background: var(--paper);
+  padding: calc(var(--line) / 2) var(--line) var(--line);
+  scroll-margin-top: calc(var(--header-height) + var(--line));
+}
+
+.framed-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--gutter);
+  margin-bottom: calc(var(--line) / 2);
+}
+
+.framed-section-caption {
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: var(--leading-small);
+  font-weight: inherit;
+  color: var(--ink-soft);
 }

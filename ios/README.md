@@ -5,7 +5,7 @@ Pinterest (or any link from Safari), a note from Notes, or photos and videos fro
 goes straight onto a board. In the sheet you pick:
 
 - the **space** (board) it goes on: home or any other board, starting on the one you used last.
-  The agents signed on to that board are named under it.
+  The assistants signed on to that board are named under it.
 - **made by me** or **inspiration**, and **private / unlisted / public**
 - what it **builds on** (behind the caret): one of that board's newest entries, so it joins a chain
 - a line on **why it's here**
@@ -24,7 +24,7 @@ control. The look lives in `Shared/StudioStyle.swift`, copied from the tokens at
 ## The app: the studio page
 
 Open the app and you're on the website's studio page, already signed in: add an entry with the plus
-(pictures and videos from the phone, or a link), edit, publish, and manage boards, tags and agents.
+(pictures and videos from the phone, or a link), edit, publish, and manage boards, tags and assistants.
 It's the real site in a web view, so anything the site gains, the app has the same day. Links to other
 sites (a source, YouTube) open in Safari. Swipe back, pull down to reload. A line of words at the bottom:
 **back**, **studio** (return to the studio page) and **setup**.
@@ -52,7 +52,7 @@ Saving checks the server and lists the boards; then **open the studio**.
 
 No new endpoints. The app shows the site itself; the share sheet calls the same API as the site:
 
-1. `GET /api/boards` for the boards and their agents, then `GET /api/entries/page?board=` for the
+1. `GET /api/boards` for the boards and their assistants, then `GET /api/entries/page?board=` for the
    picked board's newest entries (what it could build on).
 2. A link → `POST /api/capture/link` (title, author, picture, date), in the background while you type.
 3. Photos/videos → `POST /api/media`, one file at a time. (Notes skip steps 2 and 3.)

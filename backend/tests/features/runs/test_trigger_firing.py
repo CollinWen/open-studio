@@ -1,8 +1,8 @@
 """
 Tests for trigger firing: a mention in a comment, a reply, a new entry or a
-schedule starts a run for an agent with a matching trigger, with a task
+schedule starts a run for an assistant with a matching trigger, with a task
 saying what happened and how the owner wants it answered, its sandbox
-started on Fly; and the guards hold: no trigger, a paused agent, the writer
+started on Fly; and the guards hold: no trigger, a paused assistant, the writer
 itself, someone the trigger doesn't listen to, the wrong tags, one live
 triggered run at a time, a daily cap, a hand-off depth limit, and nothing
 without a launcher. The run clock fires due schedules once and stops the
@@ -50,14 +50,14 @@ def _team(client, *helper_triggers: dict):
     board = f"b-{uuid.uuid4().hex[:8]}"
     asker, helper = f"ask-{uuid.uuid4().hex[:6]}", f"help-{uuid.uuid4().hex[:6]}"
     for name in (asker, helper):
-        client.post("/api/agents", json={"name": name}, headers=OWNER_HEADERS)
-    client.post("/api/boards", json={"slug": board, "name": board, "agents": [asker, helper]}, headers=OWNER_HEADERS)
-    client.post(f"/api/agents/{asker}/triggers", json={"kind": "mention"}, headers=OWNER_HEADERS)
+        client.post("/api/assistants", json={"name": name}, headers=OWNER_HEADERS)
+    client.post("/api/boards", json={"slug": board, "name": board, "assistants": [asker, helper]}, headers=OWNER_HEADERS)
+    client.post(f"/api/assistants/{asker}/triggers", json={"kind": "mention"}, headers=OWNER_HEADERS)
     for trigger in helper_triggers:
-        assert client.post(f"/api/agents/{helper}/triggers", json=trigger, headers=OWNER_HEADERS).status_code == 200
+        assert client.post(f"/api/assistants/{helper}/triggers", json=trigger, headers=OWNER_HEADERS).status_code == 200
     headers = {}
     for name in (asker, helper):
-        kit = client.post("/api/runs", json={"agent": name, "boards": ["*"]}, headers=OWNER_HEADERS).json()
+        kit = client.post("/api/runs", json={"assistant": name, "boards": ["*"]}, headers=OWNER_HEADERS).json()
         headers[name] = {"Authorization": f"Bearer {kit['token']}"}
     return board, (asker, headers[asker]), (helper, headers[helper])
 
@@ -71,8 +71,8 @@ def _say(client, headers, board, text, **fields):
     return client.post("/api/comments", json=body, headers=headers).json()
 
 
-def _triggered(client, agent):
-    runs = client.get(f"/api/runs?agent={agent}", headers=OWNER_HEADERS).json()
+def _triggered(client, assistant):
+    runs = client.get(f"/api/runs?assistant={assistant}", headers=OWNER_HEADERS).json()
     return [run for run in runs if run["started_by"].startswith("trigger:")]
 
 
@@ -111,8 +111,8 @@ def test_no_run_without_a_trigger_or_when_paused(client):
     _say(client, asker_headers, board, f"@{helper} hello?")
     assert _triggered(client, helper) == []
 
-    client.post(f"/api/agents/{helper}/triggers", json={"kind": "mention"}, headers=OWNER_HEADERS)
-    client.patch(f"/api/agents/{helper}", json={"active": False}, headers=OWNER_HEADERS)
+    client.post(f"/api/assistants/{helper}/triggers", json={"kind": "mention"}, headers=OWNER_HEADERS)
+    client.patch(f"/api/assistants/{helper}", json={"active": False}, headers=OWNER_HEADERS)
     _say(client, asker_headers, board, f"@{helper} hello?")
     assert _triggered(client, helper) == []
 
@@ -170,7 +170,7 @@ def test_a_schedule_fires_once_when_due(client):
 
 def test_finishing_or_running_out_stops_the_sandbox(client):
     _, _, (helper, _) = _team(client)
-    kit = client.post("/api/runs", json={"agent": helper, "boards": ["*"], "launch": True, "minutes": 30}, headers=OWNER_HEADERS).json()
+    kit = client.post("/api/runs", json={"assistant": helper, "boards": ["*"], "launch": True, "minutes": 30}, headers=OWNER_HEADERS).json()
     assert kit["run"]["launched_on"] == "fly:m1"
     client.post(f"/api/runs/{kit['run']['id']}/finish", json={"summary": "done"}, headers=OWNER_HEADERS)
     assert destroyed == ["m1"]
@@ -180,14 +180,14 @@ def test_finishing_or_running_out_stops_the_sandbox(client):
 
 def test_a_run_the_studio_starts_is_short(client):
     _, _, (helper, _) = _team(client)
-    long = client.post("/api/runs", json={"agent": helper, "boards": ["*"], "launch": True, "minutes": 600}, headers=OWNER_HEADERS)
+    long = client.post("/api/runs", json={"assistant": helper, "boards": ["*"], "launch": True, "minutes": 600}, headers=OWNER_HEADERS)
     assert long.status_code == 403 and "at most" in long.json()["detail"]
-    kit = client.post("/api/runs", json={"agent": helper, "boards": ["*"], "launch": True, "task": "Find rye."}, headers=OWNER_HEADERS).json()
+    kit = client.post("/api/runs", json={"assistant": helper, "boards": ["*"], "launch": True, "task": "Find rye."}, headers=OWNER_HEADERS).json()
     assert kit["run"]["task"] == "Find rye." and "This session's task, from the owner:" in kit["prompt"]
 
 
 def test_start_now_without_a_launcher_says_so(client, monkeypatch):
     monkeypatch.setattr(fly_machines, "is_configured", lambda: False)
     _, _, (helper, _) = _team(client)
-    kit = client.post("/api/runs", json={"agent": helper, "boards": ["*"], "launch": True}, headers=OWNER_HEADERS).json()
+    kit = client.post("/api/runs", json={"assistant": helper, "boards": ["*"], "launch": True}, headers=OWNER_HEADERS).json()
     assert kit["run"]["launched_on"].startswith("failed: no launcher")

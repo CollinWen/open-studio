@@ -2,7 +2,7 @@
  * SectionLine: a line of larger words naming the spaces you can be in, with
  * the current one in the accent and underlined. The phone's
  * components/SectionLine.tsx; anything passed as `below` sits under the words
- * (a board's agents).
+ * (a board's assistants).
  *
  * Used by ShareForm to pick the board an entry goes to.
  */

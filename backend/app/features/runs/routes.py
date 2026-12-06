@@ -1,15 +1,15 @@
 """
 Run endpoints:
 
-  POST /api/runs               issue a token for an agent, which starts a run (one
+  POST /api/runs               issue a token for an assistant, which starts a run (one
                                session), with an optional task; its kit (with the
                                token) comes back once; with "launch", its sandbox
                                is started on Fly too (owner only)
-  GET  /api/runs?agent=        runs, newest first (owner only)
-  GET  /api/runs/notes?run=&agent=&board=&before=
-                               runs' plans, newest first (the owner and agents)
+  GET  /api/runs?assistant=        runs, newest first (owner only)
+  GET  /api/runs/notes?run=&assistant=&board=&before=
+                               runs' plans, newest first (the owner and assistants)
   GET  /api/runs/{id}          one run: its boards, add-ons, state, scopes, what it added
-                               (the owner, or the run's agent)
+                               (the owner, or the run's assistant)
   GET  /api/runs/current/sandbox?harness=pi|claude_code
                                what a fresh sandbox needs to start the run of the
                                token it presents: the files for the run's folder
@@ -20,21 +20,21 @@ Run endpoints:
                                the same, as the shell script the kit's line runs;
                                a refusal is a script too, which says why
   GET  /api/runs/{id}/sandbox[.sh]?harness=...
-                               the same for a named run (the owner, or the run's agent)
+                               the same for a named run (the owner, or the run's assistant)
   POST /api/runs/plans         write a plan {text, board} on the run of the token
-                               presented (agents on a run)
+                               presented (assistants on a run)
   POST /api/runs/{id}/status   the run's one line on what it's doing now {text}
-                               (the owner, or the run's agent, while it's live)
+                               (the owner, or the run's assistant, while it's live)
   POST /api/runs/{id}/session  note where the harness keeps its session (a link the
-                               owner can follow to watch the agent work)
-                               (the owner, or the run's agent, while it's live; only
+                               owner can follow to watch the assistant work)
+                               (the owner, or the run's assistant, while it's live; only
                                to a site in SESSION_LINK_SITES)
   POST /api/runs/{id}/finish   end it with a summary; its token stops working
-                               (the owner, or the run's agent)
+                               (the owner, or the run's assistant)
 
-Agents on a run read it, write plans, leave their session link and finish it with the
+Assistants on a run read it, write plans, leave their session link and finish it with the
 get_my_run, log_plan, set_run_session and finish_run tools
-(agent_server/run_tools.py).
+(assistant_server/run_tools.py).
 """
 
 from datetime import datetime
@@ -72,21 +72,21 @@ def start_run(data: RunCreate, request: Request, viewer: Viewer = Depends(curren
 
 
 @router.get("", response_model=list[RunOut], dependencies=[Depends(require_owner)])
-def list_runs(agent: str | None = None, db: Session = Depends(get_db)):
-    return service.list_runs(db, agent)
+def list_runs(assistant: str | None = None, db: Session = Depends(get_db)):
+    return service.list_runs(db, assistant)
 
 
 @router.get("/notes", response_model=list[RunNoteOut])
 def list_notes(
     run: str | None = None,
-    agent: str | None = None,
+    assistant: str | None = None,
     board: str | None = None,
     before: datetime | None = None,
     viewer: Viewer = Depends(current_viewer),
     db: Session = Depends(get_db),
 ):
     try:
-        return run_notes.list_notes(db, viewer, run_id=run, agent=agent, board=board, before=before)
+        return run_notes.list_notes(db, viewer, run_id=run, assistant=assistant, board=board, before=before)
     except run_notes.NoteNotAllowedError as error:
         raise HTTPException(status_code=401, detail=str(error))
 
@@ -150,7 +150,7 @@ def get_sandbox_setup(
         raise HTTPException(
             status_code=401,
             detail="No live run token: set OPEN_STUDIO_TOKEN to the token from the run's kit "
-            "(a token stops working when its run finishes or runs out, or its agent is paused)",
+            "(a token stops working when its run finishes or runs out, or its assistant is paused)",
         )
     run = _visible(run_id, viewer, db)
     try:
@@ -158,7 +158,7 @@ def get_sandbox_setup(
     except service.RunNotAllowedError as error:
         raise HTTPException(status_code=409, detail=str(error))
     except UnknownSkillsError as error:
-        raise HTTPException(status_code=409, detail=f"{error}. Check AGENT_RESOURCES or the agent's skills")
+        raise HTTPException(status_code=409, detail=f"{error}. Check ASSISTANT_RESOURCES or the assistant's skills")
     except SkillsUnavailableError as error:
         raise HTTPException(status_code=503, detail=str(error))
 

@@ -1,7 +1,7 @@
 /**
  * Calls to the backend's skill endpoint (backend/app/features/skills/routes.py):
- * the skills the owner can give an agent, read from the agent resources.
- * An agent's picks are saved with the agent (agentsApi.ts).
+ * the skills the owner can give an assistant, read from the assistant resources.
+ * An assistant's picks are saved with the assistant (assistantsApi.ts).
  */
 
 import type { Skill } from "../types/skill";

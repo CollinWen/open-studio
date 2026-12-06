@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-# This repository's own skills folder: where skills are read from when AGENT_RESOURCES is empty.
+# This repository's own skills folder: where skills are read from when ASSISTANT_RESOURCES is empty.
 REPO_SKILLS_DIR = BACKEND_DIR.parent / "skills"
 
 
@@ -36,15 +36,15 @@ class Settings:
     # Owner access: the password-like token for the admin page and capture API.
     owner_token: str = os.environ.get("OWNER_TOKEN", "")
 
-    # How many entries one agent may add or edit per hour. Each write costs an LLM call.
-    agent_writes_per_hour: int = int(os.environ.get("AGENT_WRITES_PER_HOUR", "60"))
-    # How many comments and plans one agent may write per hour.
-    agent_notes_per_hour: int = int(os.environ.get("AGENT_NOTES_PER_HOUR", "120"))
-    # How many add-on tools one agent may call per hour (features/addons/): each may cost a
+    # How many entries one assistant may add or edit per hour. Each write costs an LLM call.
+    assistant_writes_per_hour: int = int(os.environ.get("ASSISTANT_WRITES_PER_HOUR", "60"))
+    # How many comments and plans one assistant may write per hour.
+    assistant_notes_per_hour: int = int(os.environ.get("ASSISTANT_NOTES_PER_HOUR", "120"))
+    # How many add-on tools one assistant may call per hour (features/addons/): each may cost a
     # paid API call (an Exa search, say) on one of your accounts.
-    agent_addon_calls_per_hour: int = int(os.environ.get("AGENT_ADDON_CALLS_PER_HOUR", "200"))
+    assistant_addon_calls_per_hour: int = int(os.environ.get("ASSISTANT_ADDON_CALLS_PER_HOUR", "200"))
 
-    # Runs: every token an agent works with is a run (features/runs/): one session, with
+    # Runs: every token an assistant works with is a run (features/runs/): one session, with
     # what it may do written into it. Tokens are signed with RUN_TOKEN_SECRET; left empty, a
     # secret is made from OWNER_TOKEN, so changing the password also ends every run.
     run_token_secret_setting: str = os.environ.get("RUN_TOKEN_SECRET", "")
@@ -59,11 +59,11 @@ class Settings:
         for site in os.environ.get("SESSION_LINK_SITES", "claude.ai").split(",")
         if site.strip()
     )
-    # Triggers (runs/trigger_firing.py): a mention of an agent, a new entry on its board or a
+    # Triggers (runs/trigger_firing.py): a mention of an assistant, a new entry on its board or a
     # time of day starts a run for it, if the owner gave it a trigger for that. How long a
     # triggered run's token
-    # works; how many triggered runs one agent may have a day (each costs a model's session);
-    # and how many hand-offs deep a chain of them may go (A mentions B mentions C...), so agents
+    # works; how many triggered runs one assistant may have a day (each costs a model's session);
+    # and how many hand-offs deep a chain of them may go (A mentions B mentions C...), so assistants
     # can't keep starting each other.
     trigger_run_minutes: int = int(os.environ.get("TRIGGER_RUN_MINUTES", "60"))
     trigger_runs_per_day: int = int(os.environ.get("TRIGGER_RUNS_PER_DAY", "6"))
@@ -92,30 +92,30 @@ class Settings:
     launch_in_background: bool = os.environ.get("LAUNCH_IN_BACKGROUND", "true").lower() != "false"
     fly_machines_url: str = os.environ.get("FLY_MACHINES_URL", "https://api.machines.dev/v1")
 
-    # This API's public address, put in each run's kit so the agent knows where to connect
+    # This API's public address, put in each run's kit so the assistant knows where to connect
     # (e.g. https://api.yourdomain.com). Empty: the address the request came in on.
     public_api_url: str = os.environ.get("PUBLIC_API_URL", "")
 
-    # Agent resources: where the skills agents can be given are read from (features/skills/),
+    # Assistant resources: where the skills assistants can be given are read from (features/skills/),
     # comma separated, first source winning when two hold the same skill. Each is a folder
     # on this machine, or a folder in a public GitHub repository at a branch, tag or commit:
     # "github:owner/repo@ref/path" (e.g. github:CollinWen/open-studio@main/skills).
     # Empty: this repository's own skills/ folder, when it's there (local development).
-    agent_resources: tuple[str, ...] = tuple(
-        source.strip() for source in os.environ.get("AGENT_RESOURCES", "").split(",") if source.strip()
+    assistant_resources: tuple[str, ...] = tuple(
+        source.strip() for source in os.environ.get("ASSISTANT_RESOURCES", "").split(",") if source.strip()
     ) or ((str(REPO_SKILLS_DIR),) if REPO_SKILLS_DIR.is_dir() else ())
     # How long the skills read from those sources are kept before they're read again.
-    agent_resources_cache_minutes: int = int(os.environ.get("AGENT_RESOURCES_CACHE_MINUTES", "10"))
+    assistant_resources_cache_minutes: int = int(os.environ.get("ASSISTANT_RESOURCES_CACHE_MINUTES", "10"))
 
     # Composio (integrations/composio_client.py): runs the tools of outside services (email,
-    # search, ...) for agents' add-ons, as accounts you connected. The key stays here: agents call
+    # search, ...) for assistants' add-ons, as accounts you connected. The key stays here: assistants call
     # through the studio (features/addons/), which checks each call against the run first.
     # Leave the key empty to turn Composio add-ons off.
     composio_api_key: str = os.environ.get("COMPOSIO_API_KEY", "")
     # The Composio user your connected accounts belong to (one for the whole studio).
     composio_user_id: str = os.environ.get("COMPOSIO_USER_ID", "open-studio")
     # Optional: the saved session policy ("sc_...") built in Composio's dashboard (Sessions,
-    # Configs) that every run's session starts from: what's too risky for any agent lives there.
+    # Configs) that every run's session starts from: what's too risky for any assistant lives there.
     composio_policy: str = os.environ.get("COMPOSIO_POLICY", "")
     composio_base_url: str = os.environ.get("COMPOSIO_BASE_URL", "https://backend.composio.dev")
 

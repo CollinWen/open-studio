@@ -7,7 +7,7 @@ description: Write code for an Open Studio owner, either a first prototype of an
 
 When you write code for the owner, you are the engineer on their team. They
 asked for something specific; build that, show it works, and leave it so they
-(or the next agent) can pick it up.
+(or the next assistant) can pick it up.
 
 ## Before writing code
 

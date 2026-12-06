@@ -1,6 +1,6 @@
 """
 Entry point for the backend. Creates the app (and the home board and the
-built-in add-ons, if missing), registers every feature's routes under /api, serves the agent
+built-in add-ons, if missing), registers every feature's routes under /api, serves the assistant
 server (MCP) at /mcp, keeps the run clock going (schedule triggers), and serves uploaded images under /media when they are
 stored on disk (local development; production uses R2).
 
@@ -15,15 +15,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
-from app.agent_server.server import mount_agent_server, run_agent_server
+from app.assistant_server.server import mount_assistant_server, run_assistant_server
 from app.config import settings
 from app.database import create_tables, engine
 from app.auth.routes import router as auth_router
 from app.features.addons import service as addons_service
 from app.features.addons.routes import router as addons_router
 from app.features.addons.routes import tools_router as addon_tools_router
-from app.features.agents.routes import router as agents_router
-from app.features.agents.trigger_routes import router as agent_triggers_router
+from app.features.assistants.routes import router as assistants_router
+from app.features.assistants.trigger_routes import router as assistant_triggers_router
 from app.features.boards import service as boards_service
 from app.features.boards.routes import router as boards_router
 from app.features.capture.routes import router as capture_router
@@ -42,8 +42,8 @@ from app.features.tags.routes import router as tags_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """While the app runs: the agent server (MCP) and the run clock (schedules, stopping sandboxes)."""
-    async with run_agent_server(app), run_clock():
+    """While the app runs: the assistant server (MCP) and the run clock (schedules, stopping sandboxes)."""
+    async with run_assistant_server(app), run_clock():
         yield
 
 
@@ -69,15 +69,15 @@ app.include_router(capture_router, prefix="/api")
 app.include_router(search_router, prefix="/api")
 app.include_router(boards_router, prefix="/api")
 app.include_router(entry_links_router, prefix="/api")
-app.include_router(agents_router, prefix="/api")
-app.include_router(agent_triggers_router, prefix="/api")
+app.include_router(assistants_router, prefix="/api")
+app.include_router(assistant_triggers_router, prefix="/api")
 app.include_router(comments_router, prefix="/api")
 app.include_router(runs_router, prefix="/api")
 app.include_router(skills_router, prefix="/api")
 app.include_router(addons_router, prefix="/api")
 app.include_router(addon_tools_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
-mount_agent_server(app)
+mount_assistant_server(app)
 
 settings.media_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
