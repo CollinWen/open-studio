@@ -325,7 +325,7 @@ def test_a_session_link_a_browser_would_open_elsewhere_is_refused(client, monkey
     # Python reads each of these as claude.ai (or a subdomain of it); a browser opens evil.example.
     _allow_session_sites(monkeypatch, "claude.ai")
     _second_board(client)
-    name, _ = _add_agent(client, addons=["web"])
+    name, _ = _add_assistant(client, addons=["web"])
     kit = _start(client, name).json()
     url = f"/api/runs/{kit['run']['id']}/session"
     for disguised in [
