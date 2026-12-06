@@ -1,7 +1,8 @@
 """
 Assistant API shapes: what the owner sends to add or change an assistant, and what
-anyone gets back. Assistants have no token of their own; their tokens are runs
-(runs/schemas.py).
+anyone gets back; what a lead may change on an assistant it leads, and what it
+sees of its own grant (lead_service.py). Assistants have no token of their own;
+their tokens are runs (runs/schemas.py).
 """
 
 from datetime import datetime
@@ -52,6 +53,24 @@ class AssistantUpdate(BaseModel):
     # All its add-ons at once; instructions for add-ons it no longer has are dropped.
     addons: list[AddonName] | None = None
     addon_instructions: dict[AddonName, Instructions] | None = None
+    # Its lead grant (assistants/lead_rules.py): turned on, the boards it leads, what it may do.
+    lead: bool | None = None
+    lead_boards: list[str] | None = None
+    lead_can: list[str] | None = None
+    # The name of the lead that manages it; "" puts it under no one (the owner).
+    led_by: str | None = None
+
+
+class LeadChange(BaseModel):
+    """What a lead may change on an assistant it leads (lead_service.py); only the fields sent change.
+    Description, manifest and skills need "change"; boards, add-ons and their instructions "give"."""
+
+    description: str | None = None
+    manifest: str | None = Field(default=None, max_length=MANIFEST_MAX_LENGTH)
+    skills: list[SkillName] | None = None
+    boards: list[str] | None = None
+    addons: list[AddonName] | None = None
+    addon_instructions: dict[AddonName, Instructions] | None = None
 
 
 class AssistantOut(BaseModel):
@@ -71,6 +90,41 @@ class AssistantOut(BaseModel):
     created_at: datetime
     # Boards it's signed on to (from each board's assistants list).
     boards: list[str]
+    # Its lead grant: whether it's a lead now, the boards it leads and what it may do there.
+    lead: bool
+    lead_boards: list[str]
+    lead_can: list[str]
+    # The name of the lead that manages it ("" for none), and who made it ("owner" or a lead's name).
+    led_by: str
+    created_by: str
+
+
+class LeadAssistant(AssistantOut):
+    """An assistant a lead leads, as get_my_lead shows it: with its triggers and what its live runs say."""
+
+    triggers: list["TriggerOut"]
+    doing_now: list[str]
+
+
+class LeadOut(BaseModel):
+    """A lead's own grant as it stands now, the assistants it leads, and the limits its runs work within."""
+
+    name: str
+    # The boards it leads now: in its grant, still its own, and reached by this run.
+    boards: list[str]
+    # What it may do, each with what that means.
+    can: dict[str, str]
+    # What it may not do, of the capabilities a lead can be given.
+    cannot: dict[str, str]
+    # The add-ons it may give (its own).
+    addons: list[str]
+    assistants: list[LeadAssistant]
+    # How long a run it starts lasts, how many it may start for one assistant a day, how deep
+    # hand-offs may go and how deep this run already is.
+    run_minutes: int
+    runs_per_day: int
+    depth_max: int
+    depth: int
 
 
 
@@ -116,3 +170,6 @@ class TriggerOut(BaseModel):
     active: bool
     last_fired_at: datetime | None
     created_at: datetime
+
+
+LeadAssistant.model_rebuild()

@@ -24,6 +24,8 @@ from app.features.runs.schemas import ALL_BOARDS, HarnessSetup, RunKit, RunOut
 
 # Every assistant loads these, beside the skills its owner picked for it.
 BASE_SKILLS = ("open-studio", "studio-collaborator", "reporting-run-status", "navigating-boards")
+# Every lead's run gets this one too (assistants/lead_rules.py).
+LEAD_SKILL = "leading-assistants"
 
 
 def build_kit(
@@ -55,8 +57,9 @@ def run_addon_names(run: Run, assistant: Assistant) -> list[str]:
 
 
 def run_skill_names(assistant: Assistant) -> list[str]:
-    """The skills a run works with: the base two, then its assistant's own."""
-    return list(dict.fromkeys([*BASE_SKILLS, *assistant.skills]))
+    """The skills a run works with: the base ones, a lead's, then its assistant's own."""
+    lead = [LEAD_SKILL] if assistant.lead else []
+    return list(dict.fromkeys([*BASE_SKILLS, *lead, *assistant.skills]))
 
 
 def _sandbox_line(token: str, script_url: str) -> str:

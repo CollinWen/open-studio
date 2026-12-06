@@ -9,8 +9,9 @@ instead of raw HTTP calls.
 It answers each request on its own (no sessions kept between calls), so it
 keeps working with many assistants at once and with more than one backend machine.
 The tools are in board_tools.py, read_tools.py, write_tools.py,
-chain_tools.py, comment_tools.py, team_tools.py (who the other assistants are), run_tools.py and addon_tools.py (add-ons
-that run through the studio, such as email); how to use them well is in
+chain_tools.py, comment_tools.py, team_tools.py (who the other assistants are), run_tools.py, addon_tools.py (add-ons
+that run through the studio, such as email) and lead_tools.py (a lead managing
+the assistants it leads); how to use them well is in
 skills/open-studio/SKILL.md. Mounted by main.py.
 """
 
@@ -24,6 +25,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from app.assistant_server.board_tools import register_board_tools
 from app.assistant_server.chain_tools import register_chain_tools
 from app.assistant_server.comment_tools import register_comment_tools
+from app.assistant_server.lead_tools import register_lead_tools
 from app.assistant_server.read_tools import register_read_tools
 from app.assistant_server.run_tools import register_run_tools
 from app.assistant_server.addon_tools import register_addon_tools
@@ -48,7 +50,9 @@ search_studio before adding anything, write each description as "why it's
 here" in plain sentences, and say what each find builds on. What you add
 stays unlisted until the owner publishes it. AGENTS.md in your folder lists
 your add-ons; for those that run through the studio (email, search),
-list_addon_tools shows their tools and call_addon_tool runs one."""
+list_addon_tools shows their tools and call_addon_tool runs one.
+If the owner made you a lead, get_my_lead shows what you lead and may do; load
+the leading-assistants skill before you change anything."""
 
 studio_mcp = MCPServer(name="open-studio", instructions=INSTRUCTIONS)
 register_board_tools(studio_mcp)
@@ -59,6 +63,7 @@ register_comment_tools(studio_mcp)
 register_team_tools(studio_mcp)
 register_run_tools(studio_mcp)
 register_addon_tools(studio_mcp)
+register_lead_tools(studio_mcp)
 
 
 def mount_assistant_server(app: FastAPI) -> None:

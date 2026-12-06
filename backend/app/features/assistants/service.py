@@ -14,13 +14,18 @@ no token of their own: the owner issues each session's token as a run
 Every assistant can see the others (as visitors do, without the owner's
 instructions), so they know whom to hand work to (assistant_server/team_tools.py,
 and the teammates in each run's AGENTS.md).
+The owner also makes an assistant a lead (its lead grant) and hands assistants
+to a lead (`led_by`), checked by lead_rules.py; turning a lead off, or removing
+it, gives its assistants back to the owner. A lead acting is in lead_service.py.
 Used by assistants/routes.py, comments/service.py, runs/service.py and assistant_server/.
 """
+
+import threading
 
 from sqlmodel import Session, select
 
 from app.features.addons import service as addons_service
-from app.features.assistants import triggers
+from app.features.assistants import lead_rules, triggers
 from app.features.assistants.models import Assistant
 from app.features.assistants.schemas import AssistantCreate, AssistantOut, AssistantUpdate
 from app.features.boards import service as boards_service
@@ -62,7 +67,15 @@ def describe_assistant(db: Session, assistant: Assistant, for_owner: bool = Fals
     fields = assistant.model_dump()
     if not for_owner:
         fields["addon_instructions"] = {}
+    fields["led_by"] = _name_of(db, assistant.led_by)
+    fields["created_by"] = "owner" if assistant.created_by == "owner" else _name_of(db, assistant.created_by) or "a removed lead"
     return AssistantOut(**fields, boards=assistant_boards(db, assistant))
+
+
+def _name_of(db: Session, assistant_id: str) -> str:
+    if not assistant_id:
+        return ""
+    return db.exec(select(Assistant.name).where(Assistant.id == assistant_id)).first() or ""
 
 
 def assistant_boards(db: Session, assistant: Assistant) -> list[str]:
@@ -102,14 +115,45 @@ def update_assistant(db: Session, assistant: Assistant, changes: AssistantUpdate
             fields.get("addons", assistant.addons), fields.get("addon_instructions", assistant.addon_instructions)
         )
     boards = fields.pop("boards", None)
+    grant = {name: fields.pop(name) for name in ("lead", "lead_boards", "lead_can", "led_by") if name in fields}
+    if boards is not None:
+        _sign_on_to_boards(db, assistant.name, boards)
+    _set_lead_grant(db, assistant, grant)
     for field, value in fields.items():
         setattr(assistant, field, value)
     db.add(assistant)
     db.commit()
-    if boards is not None:
-        _sign_on_to_boards(db, assistant.name, boards)
     db.refresh(assistant)
     return assistant
+
+
+def _set_lead_grant(db: Session, assistant: Assistant, grant: dict) -> None:
+    """The owner's lead settings: who leads this assistant, and whether (and how) it leads others. A
+    grant first turned on leads all its boards and may do everything, until the owner unticks some."""
+    if "led_by" in grant:
+        lead = get_assistant(db, grant["led_by"]) if grant["led_by"] else None
+        if grant["led_by"] and lead is None:
+            raise lead_rules.LeadNotAllowedError(f"No assistant {grant['led_by']}")
+        lead_rules.check_handing_over(assistant, lead)
+        assistant.led_by = lead.id if lead else ""
+    turning_on = grant.get("lead") is True and not assistant.lead
+    its_boards = assistant_boards(db, assistant)
+    lead_boards = grant.get("lead_boards", its_boards if turning_on and not assistant.lead_boards else assistant.lead_boards)
+    lead_can = grant.get("lead_can", list(lead_rules.LEAD_CAPABILITIES) if turning_on and not assistant.lead_can else assistant.lead_can)
+    if grant.get("lead", assistant.lead):
+        lead_rules.check_lead_grant(assistant, its_boards, lead_boards, lead_can)
+    elif assistant.lead:
+        _release_led(db, assistant)
+    assistant.lead = grant.get("lead", assistant.lead)
+    assistant.lead_boards = list(dict.fromkeys(lead_boards))
+    assistant.lead_can = [name for name in lead_rules.LEAD_CAPABILITIES if name in lead_can]
+
+
+def _release_led(db: Session, lead: Assistant) -> None:
+    """The assistants a lead led go back to the owner."""
+    for led in db.exec(select(Assistant).where(Assistant.led_by == lead.id)):
+        led.led_by = ""
+        db.add(led)
 
 
 def _kept_instructions(addons: list[str], instructions: dict[str, str]) -> dict[str, str]:
@@ -117,14 +161,21 @@ def _kept_instructions(addons: list[str], instructions: dict[str, str]) -> dict[
     return {name: text.strip() for name, text in instructions.items() if name in addons and text.strip()}
 
 
+# Each board keeps its own list of assistants, read, changed and written back; two changes at once
+# (a lead adding two assistants to one board) would each write a list without the other's name.
+_BOARD_LISTS = threading.Lock()
+
+
 def _sign_on_to_boards(db: Session, name: str, slugs: list[str]) -> None:
     """Put the assistant on exactly these boards (unknown slugs are skipped)."""
-    for board in boards_service.list_boards(db):
-        on = name in board.assistants
-        if board.slug in slugs and not on:
-            boards_service.update_board(db, board, BoardUpdate(assistants=[*board.assistants, name]))
-        elif board.slug not in slugs and on:
-            boards_service.update_board(db, board, BoardUpdate(assistants=[n for n in board.assistants if n != name]))
+    with _BOARD_LISTS:
+        for board in boards_service.list_boards(db):
+            db.refresh(board)  # its list as it is now, not as this session last saw it
+            on = name in board.assistants
+            if board.slug in slugs and not on:
+                boards_service.update_board(db, board, BoardUpdate(assistants=[*board.assistants, name]))
+            elif board.slug not in slugs and on:
+                boards_service.update_board(db, board, BoardUpdate(assistants=[n for n in board.assistants if n != name]))
 
 
 def drop_addon(db: Session, addon_name: str) -> None:
@@ -143,5 +194,6 @@ def remove_assistant(db: Session, assistant: Assistant) -> None:
     wrote stays, signed with its name."""
     _sign_on_to_boards(db, assistant.name, [])
     triggers.remove_assistant_triggers(db, assistant.name)
+    _release_led(db, assistant)
     db.delete(assistant)
     db.commit()

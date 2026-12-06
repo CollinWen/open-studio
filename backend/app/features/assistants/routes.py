@@ -9,8 +9,8 @@ Assistant endpoints:
   GET    /api/assistants/{name}/agents-md  the AGENTS.md a run of it would get: its add-ons, skills,
                                     boards (owner only)
   POST   /api/assistants                add an assistant (owner only)
-  PATCH  /api/assistants/{name}         change its description, boards, skills, add-ons or instructions, or pause it
-                                    (owner only)
+  PATCH  /api/assistants/{name}         change its description, boards, skills, add-ons or instructions, pause it,
+                                    make it a lead (its lead grant) or hand it to one (led_by) (owner only)
   DELETE /api/assistants/{name}         remove it; its tokens stop working (owner only)
 
 Skills must be in the assistant resources (GET /api/skills) and add-ons defined
@@ -29,6 +29,7 @@ from app.auth.owner_auth import require_owner
 from app.auth.viewer import Viewer, current_viewer
 from app.database import get_db
 from app.features.assistants import service, triggers
+from app.features.assistants.lead_rules import LeadNotAllowedError
 from app.features.assistants.assistants_yaml import write_assistants_yaml
 from app.features.assistants.models import Assistant
 from app.features.assistants.schemas import AssistantCreate, AssistantOut, AssistantUpdate
@@ -88,7 +89,7 @@ def create_assistant(data: AssistantCreate, db: Session = Depends(get_db)):
 def update_assistant(name: str, changes: AssistantUpdate, db: Session = Depends(get_db)):
     try:
         assistant = service.update_assistant(db, _found(name, db), changes)
-    except (UnknownSkillsError, UnknownAddonsError, AddonsClashError) as error:
+    except (UnknownSkillsError, UnknownAddonsError, AddonsClashError, LeadNotAllowedError) as error:
         raise HTTPException(status_code=422, detail=str(error))
     except SkillsUnavailableError as error:
         raise HTTPException(status_code=503, detail=str(error))

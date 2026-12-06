@@ -24,6 +24,7 @@ or expired if its time ran out first. Its status is the assistant's one line on
 what it's doing now.
 """
 
+import threading
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
@@ -33,6 +34,7 @@ from app.auth.run_tokens import RunClaims, make_run_token
 from app.auth.viewer import Viewer
 from app.config import settings
 from app.features.addons import service as addons_service
+from app.features.assistants import lead_rules
 from app.features.assistants import service as assistants_service
 from app.features.assistants.agents_md import write_agents_md
 from app.features.assistants.models import Assistant
@@ -48,6 +50,10 @@ from app.features.runs.schemas import ALL_BOARDS, RunCreate, RunKit, RunOut, San
 LIST_LIMIT = 100
 SUMMARY_MAX_LENGTH = 4000
 STATUS_MAX_LENGTH = 200
+
+# Held while a run's limits are checked and it's issued (a trigger, a lead starting one), so two
+# starts at once can't both pass "one live run" or a day's limit. The backend is one process.
+RUN_STARTS = threading.Lock()
 
 
 class RunNotAllowedError(Exception):
@@ -105,6 +111,7 @@ def issue_run(
         started_by=started_by,
         task=task.strip(),
         depth=depth,
+        lead=assistant.lead,
         expires_at=datetime.now(timezone.utc) + timedelta(minutes=minutes),
     )
     db.add(run)
@@ -133,9 +140,11 @@ def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> San
     names = run_addon_names(run, assistant)
     addons = [addons_service.describe_addon(addon) for addon in addons_service.find_addons(db, names)]
     reach = assistants_service.assistant_boards(db, assistant) if run.boards == [ALL_BOARDS] else run.boards
+    its_boards = assistants_service.assistant_boards(db, assistant)
     agents_md = write_agents_md(
         run.assistant, assistant.id, assistant.description, run.boards, addons, assistant.addon_instructions, skills,
         assistants_service.teammates_of(db, assistant, reach),
+        lead_rules.summarize_lead(db, assistant, its_boards) if run.lead else None, lead_rules.lead_name(db, assistant),
     )
     prompt = build_prompt(run, assistant, api_url)
     return build_sandbox_setup(run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run, assistant))
@@ -148,13 +157,15 @@ def preview_agents_md(db: Session, assistant: Assistant) -> str:
     return write_agents_md(
         assistant.name, assistant.id, assistant.description, boards, addons, assistant.addon_instructions,
         run_skill_names(assistant), assistants_service.teammates_of(db, assistant, boards),
+        lead_rules.summarize_lead(db, assistant, boards), lead_rules.lead_name(db, assistant),
     )
 
 
 def scopes_of(run: Run) -> list[str]:
-    """What the run's token allows, as written in it: "board:<slug>" (or "board:*") and
-    "addon:<name>" for each of its add-ons."""
-    return sorted([*(f"board:{board}" for board in run.boards), *(f"addon:{name}" for name in run.addons)])
+    """What the run's token allows, as written in it: "board:<slug>" (or "board:*"),
+    "addon:<name>" for each of its add-ons, and "lead" for a lead's run."""
+    lead = [lead_rules.LEAD_SCOPE] if run.lead else []
+    return sorted([*(f"board:{board}" for board in run.boards), *(f"addon:{name}" for name in run.addons), *lead])
 
 
 def get_run(db: Session, run_id: str) -> Run | None:

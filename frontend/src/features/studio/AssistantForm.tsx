@@ -7,7 +7,7 @@
  * (SkillPicker), and the add-ons it uses, each with the owner's instructions
  * for it (AddonPicker). Boards, skills and add-ons are ovals, filled when
  * on. What starts runs for it on its own is its triggers (TriggerList). The last line holds "add" (or "save"), a solid ink square, and
- * "cancel".
+ * "cancel". Saving a change sends only what was changed in the form.
  *
  * Used by AssistantManager, in a PaperWindow. Tokens are issued separately
  * (TokenForm); an assistant has none of its own. What its runs get from all of
@@ -15,7 +15,7 @@
  */
 
 import { useState } from "react";
-import { addAssistant, updateAssistant } from "../../api/assistantsApi";
+import { addAssistant, updateAssistant, type AssistantSettings } from "../../api/assistantsApi";
 import { LoadingWord } from "../../components/LoadingWord";
 import { TextEditor } from "../../components/TextEditor";
 import { WordChoice } from "../../components/WordChoice";
@@ -72,7 +72,7 @@ export function AssistantForm({ assistant, boards, addons, onSaved, onCancel }: 
     };
     setStatus(SAVING);
     const saved = assistant
-      ? updateAssistant(assistant.name, settings)
+      ? updateAssistant(assistant.name, changedFrom(assistant, settings))
       : addAssistant({ name: name.trim().toLowerCase(), ...settings });
     saved.then(onSaved).catch((error) => setStatus(error instanceof Error ? error.message : String(error)));
   };
@@ -123,5 +123,13 @@ export function AssistantForm({ assistant, boards, addons, onSaved, onCancel }: 
         {status === SAVING ? <LoadingWord>{status}</LoadingWord> : <span className="quiet">{status}</span>}
       </p>
     </form>
+  );
+}
+
+/** Only the settings the owner changed in the form, so saving never undoes what a lead (or
+ * another window) changed in the meantime. */
+function changedFrom(assistant: Assistant, settings: AssistantSettings): Partial<AssistantSettings> {
+  return Object.fromEntries(
+    Object.entries(settings).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(assistant[key as keyof AssistantSettings])),
   );
 }

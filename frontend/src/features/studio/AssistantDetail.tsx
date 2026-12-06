@@ -10,6 +10,8 @@
  *   now            paused, idle or its live runs, and what a change does to
  *                  them (AssistantNow)
  *   what it's for  its one line and manifest; "change"
+ *   lead           whether it leads others (its lead grant), or who leads it
+ *                  (AssistantLead)
  *   triggers       what starts a run for it on its own (TriggerList); a plus
  *   runs           its latest runs, live ones first, and a link to all
  *   comments       what it wrote lately, and a link to all
@@ -37,6 +39,7 @@ import type { Board } from "../../types/entry";
 import type { Run } from "../../types/run";
 import { AgentsMdView } from "./AgentsMdView";
 import { AssistantFacts } from "./AssistantFacts";
+import { AssistantLead } from "./AssistantLead";
 import { AssistantNow } from "./AssistantNow";
 import { AssistantWindows } from "./AssistantWindows";
 import { CommentList } from "./CommentList";
@@ -147,6 +150,13 @@ export function AssistantDetail({ assistant, assistants, boards, addons, runs, o
               ) : (
                 <p className="quiet">No manifest yet: change it to say what this assistant is for.</p>
               )}
+            </FramedSection>
+
+            <FramedSection
+              id="lead"
+              caption={assistant.led_by ? "Lead" : assistant.lead ? `Lead (of ${assistant.lead_boards.join(", ") || "no boards yet"})` : "Lead"}
+            >
+              <AssistantLead assistant={assistant} assistants={assistants} onChanged={onChanged} />
             </FramedSection>
 
             <FramedSection

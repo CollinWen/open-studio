@@ -78,7 +78,7 @@ def fire_due_schedules(db: Session, now: datetime) -> list[str]:
             continue
         assistant = assistants_service.get_assistant(db, trigger.assistant)
         happened = f"Your scheduled run ({_days_and_time(trigger)} UTC)."
-        if assistant is not None and _launcher_ready() and _may_start(db, assistant):
+        if assistant is not None and _launcher_ready():
             run_id = _start(db, assistant, trigger, trigger.boards or [ALL_BOARDS], happened, depth=1, now=now)
             started += [run_id] if run_id else []
         triggers_service.note_fired(db, trigger, now)
@@ -104,7 +104,7 @@ def _fire(
     started = []
     for name in dict.fromkeys(names):
         assistant = assistants_service.get_assistant(db, name)
-        if assistant is None or name == source or not _may_start(db, assistant):
+        if assistant is None or name == source:
             continue
         boards = assistants_service.assistant_boards(db, assistant)
         trigger = next(
@@ -128,16 +128,21 @@ def _matches(trigger: AssistantTrigger, board: str, assistant_boards: list[str],
 def _start(
     db: Session, assistant: Assistant, trigger: AssistantTrigger, boards: list[str], happened: str, depth: int, now: datetime
 ) -> str | None:
+    """A run for the assistant, if its guards allow one now: checked and issued under RUN_STARTS, so two
+    triggers at once can't both pass "one live run" or the day's limit."""
     task = happened
     if trigger.instructions:
         task += f"\n\nHow to respond, from the owner:\n{trigger.instructions}"
-    try:
-        run, token = runs_service.issue_run(
-            db, assistant, boards, None, settings.trigger_run_minutes, f"{TRIGGERED}{trigger.kind}", task, depth
-        )
-    except runs_service.RunNotAllowedError as error:
-        log.info("Trigger %s didn't start a run for %s: %s", trigger.id, assistant.name, error)
-        return None
+    with runs_service.RUN_STARTS:
+        if not _may_start(db, assistant):
+            return None
+        try:
+            run, token = runs_service.issue_run(
+                db, assistant, boards, None, settings.trigger_run_minutes, f"{TRIGGERED}{trigger.kind}", task, depth
+            )
+        except runs_service.RunNotAllowedError as error:
+            log.info("Trigger %s didn't start a run for %s: %s", trigger.id, assistant.name, error)
+            return None
     triggers_service.note_fired(db, trigger, now)
     launcher.launch_run(run.id, token, settings.public_api_url.rstrip("/"))
     return run.id

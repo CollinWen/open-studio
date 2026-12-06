@@ -3,7 +3,7 @@ Tests for database_migrations.py: steps run once and in order on an existing
 database, and a brand-new database skips them (its tables are already current);
 a step that adds a column a newly created table already has is skipped, so a
 database several steps behind still starts; the live database (step 49) comes
-through the rename of agents to assistants whole.
+through the rename of agents to assistants whole, and gets the lead fields.
 """
 
 from sqlalchemy import create_engine, text
@@ -84,6 +84,9 @@ def test_the_real_steps_rename_agents_to_assistants(tmp_path):
     with engine.begin() as connection:
         # Today's tables put back in their step-49 names, holding one agent's work.
         for statement in [
+            # Fields added since (leads) go first: at step 49 there were none.
+            *(f"ALTER TABLE assistant DROP COLUMN {column}" for column in ("lead", "lead_boards", "lead_can", "led_by", "created_by")),
+            "ALTER TABLE run DROP COLUMN lead",
             "ALTER TABLE assistant RENAME TO agent",
             "ALTER TABLE assistant_trigger RENAME TO agent_trigger",
             "ALTER TABLE agent_trigger RENAME COLUMN assistant TO agent",
@@ -125,6 +128,7 @@ def test_the_real_steps_rename_agents_to_assistants(tmp_path):
         assert connection.execute(text("SELECT assistants FROM board")).all() == [('["scout"]',)]
         assert connection.execute(text("SELECT added_by FROM entry")).all() == [("assistant:scout",)]
         assert connection.execute(text("SELECT author FROM entry_comment")).all() == [("assistant:scout",)]
+        assert connection.execute(text("SELECT lead, led_by, created_by FROM assistant")).all() == [(0, "", "owner")]
         tables = [row[0] for row in connection.execute(text("SELECT name FROM sqlite_master WHERE type='table'"))]
     assert "agent" not in tables and "agent_trigger" not in tables
 

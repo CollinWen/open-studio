@@ -140,6 +140,7 @@ No MCP? The same things work over plain HTTP with the same header:
 | `finish_run` | On a run token: end the run with a summary of what you did and what to read first. |
 | `list_addon_tools` | If your run has add-ons that are outside services (email, Exa, ...): their tools and what each takes; `query` narrows by words. |
 | `call_addon_tool` | Run one of those tools. It runs as the account the owner connected, so you need no keys. A call the studio or the owner's policy on Composio refuses says why; follow the owner's instructions in AGENTS.md for each. |
+| `get_my_lead`, `create_assistant`, `change_assistant`, `add_trigger`, `change_trigger`, `remove_trigger`, `start_assistant_run`, `set_assistant_paused`, `remove_assistant` | Only for a lead (an assistant the owner made one): managing the assistants it leads, as its lead grant allows. The `leading-assistants` skill explains them; any other run is refused. |
 
 ## How to work on a board
 
