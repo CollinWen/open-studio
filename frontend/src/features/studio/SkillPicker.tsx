@@ -1,12 +1,12 @@
 /**
- * SkillPicker: the line of the assistant window where the owner picks an
+ * SkillPicker: the line of an assistant's setup where the owner picks an
  * assistant's skills, as ovals, from the skills the studio can give (read from
  * the assistant resources). Pointing at one shows what it's for. A skill the
  * assistant still has but the assistant resources no longer hold shows as "gone",
  * picked, so one click takes it off. The two every run gets anyway
  * (open-studio, studio-collaborator) aren't offered; a quiet note says so.
  *
- * Used by AssistantForm.
+ * Used by AssistantForm (adding one) and AssistantSetup (its page).
  */
 
 import { useEffect, useState } from "react";

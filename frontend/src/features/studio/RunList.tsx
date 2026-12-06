@@ -10,7 +10,7 @@
  *
  * Used by StudioPage, which loads the runs and narrows them to one assistant on
  * ?assistant= (shown as a filled oval; clicking it shows every run again), and
- * by AssistantDetail for an assistant's latest runs (`compact`: rows only, no band).
+ * by AssistantActivity for an assistant's latest runs (`compact`: rows only, no band).
  * Tokens are issued from an assistant's page (AssistantDetail), not here.
  */
 
