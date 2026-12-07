@@ -26,7 +26,9 @@ REQUIRED_SECTIONS = ("site", "fly", "firebase", "r2", "secrets")
 
 
 def main() -> None:
-    config = tomllib.loads((ROOT / "deploy.toml").read_text())
+    # utf-8-sig drops a byte-order mark at the start, which some Windows tools (PowerShell, Notepad)
+    # put there and the TOML reader rejects as "Invalid statement (at line 1, column 1)".
+    config = tomllib.loads((ROOT / "deploy.toml").read_text(encoding="utf-8-sig"))
     missing = [section for section in REQUIRED_SECTIONS if section not in config]
     if missing:
         sys.exit(f"deploy.toml is missing [{'], ['.join(missing)}] (compare with deploy.toml.example).")
