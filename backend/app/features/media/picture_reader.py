@@ -15,6 +15,7 @@ import base64
 import mimetypes
 
 from app.config import settings
+from app.features.model_settings.current_models import model_for
 from app.integrations import media_storage
 from app.integrations.llm_client import ask_llm_about_picture
 
@@ -36,7 +37,7 @@ class PictureNotReadable(Exception):
 def read_picture(url: str, caption: str = "") -> str:
     """A few plain sentences about what the picture at `url` shows."""
     prompt = f"{USER_PROMPT} Its caption: {caption}" if caption else USER_PROMPT
-    reply = ask_llm_about_picture(SYSTEM_PROMPT, prompt, _address_for_model(url), settings.picture_model)
+    reply = ask_llm_about_picture(SYSTEM_PROMPT, prompt, _address_for_model(url), model_for("pictures"))
     return " ".join(reply.split())
 
 

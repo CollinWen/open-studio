@@ -53,9 +53,11 @@ def built_in_tools(services: list[str]) -> list[str]:
     return list(dict.fromkeys(names))
 
 
-def start_command(prompt_file: str, mcp_url: str, services: list[str]) -> str:
+def start_command(prompt_file: str, mcp_url: str, services: list[str], model: str = "") -> str:
     """The shell commands that start the assistant in Claude Code, from inside the run's folder.
-    printf puts the token into the MCP config as it starts, so it's never written to a file."""
+    printf puts the token into the MCP config as it starts, so it's never written to a file.
+    `model` is ignored: the runs model is an OpenRouter id, which Claude Code doesn't take, so
+    Claude Code keeps its own."""
     server = {"type": "http", "url": mcp_url, "headers": {"Authorization": f"Bearer {_TOKEN_PLACE}"}}
     template = json.dumps({"mcpServers": {MCP_SERVER_NAME: server}}).replace("%", "%%").replace(_TOKEN_PLACE, "%s")
     built_in = shlex.quote(",".join(built_in_tools(services)))

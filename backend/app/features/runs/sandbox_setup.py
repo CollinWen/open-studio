@@ -8,7 +8,8 @@ harness there with only the run's tools. The skills are the run's
 the assistant resources, files and all.
 
 Holds no secret: the token stays in the sandbox's OPEN_STUDIO_TOKEN. The
-harness itself and its model key belong to the sandbox, never the studio.
+harness itself and its model key belong to the sandbox, never the studio; which
+model it uses is the owner's (model_settings), named in the start command.
 Each harness's parts are in pi_setup.py and claude_code_setup.py;
 sandbox_script.py writes a setup out as the shell script the kit's line
 runs. Used by runs/service.py.
@@ -36,9 +37,10 @@ def build_sandbox_setup(
     api_url: str,
     agents_md: str,
     sandbox_services: list[str],
+    model: str = "",
 ) -> SandboxSetup:
     """The setup for this run in this harness. `sandbox_services` are the sandbox's own tools its
-    add-ons allow (web, code, github). Raises skills_service.UnknownSkillsError if a skill the
+    add-ons allow (web, code, github); `model` is the owner's model for runs ("" for the harness's own). Raises skills_service.UnknownSkillsError if a skill the
     run needs isn't in the assistant resources any more."""
     parts = HARNESSES[harness]
     mcp_url = f"{api_url}/mcp"
@@ -57,6 +59,6 @@ def build_sandbox_setup(
         program=parts.PROGRAM,
         env=[TOKEN_VARIABLE],
         exports={"OPEN_STUDIO_API_URL": api_url, "OPEN_STUDIO_MCP_URL": mcp_url, "OPEN_STUDIO_RUN": run.id},
-        command=parts.start_command(PROMPT_FILE, mcp_url, sandbox_services),
+        command=parts.start_command(PROMPT_FILE, mcp_url, sandbox_services, model),
         allowed_tools=parts.allowed_tools(sandbox_services),
     )

@@ -31,6 +31,7 @@ from app.features.comments.routes import router as comments_router
 from app.features.entries.routes import router as entries_router
 from app.features.entry_links.routes import router as entry_links_router
 from app.features.media.routes import router as media_router
+from app.features.model_settings.routes import router as model_settings_router
 from app.features.related.routes import router as related_router
 from app.features.runs.run_clock import run_clock
 from app.features.runs.routes import router as runs_router
@@ -76,6 +77,7 @@ app.include_router(runs_router, prefix="/api")
 app.include_router(skills_router, prefix="/api")
 app.include_router(addons_router, prefix="/api")
 app.include_router(addon_tools_router, prefix="/api")
+app.include_router(model_settings_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 mount_assistant_server(app)
 

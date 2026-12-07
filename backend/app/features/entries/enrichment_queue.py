@@ -76,7 +76,7 @@ def enrich_and_save(entry_id: str, read_again: bool = False) -> None:
             stored.tags = result.tags
         if result.embedding is not None:
             stored.embedding = result.embedding
-            stored.embedding_model = settings.embedding_model
+            stored.embedding_model = result.embedding_model
         db.add(stored)
         db.commit()
 

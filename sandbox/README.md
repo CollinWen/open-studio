@@ -34,7 +34,8 @@ and `OPEN_STUDIO_RUN` for the harness, and starts Pi there.
 | File | What it does |
 |---|---|
 | `Dockerfile` | The image: Debian with Node 24, Pi 1.6.1, git, curl, ripgrep, python3 |
-| `start-run.sh` | The entrypoint: fetch the run's setup with its token alone, run it |
+| `start-run.sh` | The entrypoint: fetch the run's setup with its token alone, run it; if the harness stops with an error, put its last line of output on the run's page as its status |
+| `fly.toml` | The sandbox app's name for `fly deploy --build-only` (the image push); no machines run from it, the launcher starts one per run |
 
 ## Run it
 
@@ -51,9 +52,10 @@ docker run --rm \
 ```
 
 The assistant runs as the image's unprivileged `node` user, so it can't change Pi or
-the start script. Pi picks its model from its own settings. To choose one, mount
-`/home/node/.pi/agent/settings.json` (`{"defaultProvider": "openrouter", "defaultModel": "…"}`)
-or bake it into an image built on this one.
+the start script. Its model is the one picked for runs on the studio's settings page
+(an OpenRouter id, which the setup passes to Pi with `--provider openrouter --model`), or
+`[sandbox] model` in deploy.toml until one is picked. With neither, Pi uses its own settings
+(mount `/home/node/.pi/agent/settings.json` to choose them).
 
 ## Started by the studio (the launcher)
 
@@ -66,11 +68,15 @@ image in a Fly app of its own, with the run's token and the studio's
 address; the machine destroys itself when the harness exits.
 
 ```bash
-fly apps create open-studio-sandbox
-fly secrets set -a open-studio-sandbox OPENROUTER_API_KEY=…
-fly deploy -a open-studio-sandbox --build-only --push --image-label latest sandbox/
-fly tokens create deploy -a open-studio-sandbox
+fly apps create open-studio-sandbox-cw
+fly secrets set -a open-studio-sandbox-cw OPENROUTER_API_KEY=…
+cd sandbox && fly deploy --build-only --push --image-label latest   # uses sandbox/fly.toml
+fly tokens create deploy -a open-studio-sandbox-cw
 ```
+
+Push the image again whenever this folder changes. If a launched run fails, the run's page
+says why: its "Sandbox" line if the machine couldn't start, its status if the harness
+stopped with an error (`fly logs -a open-studio-sandbox-cw` has the whole output).
 
 Put the app's name and that token in `deploy.toml` (`[sandbox]`). The model
 key stays a Fly secret on the sandbox app, which Fly gives each machine, so

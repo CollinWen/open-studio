@@ -23,6 +23,7 @@ from app.auth.viewer import Viewer
 from app.config import settings
 from app.features.entries import service as entries_service
 from app.features.entries.models import Entry
+from app.features.model_settings.current_models import model_for
 from app.features.related.similarity import cosine_similarity
 from app.integrations import openrouter_http
 from app.integrations.embedding_client import embed_text
@@ -42,14 +43,15 @@ def search_entries(db: Session, query: str, viewer: Viewer, board: str | None = 
     if not query:
         return []
     entries = entries_service.list_entries(db, viewer, board=board)
-    query_vector = _embed_query(query) if any(entry.embedding for entry in entries) else None
+    embedding_model = model_for("embeddings")
+    query_vector = _embed_query(query, embedding_model) if any(entry.embedding for entry in entries) else None
 
     with_words: list[tuple[float, Entry]] = []
     by_meaning_only: list[tuple[float, Entry]] = []
     for entry in entries:
         similarity = (
             cosine_similarity(query_vector, entry.embedding)
-            if query_vector and entry.embedding and entry.embedding_model == settings.embedding_model
+            if query_vector and entry.embedding and entry.embedding_model == embedding_model
             else 0.0
         )
         if _contains(entry, query):
@@ -63,11 +65,11 @@ def search_entries(db: Session, query: str, viewer: Viewer, board: str | None = 
     return [entry for _, entry in with_words + by_meaning_only[:room_left]]
 
 
-def _embed_query(query: str) -> list[float] | None:
+def _embed_query(query: str, model: str) -> list[float] | None:
     if not openrouter_http.is_configured():
         return None
     try:
-        return embed_text(query)
+        return embed_text(query, model)
     except Exception:
         log.exception("Embedding the search query failed; falling back to text search.")
         return None

@@ -6,14 +6,13 @@ Texts with similar meaning get vectors that point in similar directions.
 That's how "Related" entries are found.
 """
 
-from app.config import settings
 from app.integrations.openrouter_http import post_to_openrouter
 
 
-def embed_text(text: str) -> list[float]:
-    """Return the embedding vector for one piece of text."""
+def embed_text(text: str, model: str) -> list[float]:
+    """Return the embedding vector for one piece of text, from this embedding model."""
     reply = post_to_openrouter(
         "/embeddings",
-        {"model": settings.embedding_model, "input": text},
+        {"model": model, "input": text},
     )
     return reply["data"][0]["embedding"]

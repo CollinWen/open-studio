@@ -37,6 +37,7 @@ fly_app = ""                     # e.g. "open-studio-sandbox"; holds the model k
 fly_api_token = ""               # fly tokens create deploy -a <fly_app>: reaches that app only
 # harness = "pi"                 # pi (the image's) or claude_code
 # region = "iad"
+# model = "anthropic/claude-haiku-5.5"  # the default OpenRouter model for runs in Pi; the settings page can change it
 
 [secrets]
 owner_token = ""                 # your admin password; long and random

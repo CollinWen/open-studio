@@ -6,6 +6,7 @@ lowercase ("bread", "machine learning", "portraits"). The LLM is shown the
 tags already in use and told to reuse them, so the vocabulary stays small.
 """
 
+from app.features.model_settings.current_models import model_for
 from app.integrations.llm_client import ask_llm, extract_json
 
 MAX_TAGS = 4
@@ -41,7 +42,7 @@ def suggest_tags(
             *([f"Write-up: {writeup_text}"] if writeup_text else []),
         ]
     )
-    reply = extract_json(ask_llm(SYSTEM_PROMPT, user_prompt))
+    reply = extract_json(ask_llm(SYSTEM_PROMPT, user_prompt, model_for("tags")))
     return _clean_tags(reply)
 
 

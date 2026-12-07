@@ -34,6 +34,7 @@ from app.features.entries.page_cursor import make_cursor, read_cursor
 from app.features.entries.schemas import EntryCreate, EntryReading, EntryUpdate, ReadingPart
 from app.features.entries.visibility_rules import ASSISTANT_ENTRY_VISIBILITY, can_open, listing_condition
 from app.features.media import service as media_service
+from app.features.model_settings.current_models import model_for
 
 MAX_PAGE_SIZE = 200
 
@@ -176,7 +177,8 @@ def read_all_entries_again(db: Session, only_missing: bool) -> int:
     current model, keeping pictures already read). Returns how many were queued."""
     rows = list(db.exec(select(Entry.id, Entry.embedding_model)))
     if only_missing:
-        rows = [row for row in rows if row[1] != settings.embedding_model]
+        current = model_for("embeddings")
+        rows = [row for row in rows if row[1] != current]
     for entry_id, _ in rows:
         queue_enrichment(entry_id, read_again=not only_missing)
     return len(rows)
@@ -193,7 +195,7 @@ def describe_entry_reading(entry: Entry) -> EntryReading:
         embedding_text=build_embedding_text(entry),
         has_embedding=bool(entry.embedding),
         embedding_model=entry.embedding_model,
-        embedding_is_current=entry.embedding_model == settings.embedding_model,
+        embedding_is_current=entry.embedding_model == model_for("embeddings"),
         waiting=is_waiting(entry.id),
     )
 

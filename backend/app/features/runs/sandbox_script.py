@@ -8,6 +8,8 @@ outside that folder is touched, so it is safe on a laptop too. A refusal
 is a script as well, one that says why and stops.
 
 Used by runs/routes.py (GET /api/runs/current/sandbox.sh and /{id}/sandbox.sh).
+sandbox/start-run.sh reads the run's id from the first comment ("sets up run <id>"),
+to report on the run if the harness stops with an error: keep that line's shape.
 """
 
 import shlex

@@ -19,7 +19,7 @@ def _entry(title: str, embedding: list[float]) -> Entry:
 
 def _search(monkeypatch, entries: list[Entry], query: str) -> list[str]:
     monkeypatch.setattr(service.entries_service, "list_entries", lambda db, viewer, board=None: entries)
-    monkeypatch.setattr(service, "_embed_query", lambda text: NEAR)
+    monkeypatch.setattr(service, "_embed_query", lambda text, model: NEAR)
     return [entry.title for entry in service.search_entries(None, query, Viewer(role="visitor"))]
 
 

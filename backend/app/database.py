@@ -45,6 +45,7 @@ def create_tables() -> None:
     from app.features.comments import models as comment_models  # noqa: F401
     from app.features.entries import models  # noqa: F401
     from app.features.entry_links import models as link_models  # noqa: F401
+    from app.features.model_settings import models as model_setting_models  # noqa: F401
     from app.features.runs import models as run_models  # noqa: F401
     from app.features.tags import models as tag_models  # noqa: F401
 

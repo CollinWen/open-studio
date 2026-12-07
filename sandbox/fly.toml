@@ -1,0 +1,7 @@
+# The sandbox app: only for pushing the image (cd sandbox && fly deploy --build-only --push
+# --image-label latest). No machine runs from this file; the launcher starts one per run.
+app = 'open-studio-sandbox-cw'
+primary_region = 'ewr'
+
+[build]
+  dockerfile = 'Dockerfile'
