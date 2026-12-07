@@ -15,7 +15,10 @@ RUN apt-get update \
 RUN npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.6.1
 
 COPY start-run.sh /usr/local/bin/start-run
-RUN chmod 755 /usr/local/bin/start-run && mkdir /work && chown node:node /work
+# Strip Windows line endings, in case the image is built from a checkout that added them: with
+# "#!/bin/sh\r" as its first line the script can't start ("No such file or directory").
+RUN sed -i 's/\r$//' /usr/local/bin/start-run \
+  && chmod 755 /usr/local/bin/start-run && mkdir /work && chown node:node /work
 
 # The assistant runs as the image's unprivileged user, so nothing it does can change Pi, the
 # start script or the rest of the image. Its home holds Pi's own settings (~/.pi/agent).

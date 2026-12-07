@@ -1,0 +1,4 @@
+# Shell scripts run inside Linux containers (sandbox/start-run.sh is the sandbox image's entry
+# point): keep them with Unix line endings in every checkout, Windows included. A "\r" at the end
+# of "#!/bin/sh" makes Linux report the script as missing.
+*.sh text eol=lf
