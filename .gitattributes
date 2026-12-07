@@ -1,0 +1,5 @@
+# Sandboxes are Unix: everything in sandbox/ (the image, its start script, its fly.toml) is built
+# and run on Linux, so it keeps Unix line endings in every checkout, Windows included. Shell
+# scripts anywhere else too: a "\r" after "#!/bin/sh" makes Linux report the script as missing.
+sandbox/** text eol=lf
+*.sh text eol=lf

@@ -31,6 +31,9 @@ and `OPEN_STUDIO_RUN` for the harness, and starts Pi there.
 
 ## Files
 
+Sandboxes are Unix: every file here is built and run on Linux, and `.gitattributes`
+keeps them with Unix line endings in every checkout, Windows included.
+
 | File | What it does |
 |---|---|
 | `Dockerfile` | The image: Debian with Node 24, Pi 1.6.1, git, curl, ripgrep, python3 |
