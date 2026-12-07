@@ -116,7 +116,7 @@ open-studio/
 │   ├── studio-writeup/       SKILL.md + example.html: writing an HTML page (a write-up) for an entry: how much room it has, what the studio keeps and what it takes over
 │   └── linking-entries/      SKILL.md: making a write-up wiki-style: finding the entries it mentions and linking them (/entry/<id>)
 │
-├── sandbox/                  The harness image for assistant sandboxes: Pi, git and start-run.sh (fetches a run's setup with its token and the studio's address, and starts it); the model key comes from whoever runs it
+├── sandbox/                  The harness image for assistant sandboxes: Pi, git and start-run.sh (fetches a run's setup with its token and the studio's address, starts it, and reports on the run if it stops with an error), plus fly.toml for pushing the image; the model key comes from whoever runs it
 │
 └── ios/                      iPhone app (Swift): the website's studio page in a web view, signed in, plus a share-sheet extension
     ├── README.md             How to build it on a Mac and get it onto a phone
