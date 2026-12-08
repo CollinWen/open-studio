@@ -48,6 +48,9 @@ def test_a_question_stays_open_until_answered(client):
     assert _comment(client, OWNER_HEADERS, entry["id"], reply_to=question["id"], text="this one").status_code == 200
     open_ids = [c["id"] for c in client.get("/api/comments?open=true", headers=OWNER_HEADERS).json()]
     assert question["id"] not in open_ids
+    thread = client.get(f"/api/comments?entry={entry['id']}", headers=OWNER_HEADERS).json()
+    asked = next(c for c in thread if c["id"] == question["id"])
+    assert not asked["open"] and asked["entry_title"] == entry["title"]
 
 
 def test_a_question_about_no_entry_becomes_one(client):
