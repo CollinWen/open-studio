@@ -38,7 +38,7 @@ keeps them with Unix line endings in every checkout, Windows included.
 |---|---|
 | `Dockerfile` | The image: Debian with Node 24, Pi 1.6.1, git, curl, ripgrep, python3 |
 | `start-run.sh` | The entrypoint: fetch the run's setup with its token alone, run it; if the harness stops with an error, put its last line of output on the run's page as its status |
-| `fly.toml` | The sandbox app's name for `fly deploy --build-only` (the image push); no machines run from it, the launcher starts one per run |
+| `fly.toml` | The sandbox app's name for `fly deploy --build-only` (the image push, which `deploy.py` runs on every deploy); no machines run from it, the launcher starts one per run |
 
 ## Run it
 
@@ -77,7 +77,10 @@ cd sandbox && fly deploy --build-only --push --image-label latest   # uses sandb
 fly tokens create deploy -a open-studio-sandbox-cw
 ```
 
-Push the image again whenever this folder changes. If a launched run fails, the run's page
+After that, every deploy pushes the image for you (`deploy.py`, with the `[sandbox]` token),
+so a change to this folder reaches new runs once it's on `main`; `python deploy.py sandbox`
+pushes it by hand. The `fly deploy` line above is only for the very first image, before
+`[sandbox]` is in `deploy.toml`. If a launched run fails, the run's page
 says why: its "Sandbox" line if the machine couldn't start, its status if the harness
 stopped with an error (`fly logs -a open-studio-sandbox-cw` has the whole output).
 
