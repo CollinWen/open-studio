@@ -18,10 +18,12 @@
  *                                 now · what it's for · triggers · runs ·
  *                                 comments · AGENTS.md, each in a frame
  *   runs     ( /studio/runs )     every token issued (each is a run), named by
- *                                 its assistant and when it started; ?assistant=
- *                                 narrows to one assistant
+ *                                 its assistant and when it started, the newest
+ *                                 100 ("100+"); ?assistant= shows one assistant's
+ *                                 own newest (useAssistantRuns)
  *     one    ( /studio/runs/<id> )  its page: its summary, plans, entries,
  *                                 comments and the link to watch its session
+ *                                 (an older run is asked for by its id, useStudioRun)
  *   comments ( /studio/comments ) what assistants wrote on entries: the questions
  *                                 waiting on you (their count is the section's),
  *                                 or every comment
@@ -51,6 +53,7 @@ import { AssistantManager } from "../features/studio/AssistantManager";
 import { BoardManager } from "../features/studio/BoardManager";
 import { CommentIndex } from "../features/studio/CommentIndex";
 import { EntryIndex } from "../features/studio/EntryIndex";
+import { countRuns } from "../features/studio/countRuns";
 import { formatRunName } from "../features/studio/formatRunName";
 import { OwnerSignInForm } from "../features/studio/OwnerSignInForm";
 import { RunDetail } from "../features/studio/RunDetail";
@@ -58,7 +61,9 @@ import { RunList } from "../features/studio/RunList";
 import { StudioSettings } from "../features/studio/StudioSettings";
 import { TagNotesEditor } from "../features/studio/TagNotesEditor";
 import type { Entry } from "../types/entry";
+import { useAssistantRuns } from "../features/studio/useAssistantRuns";
 import { useEntryFormParam } from "../features/studio/useEntryFormParam";
+import { useStudioRun } from "../features/studio/useStudioRun";
 import { useStudioLists } from "../features/studio/useStudioLists";
 
 const SECTIONS = ["entries", "boards", "tags", "addons", "assistants", "runs", "comments", "settings"] as const;
@@ -78,9 +83,10 @@ export function StudioPage() {
   const { openEntryEdit } = useEntryFormParam();
 
   const assistant = section === "assistants" && item ? assistants?.find((one) => one.id === item) : undefined;
-  const run = section === "runs" && item ? runs?.find((one) => one.id === item) : undefined;
-  // An assistant's or a run's page is titled by it; one that isn't there (yet) says so once its list is in.
-  const missing = (section === "assistants" && item && assistants && !assistant) || (section === "runs" && item && runs && !run);
+  const run = useStudioRun(section === "runs" ? item : undefined, runs);
+  const assistantRuns = useAssistantRuns(section === "runs" ? runAssistant : "", runs);
+  // An assistant's or a run's page is titled by it; one that isn't there (yet) says so once it's known.
+  const missing = (section === "assistants" && item && assistants && !assistant) || (section === "runs" && item && run === null);
   // Only an assistant's or a run's page has an intro (its name); a section starts with its line.
   const title = assistant ? assistant.name : run ? formatRunName(run) : null;
 
@@ -106,7 +112,7 @@ export function StudioPage() {
     tags: tags?.length,
     addons: addons?.length,
     assistants: assistants?.length,
-    runs: runs?.length,
+    runs: runs ? countRuns(runs) : undefined,
     comments: waiting ? `${waiting} waiting` : undefined,
     settings: undefined,
   };
@@ -117,7 +123,9 @@ export function StudioPage() {
     to: key === "entries" ? "/studio" : `/studio/${key}`,
     count: counts[key],
   }));
-  const loaded = { entries, boards, tags, addons, assistants, runs, comments: [], settings: [] }[section] !== null;
+  // An older run's page waits for the run itself, asked for by its id.
+  const loaded =
+    { entries, boards, tags, addons, assistants, runs, comments: [], settings: [] }[section] !== null && run !== undefined;
 
   // Assistants were called agents until 2026-12-05; their old addresses still arrive.
   if (asked === "agents") return <Navigate replace to={`/studio/assistants${item ? `/${item}` : ""}`} />;
@@ -182,7 +190,7 @@ export function StudioPage() {
             )}
             {section === "runs" && !item && runs && (
               <RunList
-                runs={runAssistant ? runs.filter((one) => one.assistant === runAssistant) : runs}
+                runs={runAssistant ? (assistantRuns ?? []) : runs}
                 assistant={runAssistant || undefined}
                 query={query}
                 onSearch={search}

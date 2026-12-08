@@ -1,6 +1,7 @@
 /**
  * Calls to the backend's run endpoints (backend/app/features/runs/routes.py),
- * for the owner: every run, newest first; one run; the plans runs wrote; and
+ * for the owner: the runs, newest first (the newest RUNS_LISTED, of every
+ * assistant or of one); one run; the plans runs wrote; and
  * issuing a token, which starts a run and returns its kit once. Assistants
  * finish their own runs.
  */
@@ -8,7 +9,12 @@
 import type { Run, RunCreate, RunKit, RunNote } from "../types/run";
 import { backendRequest } from "./backendRequest";
 
-export const fetchRuns = () => backendRequest<Run[]>("/api/runs");
+// How many runs the backend lists at most (LIST_LIMIT in backend/app/features/runs/service.py).
+export const RUNS_LISTED = 100;
+
+/** The newest RUNS_LISTED runs: every assistant's, or one's (by its name). */
+export const fetchRuns = (assistant?: string) =>
+  backendRequest<Run[]>(assistant ? `/api/runs?assistant=${encodeURIComponent(assistant)}` : "/api/runs");
 
 export const fetchRun = (id: string) => backendRequest<Run>(`/api/runs/${id}`);
 
