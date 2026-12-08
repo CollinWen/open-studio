@@ -15,10 +15,16 @@ RUN apt-get update \
 RUN npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.6.1
 
 COPY start-run.sh /usr/local/bin/start-run
-RUN chmod 755 /usr/local/bin/start-run && mkdir /work && chown node:node /work
+# Sandboxes are Unix: refuse to build from a start script with Windows line endings, which would
+# make every machine fail with "start-run: No such file or directory" ("#!/bin/sh\r" isn't a shell).
+RUN if grep -q "$(printf '\r')" /usr/local/bin/start-run; then \
+      echo "sandbox/start-run.sh has Windows line endings. Rewrite it from git (Remove-Item sandbox/start-run.sh; git checkout -- sandbox/start-run.sh) and build again." >&2; \
+      exit 1; \
+    fi \
+  && chmod 755 /usr/local/bin/start-run && mkdir /work && chown node:node /work
 
 # The assistant runs as the image's unprivileged user, so nothing it does can change Pi, the
 # start script or the rest of the image. Its home holds Pi's own settings (~/.pi/agent).
 USER node
 WORKDIR /work
-ENTRYPOINT ["start-run"]
+ENTRYPOINT ["/usr/local/bin/start-run"]
