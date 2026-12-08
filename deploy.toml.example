@@ -34,7 +34,8 @@ api_key = ""                     # Composio project → Settings → API key
 # the studio page, starts a Fly machine from the sandbox/ image in this app (see sandbox/README.md).
 # Leave empty to start every run by hand from its kit.
 fly_app = ""                     # e.g. "open-studio-sandbox"; holds the model key as a Fly secret
-fly_api_token = ""               # fly tokens create deploy -a <fly_app>: reaches that app only
+fly_api_token = ""               # fly tokens create deploy -a <fly_app>: reaches that app only;
+                                 # deploy.py also pushes the sandbox/ image with it, on every deploy
 # harness = "pi"                 # pi (the image's) or claude_code
 # region = "iad"
 # model = "anthropic/claude-haiku-5.5"  # the default OpenRouter model for runs in Pi; the settings page can change it

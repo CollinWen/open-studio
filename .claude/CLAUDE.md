@@ -54,7 +54,7 @@ open-studio/
 ├── .github/workflows/        deploy.yml: runs the tests and deploy.py on every push to main; ios-build.yml: builds the iOS app when ios/ changes
 ├── open-studio-brief.md      Product brief: what we're building and why
 ├── README.md                 How to run it; map of the top-level folders
-├── deploy.py                 Ships backend (Fly.io) and frontend (Firebase) using deploy.toml
+├── deploy.py                 Ships backend (Fly.io), frontend (Firebase) and the sandbox image (Fly) using deploy.toml
 ├── deploy.toml.example       Every deploy setting and key in one file (copy to deploy.toml)
 │
 ├── backend/                  Python API (FastAPI + SQLite)

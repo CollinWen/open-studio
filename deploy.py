@@ -1,9 +1,11 @@
 """
 Deploy: reads every setting from deploy.toml and ships the site.
 
-  python deploy.py            backend, then frontend
+  python deploy.py            backend, then frontend, then the sandbox image
   python deploy.py backend    Fly.io only: snapshots the database, sends settings as Fly secrets, deploys
   python deploy.py frontend   Firebase only: builds with the API address, then deploys
+  python deploy.py sandbox    the sandbox image only: builds sandbox/ on Fly and pushes it as the
+                              sandbox app's :latest, which the launcher starts every run from
   python deploy.py secrets    Fly secrets only: sends the settings now (restarts a running backend)
 
 Run by hand, or by .github/workflows/deploy.yml on every push to main.
@@ -39,6 +41,9 @@ def main() -> None:
         deploy_backend(config)
     if target in ("frontend", "all"):
         deploy_frontend(config)
+    # Last, so a failed image push never holds back the site itself.
+    if target in ("sandbox", "all"):
+        push_sandbox_image(config)
 
 
 def deploy_backend(config: dict) -> None:
@@ -128,6 +133,21 @@ def deploy_frontend(config: dict) -> None:
     build_settings = {"VITE_API_URL": api_url, "VITE_STUDIO_VERSION": read_version()}
     run(["npm", "run", "build"], cwd="frontend", env=build_settings)
     run(["firebase", "deploy", "--only", "hosting", "--project", config["firebase"]["project"]], cwd="frontend")
+
+
+def push_sandbox_image(config: dict) -> None:
+    """Build sandbox/ on Fly's builder and push it as the sandbox app's :latest, with the sandbox
+    app's own deploy token from [sandbox] (never the backend's). Skipped without a launcher, or
+    when [sandbox] image names another image, which the launcher then uses instead."""
+    sandbox = config.get("sandbox", {})
+    if not (sandbox.get("fly_app") and sandbox.get("fly_api_token")):
+        print("No [sandbox] fly_app and fly_api_token: no sandbox image to push.")
+        return
+    if sandbox.get("image"):
+        print(f"[sandbox] image is {sandbox['image']}: the launcher uses that, so :latest isn't pushed.")
+        return
+    command = ["flyctl", "deploy", "--app", sandbox["fly_app"], "--build-only", "--push", "--remote-only"]
+    run(command + ["--image-label", "latest"], cwd="sandbox", env={"FLY_API_TOKEN": sandbox["fly_api_token"]})
 
 
 def read_version() -> str:
