@@ -22,7 +22,7 @@ through this file, never through the database directly.
 from datetime import datetime, timezone
 
 from sqlalchemy import and_, or_
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, select
 
 from app.auth.viewer import Viewer
 from app.features.boards import service as boards_service
@@ -127,15 +127,14 @@ def _fire_entry_triggers(db: Session, entry: Entry) -> None:
     trigger_firing.fire_for_entry(db, entry.board, entry.id, entry.title, entry.tags, entry.added_by, entry.run_id)
 
 
-def list_entry_ids_added_in_run(db: Session, run_id: str) -> list[str]:
-    """The entries a run added, oldest first (for the run's record)."""
-    query = select(Entry.id).where(Entry.run_id == run_id).order_by(Entry.created_at)
-    return list(db.exec(query))
-
-
-def last_added_in_run(db: Session, run_id: str) -> datetime | None:
-    """When a run last added an entry, if it added any."""
-    return db.exec(select(func.max(Entry.created_at)).where(Entry.run_id == run_id)).one()
+def list_entries_added_in_runs(db: Session, run_ids: list[str]) -> dict[str, list[tuple[str, datetime]]]:
+    """The entries each run added (id and when), oldest first, in one query (for the runs' records);
+    runs that added none are left out."""
+    query = select(Entry.run_id, Entry.id, Entry.created_at).where(col(Entry.run_id).in_(run_ids)).order_by(Entry.created_at)
+    added: dict[str, list[tuple[str, datetime]]] = {}
+    for run_id, entry_id, created_at in db.exec(query):
+        added.setdefault(run_id, []).append((entry_id, created_at))
+    return added
 
 
 def update_entry(db: Session, entry: Entry, changes: EntryUpdate, viewer: Viewer) -> Entry:

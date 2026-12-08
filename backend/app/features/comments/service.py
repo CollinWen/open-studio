@@ -138,10 +138,15 @@ class RunComments(NamedTuple):
     last_at: datetime | None
 
 
-def describe_run_comments(db: Session, run_id: str) -> RunComments:
-    """How many comments a run wrote, and when the last one was (for the run's record)."""
-    count, last_at = db.exec(select(func.count(), func.max(Comment.created_at)).where(Comment.run_id == run_id)).one()
-    return RunComments(count, last_at)
+def describe_runs_comments(db: Session, run_ids: list[str]) -> dict[str, RunComments]:
+    """How many comments each run wrote, and when its last one was (for the runs' records), in one
+    query; runs with none are left out."""
+    query = (
+        select(Comment.run_id, func.count(), func.max(Comment.created_at))
+        .where(col(Comment.run_id).in_(run_ids))
+        .group_by(Comment.run_id)
+    )
+    return {run_id: RunComments(count, last_at) for run_id, count, last_at in db.exec(query)}
 
 
 def delete_comment(db: Session, comment_id: str) -> bool:
