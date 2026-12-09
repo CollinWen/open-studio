@@ -17,6 +17,7 @@ import type { Run } from "../../types/run";
 import { formatTimeAgo } from "../entries/formatTimeAgo";
 import { CommentList } from "./CommentList";
 import { isLive } from "./describeRunState";
+import { countRuns } from "./countRuns";
 import { RunList } from "./RunList";
 
 // How many of its runs and comments it shows; the rest are a link away.
@@ -59,10 +60,10 @@ export function AssistantActivity({ assistant, runs, live }: Props) {
         )}
         <div className="fact-lines">
           <p className="word-list">
-            <span className="quiet">runs ({runs.length})</span>
+            <span className="quiet">runs ({countRuns(runs)})</span>
             {runs.length > LATEST && (
               <Link to={`/studio/runs?assistant=${name}`} className="square quiet">
-                all {runs.length}
+                all {countRuns(runs)}
               </Link>
             )}
           </p>
