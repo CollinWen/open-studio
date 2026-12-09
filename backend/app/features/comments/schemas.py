@@ -46,3 +46,9 @@ class CommentOut(BaseModel):
     created_at: datetime
     # For a question: whether anything has replied to it yet. Always False for other kinds.
     open: bool
+
+
+class WaitingCount(BaseModel):
+    """How many questions wait on an answer."""
+
+    count: int
