@@ -3,7 +3,8 @@ Tests for the lead tools (MCP): the owner makes an assistant a lead, and its
 run sees its grant; it adds an assistant (paused, led by it) only on the
 boards it leads, changes it, starts a run for it, and every change is noted
 on its run. It can't touch assistants it doesn't lead, remove one the owner
-handed it, or do what the owner unticked; a lead can't be led; and turning
+handed it, or do what the owner unticked; a lead can't be led; a run it
+starts gets only the add-ons both it and the assistant have; and turning
 the grant off stops its tools at once and gives its assistants back.
 """
 
@@ -115,3 +116,22 @@ def test_a_lead_starts_a_run_for_an_assistant_it_leads(running_client, lead, mon
     run = _ok(_tool(running_client, "start_assistant_run", {"name": helper, "task": "look into x"}, lead["headers"]))
     assert run["started_by"] == f"lead:{lead['name']}" and run["boards"] == [lead["board"]] and run["depth"] == 1
     _refused(_tool(running_client, "start_assistant_run", {"name": helper, "task": "again"}, lead["headers"]), "already has a live run")
+
+
+def test_a_lead_starts_a_run_with_only_the_add_ons_it_has_too(running_client, lead, monkeypatch):
+    """The owner hands a lead an assistant with web; the lead has none, so its run for it gets none.
+    Once the owner gives the lead web too, the next run it starts gets it."""
+    monkeypatch.setattr(fly_machines, "is_configured", lambda: True)
+    monkeypatch.setattr(fly_machines, "start_machine", lambda *args, **kwargs: "m1")
+    monkeypatch.setattr(lead_service, "settings", replace(settings, public_api_url="https://api.example.com"))
+    helper = _name("searcher")
+    running_client.post("/api/assistants", json={"name": helper, "boards": [lead["board"]], "addons": ["web"]}, headers=OWNER_HEADERS)
+    running_client.patch(f"/api/assistants/{helper}", json={"led_by": lead["name"]}, headers=OWNER_HEADERS)
+
+    run = _ok(_tool(running_client, "start_assistant_run", {"name": helper, "task": "search for me"}, lead["headers"]))
+    assert run["addons"] == [] and not [scope for scope in run["scopes"] if scope.startswith("addon:")]
+
+    running_client.post(f"/api/runs/{run['id']}/finish", json={"summary": "done"}, headers=OWNER_HEADERS)
+    running_client.patch(f"/api/assistants/{lead['name']}", json={"addons": ["web"]}, headers=OWNER_HEADERS)
+    run = _ok(_tool(running_client, "start_assistant_run", {"name": helper, "task": "now with the web"}, lead["headers"]))
+    assert run["addons"] == ["web"] and "addon:web" in run["scopes"]

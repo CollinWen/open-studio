@@ -7,9 +7,10 @@ it and removing one it made. Each is checked by lead_rules.py on every call
 and, once done, written on the lead's run (a "change" note) for the owner.
 
 A run a lead starts is short (TRIGGER_RUN_MINUTES), on the boards both lead
-and assistant share, one hand-off deeper than the lead's own run (none past
-TRIGGER_DEPTH_MAX), at most one live and TRIGGER_RUNS_PER_DAY a day per
-assistant, like a triggered run.
+and assistant share, with only the add-ons both have (lead_rules.py), one
+hand-off deeper than the lead's own run (none past TRIGGER_DEPTH_MAX), at
+most one live and TRIGGER_RUNS_PER_DAY a day per assistant, like a
+triggered run.
 
 The owner's own changes (and the lead grant itself) are in service.py.
 """
@@ -167,7 +168,8 @@ def start_led_run(db: Session, viewer: Viewer, name: str, task: str) -> Run:
             raise LeadNotAllowedError(f"@{name} has had {settings.trigger_runs_per_day} runs from a lead today")
         try:
             run, token = runs_service.issue_run(
-                db, assistant, boards, None, settings.trigger_run_minutes, f"{STARTED_BY_LEAD}{lead.name}",
+                db, assistant, boards, lead_rules.addons_for_led_run(lead, assistant), settings.trigger_run_minutes,
+                f"{STARTED_BY_LEAD}{lead.name}",
                 f"From your lead, @{lead.name}:\n{task.strip()}", depth,
             )
         except runs_service.RunNotAllowedError as error:
