@@ -217,6 +217,23 @@ def test_a_run_works_over_plain_http_without_any_harness(client):
     assert client.post(f"{run_path}/finish", json={"summary": "done"}, headers=_bearer(kit)).status_code == 200
 
 
+def test_the_list_counts_what_each_run_did_on_its_own(client):
+    name, _ = _add_assistant(client)
+    busy, quiet = _start(client, name).json(), _start(client, name).json()
+    added = [client.post("/api/entries", json=_entry(), headers=_bearer(busy)).json()["id"] for _ in range(2)]
+    client.post("/api/comments", json={"entry_id": added[0], "kind": "finding", "text": "x"}, headers=_bearer(busy))
+    for text in ("one", "two", "three"):
+        client.post("/api/runs/plans", json={"text": text}, headers=_bearer(busy))
+
+    listed = {run["id"]: run for run in client.get(f"/api/runs?assistant={name}", headers=OWNER_HEADERS).json()}
+    record = listed[busy["run"]["id"]]
+    assert (record["added"], record["plans"], record["comments"]) == (added, 3, 1)
+    assert record["last_active_at"] > record["created_at"]
+    nothing = listed[quiet["run"]["id"]]
+    assert (nothing["added"], nothing["plans"], nothing["comments"]) == ([], 0, 0)
+    assert client.get(f"/api/runs/{busy['run']['id']}", headers=OWNER_HEADERS).json()["plans"] == 3
+
+
 def test_a_runs_plans_and_comments_stay_on_its_board(client):
     _second_board(client)
     name, assistant_headers = _add_assistant(client, addons=["web"])

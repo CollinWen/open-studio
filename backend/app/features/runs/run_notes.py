@@ -15,7 +15,7 @@ Used by runs/routes.py and assistant_server/run_tools.py.
 from datetime import datetime
 from typing import NamedTuple
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, func, select
 
 from app.auth.assistant_write_limit import record_assistant_note
 from app.auth.viewer import Viewer
@@ -63,10 +63,14 @@ class RunActivity(NamedTuple):
     last_at: datetime | None
 
 
-def describe_run_notes(db: Session, run_id: str) -> RunActivity:
-    """How many plans a run wrote, and when the last one was."""
-    count, last_at = db.exec(select(func.count(), func.max(RunNote.created_at)).where(RunNote.run_id == run_id)).one()
-    return RunActivity(count, last_at)
+def describe_runs_notes(db: Session, run_ids: list[str]) -> dict[str, RunActivity]:
+    """How many plans each run wrote, and when its last one was, in one query (runs with none are left out)."""
+    query = (
+        select(RunNote.run_id, func.count(), func.max(RunNote.created_at))
+        .where(col(RunNote.run_id).in_(run_ids))
+        .group_by(RunNote.run_id)
+    )
+    return {run_id: RunActivity(count, last_at) for run_id, count, last_at in db.exec(query)}
 
 
 def list_notes(

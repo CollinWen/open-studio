@@ -130,7 +130,7 @@ def list_comments(db: Session, viewer: Viewer, filters: CommentFilters) -> list[
         query = query.where(cast(Comment.mentions, String).like(f'%"{filters.mentioning.strip()}"%'))
     if filters.before:
         query = query.where(Comment.created_at < filters.before)
-    return [_describe(db, comment) for comment in db.exec(query)]
+    return _describe_all(db, list(db.exec(query)))
 
 
 class RunComments(NamedTuple):
@@ -138,10 +138,15 @@ class RunComments(NamedTuple):
     last_at: datetime | None
 
 
-def describe_run_comments(db: Session, run_id: str) -> RunComments:
-    """How many comments a run wrote, and when the last one was (for the run's record)."""
-    count, last_at = db.exec(select(func.count(), func.max(Comment.created_at)).where(Comment.run_id == run_id)).one()
-    return RunComments(count, last_at)
+def describe_runs_comments(db: Session, run_ids: list[str]) -> dict[str, RunComments]:
+    """How many comments each run wrote, and when its last one was (for the runs' records), in one
+    query; runs with none are left out."""
+    query = (
+        select(Comment.run_id, func.count(), func.max(Comment.created_at))
+        .where(col(Comment.run_id).in_(run_ids))
+        .group_by(Comment.run_id)
+    )
+    return {run_id: RunComments(count, last_at) for run_id, count, last_at in db.exec(query)}
 
 
 def delete_comment(db: Session, comment_id: str) -> bool:
@@ -173,9 +178,22 @@ def _count_assistant_write(viewer: Viewer) -> None:
 def _describe(db: Session, comment: Comment, entry: Entry | None = None) -> CommentOut:
     entry = entry or db.get(Entry, comment.entry_id)
     replied = db.exec(select(Comment.id).where(Comment.reply_to == comment.id).limit(1)).first()
+    return _out(comment, entry, replied is not None)
+
+
+def _describe_all(db: Session, comments: list[Comment]) -> list[CommentOut]:
+    """_describe for a page of comments, with their entries and replies read in two queries, not two each."""
+    entry_ids = {comment.entry_id for comment in comments}
+    entries = {entry.id: entry for entry in db.exec(select(Entry).where(col(Entry.id).in_(entry_ids)))}
+    questions = [comment.id for comment in comments if comment.kind == "question"]
+    replied = set(db.exec(select(Comment.reply_to).where(col(Comment.reply_to).in_(questions)))) if questions else set()
+    return [_out(comment, entries.get(comment.entry_id), comment.id in replied) for comment in comments]
+
+
+def _out(comment: Comment, entry: Entry | None, replied: bool) -> CommentOut:
     return CommentOut(
         **comment.model_dump(),
         entry_title=entry.title if entry else "",
         entry_board=entry.board if entry else "",
-        open=comment.kind == "question" and replied is None,
+        open=comment.kind == "question" and not replied,
     )

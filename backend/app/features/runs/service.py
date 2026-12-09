@@ -207,21 +207,38 @@ def list_runs(db: Session, assistant: str | None = None) -> list[RunOut]:
     query = select(Run).order_by(Run.created_at.desc()).limit(LIST_LIMIT)
     if assistant:
         query = query.where(Run.assistant == assistant)
-    return [describe_run(db, run) for run in db.exec(query)]
+    return describe_runs(db, list(db.exec(query)))
 
 
 def describe_run(db: Session, run: Run) -> RunOut:
-    plans = run_notes.describe_run_notes(db, run.id)
-    comments = comments_service.describe_run_comments(db, run.id)
-    added = entries_service.list_entry_ids_added_in_run(db, run.id)
-    moments = [run.created_at, run.finished_at, plans.last_at, comments.last_at, entries_service.last_added_in_run(db, run.id)]
+    return describe_runs(db, [run])[0]
+
+
+def describe_runs(db: Session, runs: list[Run]) -> list[RunOut]:
+    """Each run's record with what it did (plans, comments, entries added), counted for all of them
+    at once: three queries however many runs there are."""
+    ids = [run.id for run in runs]
+    plans = run_notes.describe_runs_notes(db, ids)
+    comments = comments_service.describe_runs_comments(db, ids)
+    added = entries_service.list_entries_added_in_runs(db, ids)
+    return [_describe(run, plans.get(run.id), comments.get(run.id), added.get(run.id, [])) for run in runs]
+
+
+def _describe(
+    run: Run,
+    plans: run_notes.RunActivity | None,
+    comments: comments_service.RunComments | None,
+    added: list[tuple[str, datetime]],
+) -> RunOut:
+    moments = [run.created_at, run.finished_at, plans and plans.last_at, comments and comments.last_at]
+    moments += [created_at for _, created_at in added[-1:]]
     return RunOut(
         **run.model_dump(),
         state=_state(run),
         scopes=scopes_of(run),
-        added=added,
-        plans=plans.count,
-        comments=comments.count,
+        added=[entry_id for entry_id, _ in added],
+        plans=plans.count if plans else 0,
+        comments=comments.count if comments else 0,
         last_active_at=max(_aware(moment) for moment in moments if moment is not None),
     )
 

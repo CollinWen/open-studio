@@ -22,13 +22,14 @@ Used by assistants/routes.py, comments/service.py, runs/service.py and assistant
 
 import threading
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.features.addons import service as addons_service
 from app.features.assistants import lead_rules, triggers
 from app.features.assistants.models import Assistant
 from app.features.assistants.schemas import AssistantCreate, AssistantOut, AssistantUpdate
 from app.features.boards import service as boards_service
+from app.features.boards.models import Board
 from app.features.boards.schemas import BoardUpdate
 from app.features.skills import service as skills_service
 
@@ -42,7 +43,10 @@ def list_assistants(db: Session, for_owner: bool = False) -> list[AssistantOut]:
     assistants = list(db.exec(select(Assistant).order_by(Assistant.created_at.desc())))
     seen = sorted((assistant for assistant in assistants if assistant.last_seen_at), key=lambda a: a.last_seen_at, reverse=True)
     never_seen = [assistant for assistant in assistants if not assistant.last_seen_at]
-    return [describe_assistant(db, assistant, for_owner) for assistant in [*seen, *never_seen]]
+    # Read once for the whole list, not once per assistant.
+    names = {assistant.id: assistant.name for assistant in assistants}
+    boards = boards_service.list_boards(db)
+    return [_describe(assistant, for_owner, names, boards) for assistant in [*seen, *never_seen]]
 
 
 def get_assistant(db: Session, name: str) -> Assistant | None:
@@ -64,23 +68,28 @@ def teammates_of(db: Session, assistant: Assistant, boards: list[str]) -> list[A
 
 def describe_assistant(db: Session, assistant: Assistant, for_owner: bool = False) -> AssistantOut:
     """The assistant as the owner sees it, or (for_owner False) as everyone else does: no instructions."""
+    ids = {assistant.led_by, assistant.created_by} - {"", "owner"}
+    names = dict(db.exec(select(Assistant.id, Assistant.name).where(col(Assistant.id).in_(ids))).all()) if ids else {}
+    return _describe(assistant, for_owner, names, boards_service.list_boards(db))
+
+
+def _describe(assistant: Assistant, for_owner: bool, names: dict[str, str], boards: list[Board]) -> AssistantOut:
+    """describe_assistant, given every assistant's name by id and every board."""
     fields = assistant.model_dump()
     if not for_owner:
         fields["addon_instructions"] = {}
-    fields["led_by"] = _name_of(db, assistant.led_by)
-    fields["created_by"] = "owner" if assistant.created_by == "owner" else _name_of(db, assistant.created_by) or "a removed lead"
-    return AssistantOut(**fields, boards=assistant_boards(db, assistant))
-
-
-def _name_of(db: Session, assistant_id: str) -> str:
-    if not assistant_id:
-        return ""
-    return db.exec(select(Assistant.name).where(Assistant.id == assistant_id)).first() or ""
+    fields["led_by"] = names.get(assistant.led_by, "")
+    fields["created_by"] = "owner" if assistant.created_by == "owner" else names.get(assistant.created_by) or "a removed lead"
+    return AssistantOut(**fields, boards=_boards_of(assistant, boards))
 
 
 def assistant_boards(db: Session, assistant: Assistant) -> list[str]:
     """The boards it's signed on to (each board keeps its own list of assistants)."""
-    return [board.slug for board in boards_service.list_boards(db) if assistant.name in board.assistants]
+    return _boards_of(assistant, boards_service.list_boards(db))
+
+
+def _boards_of(assistant: Assistant, boards: list[Board]) -> list[str]:
+    return [board.slug for board in boards if assistant.name in board.assistants]
 
 
 def create_assistant(db: Session, data: AssistantCreate) -> Assistant:
