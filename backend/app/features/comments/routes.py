@@ -8,6 +8,8 @@ Comment endpoints (the owner and assistants; visitors see no comments):
                                 addressed to it: its inbox) and ?q= (words in the
                                 text); ?before=
                                 <created_at> for the next page
+  GET    /api/comments/waiting-count  how many questions wait on an answer, all
+                                of them {count} (owner only: the studio's count)
   POST   /api/comments          comment on an entry, or reply to a comment
                                 {entry_id, kind, text, reply_to}; @names in the
                                 text address teammates
@@ -30,7 +32,7 @@ from app.auth.owner_auth import require_owner
 from app.auth.viewer import Viewer, current_viewer
 from app.database import get_db
 from app.features.comments import service
-from app.features.comments.schemas import CommentCreate, CommentKind, CommentOut, QuestionCreate
+from app.features.comments.schemas import CommentCreate, CommentKind, CommentOut, QuestionCreate, WaitingCount
 
 router = APIRouter(prefix="/comments", tags=["comments"])
 
@@ -57,6 +59,12 @@ def list_comments(
         return service.list_comments(db, viewer, filters)
     except service.CommentNotAllowedError as error:
         raise HTTPException(status_code=401, detail=str(error))
+
+
+@router.get("/waiting-count", response_model=WaitingCount, dependencies=[Depends(require_owner)])
+def count_waiting(db: Session = Depends(get_db)):
+    """How many questions wait on an answer (the studio's comments count)."""
+    return WaitingCount(count=service.count_open_questions(db))
 
 
 @router.post("", response_model=CommentOut)

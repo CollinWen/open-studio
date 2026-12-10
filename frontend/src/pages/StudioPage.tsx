@@ -79,7 +79,7 @@ export function StudioPage() {
   const runAssistant = params.get("assistant") ?? "";
   const [signedIn, setSignedIn] = useState(isOwnerSignedIn());
   const lists = useStudioLists(signedIn);
-  const { entries, boards, tags, addons, assistants, runs, openQuestions, reload } = lists;
+  const { entries, boards, tags, addons, assistants, runs, waiting, reload } = lists;
   const { openEntryEdit } = useEntryFormParam();
 
   const assistant = section === "assistants" && item ? assistants?.find((one) => one.id === item) : undefined;
@@ -105,7 +105,6 @@ export function StudioPage() {
     signOwnerOut();
     setSignedIn(false);
   };
-  const waiting = openQuestions?.length;
   const counts: Record<Section, number | string | undefined> = {
     entries: entries?.length,
     boards: boards?.length,

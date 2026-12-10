@@ -121,8 +121,7 @@ def list_comments(db: Session, viewer: Viewer, filters: CommentFilters) -> list[
     if filters.kind:
         query = query.where(Comment.kind == filters.kind)
     if filters.open_only:
-        answered = select(Comment.reply_to).where(col(Comment.reply_to).is_not(None))
-        query = query.where(Comment.kind == "question", col(Comment.id).not_in(answered))
+        query = query.where(*_open_question())
     if filters.words and filters.words.strip():
         query = query.where(col(Comment.text).ilike(f"%{filters.words.strip()}%"))
     if filters.mentioning:
@@ -131,6 +130,17 @@ def list_comments(db: Session, viewer: Viewer, filters: CommentFilters) -> list[
     if filters.before:
         query = query.where(Comment.created_at < filters.before)
     return _describe_all(db, list(db.exec(query)))
+
+
+def count_open_questions(db: Session) -> int:
+    """How many questions are waiting on an answer, all of them (the list itself comes a page at a time)."""
+    return db.exec(select(func.count()).select_from(Comment).where(*_open_question())).one()
+
+
+def _open_question():
+    """What makes a comment an open question: a question nothing has replied to yet."""
+    answered = select(Comment.reply_to).where(col(Comment.reply_to).is_not(None))
+    return Comment.kind == "question", col(Comment.id).not_in(answered)
 
 
 class RunComments(NamedTuple):
