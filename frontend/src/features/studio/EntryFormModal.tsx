@@ -11,9 +11,11 @@
  * only for the owner.
  * After a save it tells the open page to reload (entrySavedEvent); after a
  * delete too, or, if the page was the deleted entry's own, goes to its board.
+ * The form itself is loaded only when it first opens, so visitors never
+ * download it.
  */
 
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { fetchBoards } from "../../api/boardsApi";
 import { fetchEntry } from "../../api/entriesApi";
@@ -22,9 +24,10 @@ import { LoadingWord } from "../../components/LoadingWord";
 import { PaperWindow } from "../../components/PaperWindow";
 import type { Board, Entry } from "../../types/entry";
 import { boardPath, HOME_BOARD } from "../grid/boardPath";
-import { EntryForm } from "./EntryForm";
 import { announceEntrySaved } from "./entrySavedEvent";
 import { useEntryFormParam } from "./useEntryFormParam";
+
+const EntryForm = lazy(() => import("./EntryForm").then((form) => ({ default: form.EntryForm })));
 
 export function EntryFormModal() {
   const { isAdding, editId, closeEntryForm } = useEntryFormParam();
@@ -64,18 +67,20 @@ export function EntryFormModal() {
     >
       {isOpen && !shown && <LoadingWord />}
       {shown && (
-        <EntryForm
-          key={shown.entry?.id ?? "new"}
-          editing={shown.entry}
-          boards={boards}
-          defaultBoard={pageBoard}
-          onSaved={() => {
-            announceEntrySaved();
-            closeEntryForm();
-          }}
-          onCancel={closeEntryForm}
-          onDeleted={() => shown.entry && afterDelete(shown.entry)}
-        />
+        <Suspense fallback={<LoadingWord />}>
+          <EntryForm
+            key={shown.entry?.id ?? "new"}
+            editing={shown.entry}
+            boards={boards}
+            defaultBoard={pageBoard}
+            onSaved={() => {
+              announceEntrySaved();
+              closeEntryForm();
+            }}
+            onCancel={closeEntryForm}
+            onDeleted={() => shown.entry && afterDelete(shown.entry)}
+          />
+        </Suspense>
       )}
     </PaperWindow>
   );
