@@ -15,6 +15,8 @@
    number of squares tall. */
 .ledger-row {
   display: grid;
+  /* Figures all the same width, so dates and counts line up down the list. */
+  font-variant-numeric: tabular-nums;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--gutter);
   align-items: start;

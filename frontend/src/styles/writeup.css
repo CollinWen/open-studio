@@ -35,7 +35,6 @@ body {
   font-family: var(--font);
   font-size: var(--size-body);
   line-height: var(--line);
-  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -203,6 +202,9 @@ table {
   width: 100%;
   max-width: none;
   border-collapse: collapse;
+  /* As in the site's ledgers: figures the same width, so columns of numbers line up.
+     Running text keeps Inter's own figures, whose hyphen isn't a figure wide. */
+  font-variant-numeric: tabular-nums;
 }
 
 caption {
