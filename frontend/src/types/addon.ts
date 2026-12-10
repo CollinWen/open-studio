@@ -17,7 +17,7 @@ export interface Addon {
   service: string;
   /** The Composio connected account it acts as ("ca_…"); "" until it's connected, and always for the sandbox's own. */
   account: string;
-  /** Markdown: what it is, what it's for, how it works, what to watch. Goes into the AGENTS.md of every run that has it. */
+  /** What it is, what it's for, how it works, what to watch. Goes into the AGENTS.md of every run that has it, as written. */
   guide: string;
   created_at: string;
   /** web, code and github: always there, can't be removed. */

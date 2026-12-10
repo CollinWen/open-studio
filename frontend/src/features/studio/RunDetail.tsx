@@ -21,7 +21,7 @@ import { fetchComments } from "../../api/commentsApi";
 import { fetchRunNotes } from "../../api/runsApi";
 import { ControlBand } from "../../components/ControlBand";
 import { LabelRow } from "../../components/LabelRow";
-import { MarkdownText } from "../../components/MarkdownText";
+import { PlainText } from "../../components/PlainText";
 import type { Comment } from "../../types/comment";
 import type { Entry } from "../../types/entry";
 import { ALL_BOARDS, type Run, type RunNote } from "../../types/run";
@@ -103,9 +103,9 @@ export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
             </dl>
           </aside>
           <div className="entry-main">
-            {run.task && <MarkdownText text={run.task} className="detail-lead" />}
+            {run.task && <PlainText text={run.task} className="detail-lead" />}
             {run.summary ? (
-              <MarkdownText text={run.summary} className="detail-lead" />
+              <PlainText text={run.summary} className="detail-lead" />
             ) : (
               <p className="quiet">No summary yet: the assistant leaves one when it finishes.</p>
             )}
@@ -116,7 +116,7 @@ export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
                     <p className="comment-caption">
                       {[note.type, note.board && `on ${note.board}`, formatTimeAgo(note.created_at)].filter(Boolean).join(" · ")}
                     </p>
-                    <MarkdownText text={note.text} className="comment-text" />
+                    <PlainText text={note.text} className="comment-text" />
                   </li>
                 ))}
               </ol>
