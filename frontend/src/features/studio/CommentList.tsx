@@ -15,7 +15,6 @@
 import { Link } from "react-router-dom";
 import { Ledger } from "../../components/Ledger";
 import { LedgerRow } from "../../components/LedgerRow";
-import { markdownToPlainText } from "../../components/markdownParser";
 import type { Comment } from "../../types/comment";
 import { describeComment } from "../entries/describeComment";
 import { boardPath } from "../grid/boardPath";
@@ -44,7 +43,7 @@ export function CommentList({ comments, empty, view = "rows" }: Props) {
             <span className={comment.open ? "entry-mark" : "quiet"}>
               {describeComment(comment)} · {comment.entry_board}
             </span>
-            {!repeatsTitle(comment) && <span className="entry-card-why">{markdownToPlainText(comment.text)}</span>}
+            {!repeatsTitle(comment) && <span className="entry-card-why">{comment.text}</span>}
           </StudioCard>
         ))}
       </StudioCards>
@@ -62,7 +61,7 @@ export function CommentList({ comments, empty, view = "rows" }: Props) {
             <>
               <span className="comment-said ledger-note">{describeComment(comment)}</span>
               {!repeatsTitle(comment) && (
-                <span className="comment-text ledger-note">{markdownToPlainText(comment.text)}</span>
+                <span className="comment-text ledger-note">{comment.text}</span>
               )}
             </>,
             <Link to={boardPath(comment.entry_board)} className="quiet">
@@ -77,5 +76,5 @@ export function CommentList({ comments, empty, view = "rows" }: Props) {
 
 /** True when the comment's words are its entry's title (a question that made its own entry). */
 function repeatsTitle(comment: Comment): boolean {
-  return markdownToPlainText(comment.text).trim() === comment.entry_title.trim();
+  return comment.text.trim() === comment.entry_title.trim();
 }

@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { deleteComment, fetchComments } from "../../api/commentsApi";
-import { MarkdownText } from "../../components/MarkdownText";
+import { PlainText } from "../../components/PlainText";
 import type { Comment } from "../../types/comment";
 import { CommentForm } from "./CommentForm";
 import { describeComment } from "./describeComment";
@@ -45,7 +45,7 @@ export function EntryComments({ entryId }: { entryId: string }) {
   const drawThread = (comment: Comment) => (
     <li key={comment.id} className={comment.open ? "comment is-open" : "comment"}>
       <p className="comment-caption">{describeComment(comment)}</p>
-      <MarkdownText text={comment.text} className="comment-text" />
+      <PlainText text={comment.text} className="comment-text" />
       <p className="word-list comment-actions">
         <button type="button" className="quiet" onClick={() => setReplyingTo(comment.id)}>
           reply

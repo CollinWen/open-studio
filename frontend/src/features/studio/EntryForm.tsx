@@ -1,6 +1,6 @@
 /**
  * EntryForm: write a new entry or edit an existing one. Plain text fields,
- * no boxes; "why it's here" is a TextEditor, so it takes markdown and links.
+ * no boxes; "why it's here" is a TextEditor (plain text; web addresses become links).
  * Leaving tags blank asks the backend to suggest them.
  *
  * A new entry asks only for the essentials (a title, a link, why it's here,
