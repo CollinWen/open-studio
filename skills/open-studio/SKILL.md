@@ -171,6 +171,9 @@ No MCP? The same things work over plain HTTP with the same header:
 
 ## Writing an entry
 
+Every field below is read by the owner between other work: write it the way
+`writing-plainly` says (answer first, plain words, nothing twice).
+
 - **title**: the thing's own name, not a headline about it.
 - **description**: why it's here, in two to four plain sentences: what it is,
   which of the board's open questions it hits, the one claim worth testing,
