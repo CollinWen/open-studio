@@ -149,10 +149,12 @@ export function StudioPage() {
             <SectionLine label="Studio" sections={sections} current={section} rule="none" />
             {title && (
               <header className="title-field">
-                {assistant && assistants && (
-                  <AssistantGlyph assistant={assistant} assistants={assistants} pixels={80} className="title-field-glyph" />
-                )}
-                <h1 className="display title-field-title">{title}</h1>
+                <div className="title-field-title title-field-named">
+                  <h1 className="display">{title}</h1>
+                  {assistant && assistants && (
+                    <AssistantGlyph assistant={assistant} assistants={assistants} pixels={80} className="title-field-glyph" />
+                  )}
+                </div>
               </header>
             )}
             {!loaded && <LoadingMark />}
@@ -205,7 +207,7 @@ export function StudioPage() {
                 onSearch={search}
               />
             )}
-            {run && entries && <RunDetail run={run} entries={entries} />}
+            {run && entries && <RunDetail run={run} entries={entries} onDeleted={reload} />}
             {section === "comments" && <CommentIndex />}
             {section === "settings" && <StudioSettings onSignOut={signOut} />}
           </>

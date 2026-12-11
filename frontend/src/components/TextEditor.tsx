@@ -2,7 +2,8 @@
  * TextEditor: the one field for writing more than a line, used everywhere
  * the site takes running text (an entry's notes, a board's brief, a tag's
  * description, an assistant's manifest). It grows with what you write instead of
- * scrolling inside itself. What you write is plain text: it is shown as
+ * scrolling inside itself (empty, it is as tall as its placeholder, so a
+ * template shows whole). What you write is plain text: it is shown as
  * typed (PlainText), with web addresses made into links.
  *
  * ⌘/Ctrl Enter saves the form. A compact editor (inside a ledger row) is an
@@ -43,13 +44,17 @@ export function TextEditor({ value, onChange, placeholder, label, rows = 3, onBl
     onChange,
   );
 
-  // Grow to fit the text, so the field never scrolls inside itself.
+  // Grow to fit the text, so the field never scrolls inside itself. Empty,
+  // it fits its placeholder (a template to write over) instead: some
+  // browsers leave a placeholder out of the field's height and cut it off.
   useLayoutEffect(() => {
     const field = fieldRef.current;
     if (!field) return;
     field.style.height = "auto";
+    if (!value && placeholder) field.value = placeholder;
     field.style.height = `${field.scrollHeight}px`;
-  }, [value]);
+    if (!value && placeholder) field.value = "";
+  }, [value, placeholder]);
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     const withModifier = event.metaKey || event.ctrlKey;

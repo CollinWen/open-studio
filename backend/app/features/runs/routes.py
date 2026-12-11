@@ -31,6 +31,9 @@ Run endpoints:
                                to a site in SESSION_LINK_SITES)
   POST /api/runs/{id}/finish   end it with a summary; its token stops working
                                (the owner, or the run's assistant)
+  DELETE /api/runs/{id}?with_what_it_added=false
+                               delete it and its record, finishing it first if it's live;
+                               what it added stays unless asked (owner only; run_removal.py)
 
 Assistants on a run read it, write plans, leave their session link and finish it with the
 get_my_run, log_plan, set_run_session and finish_run tools
@@ -46,7 +49,7 @@ from sqlmodel import Session
 from app.auth.owner_auth import require_owner
 from app.auth.viewer import Viewer, current_viewer
 from app.database import get_db
-from app.features.runs import run_notes, service
+from app.features.runs import run_notes, run_removal, service
 from app.features.runs.models import Run
 from app.features.runs.sandbox_script import write_refusal_script, write_sandbox_script
 from app.features.runs.schemas import HarnessName, RunCreate, RunFinish, RunKit, RunOut, PlanCreate, RunNoteOut, RunSession, RunStatus, SandboxSetup
@@ -201,3 +204,11 @@ def set_run_status(run_id: str, data: RunStatus, viewer: Viewer = Depends(curren
 def finish_run(run_id: str, data: RunFinish, viewer: Viewer = Depends(current_viewer), db: Session = Depends(get_db)):
     run = service.finish_run(db, _visible(run_id, viewer, db), data.summary)
     return service.describe_run(db, run)
+
+
+@router.delete("/{run_id}", status_code=204, dependencies=[Depends(require_owner)])
+def delete_run(run_id: str, with_what_it_added: bool = False, db: Session = Depends(get_db)):
+    run = service.get_run(db, run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    run_removal.delete_run(db, run, with_what_it_added)

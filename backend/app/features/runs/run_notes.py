@@ -58,6 +58,12 @@ def note_change(db: Session, run_id: str, assistant: str, text: str, board: str 
     db.commit()
 
 
+def delete_run_notes(db: Session, run_id: str) -> None:
+    """Delete a run's own record (its plans and changes), with the run. Not committed."""
+    for note in db.exec(select(RunNote).where(RunNote.run_id == run_id)):
+        db.delete(note)
+
+
 class RunActivity(NamedTuple):
     count: int
     last_at: datetime | None

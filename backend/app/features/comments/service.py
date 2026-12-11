@@ -168,6 +168,21 @@ def delete_comment(db: Session, comment_id: str) -> bool:
     return True
 
 
+def unlink_run_comments(db: Session, run_id: str) -> None:
+    """Forget which run wrote these comments (a run being deleted, its comments kept). Not committed."""
+    for comment in db.exec(select(Comment).where(Comment.run_id == run_id)):
+        comment.run_id = None
+        db.add(comment)
+
+
+def delete_run_comments(db: Session, run_id: str) -> int:
+    """Delete every comment a run wrote, and the replies under them. Not committed."""
+    comments = list(db.exec(select(Comment).where(Comment.run_id == run_id)))
+    for comment in comments:
+        db.delete(comment)
+    return len(comments)
+
+
 def _entry_to_comment_on(db: Session, viewer: Viewer, entry_id: str) -> Entry:
     if viewer.role == "visitor":
         raise CommentNotAllowedError("Owner token or an assistant's run token required")

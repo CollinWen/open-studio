@@ -303,12 +303,15 @@
 /* Its height is fixed at the hang line (the brief is cut to fit), unless
    "read all" opened it. The field's grid and padding are .title-field's. */
 .board-brief {
-  grid-template-rows: 1fr;
+  /* Its one row is the field's height and no more, so a long brief is cut
+     to fit (BoardBrief) rather than pushing over the controls. */
+  grid-template-rows: minmax(0, 1fr);
   height: var(--title-field-height);
 }
 
 .board-brief.is-open {
   height: auto;
+  grid-template-rows: auto;
 }
 
 .board-brief-name {
@@ -339,6 +342,8 @@
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   /* Its caption hangs from the field's top, level with the top of the name. */
   padding-top: var(--grid-square);
 }

@@ -5,16 +5,21 @@ Board endpoints:
   GET   /api/boards/{slug}    one board
   POST  /api/boards           make a board (owner only)
   PATCH /api/boards/{slug}    change a board's name, description or assistants (owner only)
+  DELETE /api/boards/{slug}?entries=home|delete
+                              delete a board (not home); its entries move home or go with it
+                              (owner only; board_removal.py)
 
 A board's entries come from GET /api/entries?board=<slug>.
 """
+
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session
 
 from app.auth.owner_auth import require_owner
 from app.database import get_db
-from app.features.boards import service
+from app.features.boards import board_removal, service
 from app.features.boards.schemas import BoardCreate, BoardOut, BoardUpdate
 
 router = APIRouter(prefix="/boards", tags=["boards"])
@@ -47,3 +52,14 @@ def update_board(slug: str, changes: BoardUpdate, db: Session = Depends(get_db))
     if board is None:
         raise HTTPException(status_code=404, detail="Board not found")
     return service.update_board(db, board, changes)
+
+
+@router.delete("/{slug}", status_code=204, dependencies=[Depends(require_owner)])
+def delete_board(slug: str, entries: Literal["home", "delete"] = "home", db: Session = Depends(get_db)):
+    board = service.get_board(db, slug)
+    if board is None:
+        raise HTTPException(status_code=404, detail="Board not found")
+    try:
+        board_removal.delete_board(db, board, entries)
+    except board_removal.HomeBoardError as error:
+        raise HTTPException(status_code=409, detail=str(error))

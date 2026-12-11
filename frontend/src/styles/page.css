@@ -3,7 +3,8 @@
  * (components/LabelRow), the frame around every page (the header that stays
  * at the top, the graph paper under everything, the footer), the section
  * line (components/SectionLine) and the shaded control band under it
- * (components/ControlBand), and a section of a page (components/PageSection).
+ * (components/ControlBand), a section of a page (components/PageSection),
+ * and a fact (a small caption over its value).
  *
  * Part of global.css.
  */
@@ -401,4 +402,37 @@ main {
   line-height: var(--leading-small);
   font-weight: inherit;
   color: var(--ink-soft);
+}
+
+/* A fact: a small caption over its value (an assistant's boards, skills,
+   lead, triggers), the way an entry's wall label sets each of its facts.
+   A note on a fact (what every run also gets, a refusal) is small and
+   quiet too. Captions that carry an action (a plus, "all") hold it on
+   their own line. */
+.fact {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fact > p {
+  margin: 0;
+}
+
+.fact-caption,
+.fact-note {
+  display: block;
+  margin: 0;
+  font-size: var(--size-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--ink-soft);
+}
+
+.fact-caption.word-list {
+  display: flex;
+}
+
+label.fact {
+  cursor: text;
 }

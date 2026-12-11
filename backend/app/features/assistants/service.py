@@ -158,6 +158,15 @@ def _set_lead_grant(db: Session, assistant: Assistant, grant: dict) -> None:
     assistant.lead_can = [name for name in lead_rules.LEAD_CAPABILITIES if name in lead_can]
 
 
+def forget_board(db: Session, slug: str) -> None:
+    """A board was deleted: no lead leads it any more, and no trigger watches it. Not committed."""
+    for assistant in db.exec(select(Assistant)):
+        if slug in assistant.lead_boards:
+            assistant.lead_boards = [one for one in assistant.lead_boards if one != slug]
+            db.add(assistant)
+    triggers.forget_board(db, slug)
+
+
 def _release_led(db: Session, lead: Assistant) -> None:
     """The assistants a lead led go back to the owner."""
     for led in db.exec(select(Assistant).where(Assistant.led_by == lead.id)):

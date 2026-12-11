@@ -4,7 +4,7 @@
  * second line, adds one: a name (its address, /b/<slug>, is made from it),
  * a brief (what assistants read as what to look for), and a plus. Below, a
  * Ledger of every board, whose name and brief can be changed in place,
- * saved when you click away; or, with ?view=grid, a card for each (its
+ * saved when you click away, and deleted (BoardRow); or, with ?view=grid, a card for each (its
  * name, address, entry count, assistants and brief) that opens the board.
  * Which assistants may add to a board is set in the studio's "assistants".
  *
@@ -13,17 +13,16 @@
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { createBoard, updateBoard } from "../../api/boardsApi";
+import { createBoard } from "../../api/boardsApi";
 import { ControlBand } from "../../components/ControlBand";
 import { Icon } from "../../components/Icon";
 import { LabelRow } from "../../components/LabelRow";
-import { LoadingWord } from "../../components/LoadingWord";
 import { Ledger } from "../../components/Ledger";
 import { LedgerRow } from "../../components/LedgerRow";
 import type { Board } from "../../types/entry";
 import { boardPath } from "../grid/boardPath";
 import { SearchField } from "../../components/SearchField";
-import { TextEditor } from "../../components/TextEditor";
+import { BoardRow } from "./BoardRow";
 import { matchesSearch } from "./matchesSearch";
 import { StudioCard, StudioCards } from "./StudioCard";
 import { StudioViewChoice, useStudioView } from "./StudioViewChoice";
@@ -112,7 +111,7 @@ export function BoardManager({ boards, entryCounts, query, onSearch, onChanged }
         {view === "rows" && shown.length > 0 && (
           <Ledger columns={COLUMNS}>
             {shown.map((board) => (
-              <BoardRow key={board.slug} board={board} />
+              <BoardRow key={board.slug} board={board} entryCount={entryCounts[board.slug] ?? 0} onDeleted={onChanged} />
             ))}
           </Ledger>
         )}
@@ -128,47 +127,4 @@ function slugFor(name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
-}
-
-const SAVING = "saving…";
-
-function BoardRow({ board }: { board: Board }) {
-  const [name, setName] = useState(board.name);
-  const [description, setDescription] = useState(board.description);
-  const [status, setStatus] = useState("");
-
-  const save = (changes: { name?: string; description?: string }) => {
-    setStatus(SAVING);
-    updateBoard(board.slug, changes)
-      .then(() => setStatus("saved"))
-      .catch((error) => setStatus(error instanceof Error ? error.message : String(error)));
-  };
-
-  return (
-    <LedgerRow
-      cells={[
-        <>
-          <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            onBlur={() => name.trim() && name !== board.name && save({ name: name.trim() })}
-          />
-          <span className="ledger-note">
-            <Link to={boardPath(board.slug)} className="quiet">
-              {boardPath(board.slug)}
-            </Link>
-            <span className="quiet"> {status === SAVING ? <LoadingWord>{status}</LoadingWord> : status}</span>
-          </span>
-        </>,
-        <TextEditor
-          compact
-          rows={2}
-          placeholder="what this board is for (saved when you click away)"
-          value={description}
-          onChange={setDescription}
-          onBlur={() => description !== board.description && save({ description })}
-        />,
-      ]}
-    />
-  );
 }

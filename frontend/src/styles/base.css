@@ -19,10 +19,9 @@ body {
   font-family: var(--font);
   font-size: var(--size-body);
   line-height: var(--line);
-  /* Running text keeps Inter's own figures: its tabular ones also draw the
-     hyphen a figure wide ("add - ons"). Lists and the time slider, where
-     dates and counts line up in columns, use tabular figures (ledger.css,
-     board.css). */
+  /* Inter's own figures everywhere, lists included: its tabular ones also
+     draw a hyphen or slash a figure wide ("2026 - 12 - 11", "/ b / bread").
+     Only the time slider's month bar uses tabular figures (board.css). */
   -webkit-font-smoothing: antialiased;
 }
 

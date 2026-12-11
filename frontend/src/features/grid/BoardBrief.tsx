@@ -10,11 +10,13 @@
  *
  * The text is the board's own description (the brief assistants read), so it
  * is written in one place, as plain text (PlainText). A long one is cut to
- * fit the field; "read all" opens it to its full length.
+ * as many whole lines as the field holds at the window's size (so zooming
+ * in never spills it over the controls); "read all" opens it to its full
+ * length.
  * Used by BoardPage, above the board's controls.
  */
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { PlainText } from "../../components/PlainText";
 
 interface Props {
@@ -29,19 +31,37 @@ interface Props {
 
 export function BoardBrief({ name, label, text, facts = [] }: Props) {
   const [open, setOpen] = useState(false);
-  const [cut, setCut] = useState(false);
+  const [lines, setLines] = useState<number | null>(null);
+  const aboutRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
 
-  // Offer "read all" only when the text doesn't fit; checked again as the field resizes.
+  // Fit the text to the field: as many whole lines as fit under its caption,
+  // leaving room for "read all" when it doesn't all fit. Checked again as the
+  // field resizes (a window resized or zoomed).
   useLayoutEffect(() => {
+    const about = aboutRef.current;
     const element = textRef.current;
-    if (!element || open) return;
-    const check = () => setCut(element.scrollHeight > element.clientHeight + 1);
-    check();
-    const observer = new ResizeObserver(check);
-    observer.observe(element);
+    if (!about || !element || open) return;
+    const fit = () => {
+      const line = parseFloat(getComputedStyle(element).lineHeight);
+      // Everything above the text (the field's padding and the caption).
+      const above = element.getBoundingClientRect().top - about.getBoundingClientRect().top;
+      const room = about.clientHeight - above - parseFloat(getComputedStyle(about).paddingBottom);
+      element.style.webkitLineClamp = "none";
+      const whole = Math.round(element.scrollHeight / line);
+      element.style.webkitLineClamp = "";
+      if (whole * line <= room) return setLines(null);
+      const more = moreRef.current ? moreRef.current.offsetHeight + parseFloat(getComputedStyle(moreRef.current).marginTop) : line;
+      setLines(Math.max(1, Math.floor((room - more) / line)));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(about);
     return () => observer.disconnect();
   }, [text, open]);
+
+  const cut = lines !== null;
 
   return (
     <header className={open ? "title-field board-brief is-open" : "title-field board-brief"}>
@@ -55,13 +75,17 @@ export function BoardBrief({ name, label, text, facts = [] }: Props) {
           </p>
         )}
       </div>
-      <div className="board-brief-about">
+      <div ref={aboutRef} className="board-brief-about">
         <span className="board-brief-label">{label}</span>
-        <div ref={textRef} className="board-brief-text">
+        <div
+          ref={textRef}
+          className="board-brief-text"
+          style={cut && !open ? ({ "--brief-lines": lines } as CSSProperties) : undefined}
+        >
           <PlainText text={text} />
         </div>
         {(cut || open) && (
-          <button type="button" className="square quiet board-brief-more" onClick={() => setOpen(!open)}>
+          <button ref={moreRef} type="button" className="square quiet board-brief-more" onClick={() => setOpen(!open)}>
             {open ? "less" : "read all"}
           </button>
         )}

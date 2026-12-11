@@ -3,7 +3,7 @@
  * assistant's skills, as ovals, from the skills the studio can give (read from
  * the assistant resources). Pointing at one shows what it's for. A skill the
  * assistant still has but the assistant resources no longer hold shows as "gone",
- * picked, so one click takes it off. The two every run gets anyway
+ * picked, so one click takes it off. Set as a fact: a small caption over the ovals. The two every run gets anyway
  * (open-studio, studio-collaborator) aren't offered; a quiet note says so.
  *
  * Used by AssistantForm (adding one) and AssistantSetup (its page).
@@ -36,9 +36,9 @@ export function SkillPicker({ picked, onChange }: Props) {
     onChange(picked.includes(name) ? picked.filter((one) => one !== name) : [...picked, name]);
 
   return (
-    <>
+    <div className="fact">
+      <span className="fact-caption">skills</span>
       <p className="word-list is-ovals" role="group" aria-label="skills">
-        <span className="quiet">skills</span>
         {!catalog && !problem && <LoadingWord>reading</LoadingWord>}
         {problem && <span className="quiet">{problem}</span>}
         {offered.map((skill) => (
@@ -55,7 +55,7 @@ export function SkillPicker({ picked, onChange }: Props) {
           <WordChoice key={name} label={`${name} (gone)`} look="oval" active onPick={() => toggle(name)} />
         ))}
       </p>
-      <p className="quiet">Every run also gets {CORE_SKILLS.join(" and ")}.</p>
-    </>
+      <p className="fact-note">Every run also gets {CORE_SKILLS.join(" and ")}.</p>
+    </div>
   );
 }

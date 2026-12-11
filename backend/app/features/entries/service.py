@@ -204,6 +204,39 @@ def delete_entry(db: Session, entry: Entry) -> None:
     db.commit()
 
 
+def move_board_entries(db: Session, from_board: str, to_board: str) -> int:
+    """Move every entry on one board to another (a board being deleted, its work kept). Not committed."""
+    entries = list(db.exec(select(Entry).where(Entry.board == from_board)))
+    for entry in entries:
+        entry.board = to_board
+        db.add(entry)
+    return len(entries)
+
+
+def delete_board_entries(db: Session, board: str) -> int:
+    """Delete every entry on a board, with their comments and links. Not committed."""
+    return _delete_all(db, select(Entry).where(Entry.board == board))
+
+
+def unlink_run_entries(db: Session, run_id: str) -> None:
+    """Forget which run added these entries (a run being deleted, what it added kept). Not committed."""
+    for entry in db.exec(select(Entry).where(Entry.run_id == run_id)):
+        entry.run_id = None
+        db.add(entry)
+
+
+def delete_run_entries(db: Session, run_id: str) -> int:
+    """Delete every entry a run added, with their comments and links. Not committed."""
+    return _delete_all(db, select(Entry).where(Entry.run_id == run_id))
+
+
+def _delete_all(db: Session, query) -> int:
+    entries = list(db.exec(query))
+    for entry in entries:
+        db.delete(entry)
+    return len(entries)
+
+
 def _check_can_add_to_board(db: Session, viewer: Viewer, slug: str) -> None:
     board = boards_service.get_board(db, slug)
     if board is None:
