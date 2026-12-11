@@ -111,6 +111,8 @@
   /* Text fields' widths, in whole squares: a search, a longer field. */
   --field-width: calc(18 * var(--grid-square));
   --field-width-long: calc(29 * var(--grid-square));
+  /* The card that says who an @mention is, on hover (MentionTag). */
+  --mention-card-width: calc(24 * var(--grid-square));
   --dot-small: 6px;
   --dot-medium: 10px;
   --dot-large: 15px;

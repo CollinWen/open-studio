@@ -8,7 +8,7 @@
  * boards, add-ons, and where its sandbox was started) beside a wide one to
  * read: its task (the owner's note, or what set it off), the assistant's summary,
  * then the plans it wrote,
- * oldest first. Under them, the entries it added and its comments
+ * oldest first, each @mention in them a MentionTag. Under them, the entries it added and its comments
  * (CommentList).
  *
  * Used by StudioPage, which loads the runs and the entries (for the titles
@@ -26,6 +26,8 @@ import type { Comment } from "../../types/comment";
 import type { Entry } from "../../types/entry";
 import { ALL_BOARDS, type Run, type RunNote } from "../../types/run";
 import { formatTimeAgo } from "../entries/formatTimeAgo";
+import { MentionTag } from "../entries/MentionTag";
+import { useAssistantDirectory } from "../entries/useAssistantDirectory";
 import { describeRunState, isLive } from "./describeRunState";
 import { formatMoment } from "./formatRunName";
 import { linkSite } from "./linkSite";
@@ -41,6 +43,8 @@ function describeStarter(run: Run) {
 export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
   const [notes, setNotes] = useState<RunNote[]>([]);
   const [comments, setComments] = useState<Comment[] | null>(null);
+  const assistants = useAssistantDirectory();
+  const drawMention = (name: string) => <MentionTag name={name} assistants={assistants} />;
   const added = run.added.map((id) => entries.find((entry) => entry.id === id) ?? { id, title: id, kind: "" });
 
   useEffect(() => {
@@ -103,9 +107,9 @@ export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
             </dl>
           </aside>
           <div className="entry-main">
-            {run.task && <PlainText text={run.task} className="detail-lead" />}
+            {run.task && <PlainText text={run.task} className="detail-lead" renderMention={drawMention} />}
             {run.summary ? (
-              <PlainText text={run.summary} className="detail-lead" />
+              <PlainText text={run.summary} className="detail-lead" renderMention={drawMention} />
             ) : (
               <p className="quiet">No summary yet: the assistant leaves one when it finishes.</p>
             )}
@@ -116,7 +120,7 @@ export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
                     <p className="comment-caption">
                       {[note.type, note.board && `on ${note.board}`, formatTimeAgo(note.created_at)].filter(Boolean).join(" · ")}
                     </p>
-                    <PlainText text={note.text} className="comment-text" />
+                    <PlainText text={note.text} className="comment-text" renderMention={drawMention} />
                   </li>
                 ))}
               </ol>

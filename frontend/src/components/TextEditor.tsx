@@ -6,15 +6,15 @@
  * typed (PlainText), with web addresses made into links.
  *
  * ⌘/Ctrl Enter saves the form. A compact editor (inside a ledger row) is an
- * underline rather than a framed box. Given `mentions` (names), typing "@"
- * offers the ones that fit under the field (useMentionCompletion,
- * MentionList).
+ * underline rather than a framed box. Given `mentions` (names, each with a
+ * note on who it is), typing "@" offers the ones that fit under the field
+ * (useMentionCompletion, MentionList).
  *
  * Looks: .text-editor in styles/controls.css. Shown text: PlainText.
  */
 
 import { useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent } from "react";
-import { MentionList } from "./MentionList";
+import { MentionList, type MentionOption } from "./MentionList";
 import { useMentionCompletion } from "./useMentionCompletion";
 
 interface Props {
@@ -30,13 +30,18 @@ interface Props {
   autoFocus?: boolean;
   /** An underline instead of a framed box: for fields inside a list. */
   compact?: boolean;
-  /** Names that can follow an "@": typing one offers those that fit. */
-  mentions?: string[];
+  /** Names that can follow an "@": typing one offers those that fit, with their notes. */
+  mentions?: MentionOption[];
 }
 
 export function TextEditor({ value, onChange, placeholder, label, rows = 3, onBlur, autoFocus, compact, mentions = [] }: Props) {
   const fieldRef = useRef<HTMLTextAreaElement>(null);
-  const mention = useMentionCompletion(fieldRef, value, mentions, onChange);
+  const mention = useMentionCompletion(
+    fieldRef,
+    value,
+    mentions.map((option) => option.name),
+    onChange,
+  );
 
   // Grow to fit the text, so the field never scrolls inside itself.
   useLayoutEffect(() => {
@@ -75,7 +80,7 @@ export function TextEditor({ value, onChange, placeholder, label, rows = 3, onBl
         onSelect={mention.noteCaret}
         onKeyDown={onKeyDown}
       />
-      <MentionList names={mention.matches} active={mention.active} onPick={mention.pick} />
+      <MentionList names={mention.matches} options={mentions} active={mention.active} onPick={mention.pick} />
     </div>
   );
 }

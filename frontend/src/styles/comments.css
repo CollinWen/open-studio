@@ -83,3 +83,49 @@
   overflow: hidden;
   max-width: 34em;
 }
+
+/* An @mention in a comment, a run's plan or its task (MentionTag): in the
+   accent, so you see at once who a line is addressed to; a link to that
+   assistant's page. */
+.mention-tag {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a.mention-tag:hover,
+a.mention-tag:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+/* Who that is, on hover: a small framed card of paper, placed on the
+   screen beside the tag (MentionTag sets top or bottom, and left). Its
+   frame is drawn inside its edge and its words sit one square in, so it
+   stays whole squares like a card. */
+.mention-card {
+  display: none;
+  position: fixed;
+  z-index: 20;
+  width: var(--mention-card-width);
+  padding: var(--grid-square);
+  background: var(--paper);
+  outline: var(--rule);
+  outline-offset: -1px;
+  font-size: var(--size-small);
+  line-height: var(--leading-small);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.mention-card.is-shown {
+  display: flex;
+  flex-direction: column;
+  animation: backdrop-fade var(--motion-quick) var(--ease-enter) both;
+}
+
+.mention-card-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
