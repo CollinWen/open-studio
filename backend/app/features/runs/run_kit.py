@@ -23,7 +23,7 @@ from app.features.runs.sandbox_setup import HARNESSES, TOKEN_VARIABLE
 from app.features.runs.schemas import ALL_BOARDS, HarnessSetup, RunKit, RunOut
 
 # Every assistant loads these, beside the skills its owner picked for it.
-BASE_SKILLS = ("open-studio", "studio-collaborator", "reporting-run-status", "navigating-boards", "writing-plainly")
+BASE_SKILLS = ("open-studio", "studio-collaborator", "reporting-run-status", "navigating-boards", "standard-technical-english")
 # Every lead's run gets this one too (assistants/lead_rules.py).
 LEAD_SKILL = "leading-assistants"
 

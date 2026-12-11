@@ -78,7 +78,7 @@ def test_an_assistants_skills_are_kept_and_named_in_its_runs(client):
     unknown = {"name": "x-bad", "skills": ["exa-search"]}
     assert client.post("/api/assistants", json=unknown, headers=OWNER_HEADERS).status_code == 422
     kit = client.post("/api/runs", json={"assistant": name, "boards": ["*"]}, headers=OWNER_HEADERS).json()
-    assert "open-studio, studio-collaborator, reporting-run-status, navigating-boards, writing-plainly, gathering-sources, building" in kit["prompt"]
+    assert "open-studio, studio-collaborator, reporting-run-status, navigating-boards, standard-technical-english, gathering-sources, building" in kit["prompt"]
 
 
 def test_an_assistants_skills_must_be_in_the_assistant_resources(client):
