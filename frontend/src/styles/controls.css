@@ -243,23 +243,44 @@ button[type="submit"]:disabled {
   outline-color: var(--ink);
 }
 
-/* The names offered while typing "@" in a text editor (MentionList): a short
-   column of words just under the field, the highlighted one shaded like a
-   pointed-at square. */
+/* The names offered after "@" (MentionList): one a line, the name in the
+   accent (as a mention reads once written) and, softer, cut to the line,
+   who that is. The highlighted one is shaded, like a pointed-at square. */
 .mention-list {
   list-style: none;
   margin: 0;
-  padding: 0 var(--square-padding);
+  padding: 0;
+  max-width: var(--field-width-long);
+}
+
+.mention-option {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--line);
-}
-
-.mention-list .square {
+  gap: var(--grid-square);
+  width: 100%;
   margin: 0;
+  padding: 0 var(--square-padding);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--size-small);
+  line-height: var(--line);
+  color: var(--ink-soft);
+  text-align: left;
 }
 
-.mention-list .square.is-highlighted {
-  background: var(--ink-faint);
-  color: var(--ink);
+.mention-option:hover,
+.mention-option.is-highlighted {
+  background: var(--ink-hover);
+}
+
+.mention-option-name {
+  flex: none;
+  color: var(--accent);
+}
+
+.mention-option-note {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

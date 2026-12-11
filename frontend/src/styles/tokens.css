@@ -13,6 +13,9 @@
   --ink: #141414;
   --ink-soft: rgba(20, 20, 20, 0.52);
   --ink-faint: rgba(20, 20, 20, 0.18);
+  /* A pointed-at row of a list, or a name in the "@" offer: lighter than a
+     pointed-at square, since it covers a whole line. */
+  --ink-hover: rgba(20, 20, 20, 0.06);
   --rule: 1px solid var(--ink);
   --rule-faint: 1px solid var(--ink-faint);
   /* Keyboard focus: a thin ink outline, the weight of a rule, just off the
@@ -124,6 +127,8 @@
   /* Text fields' widths, in whole squares: a search, a longer field. */
   --field-width: calc(18 * var(--grid-square));
   --field-width-long: calc(29 * var(--grid-square));
+  /* The card that says who an @mention is, on hover (MentionTag). */
+  --mention-card-width: calc(24 * var(--grid-square));
   --dot-small: 6px;
   --dot-medium: 10px;
   --dot-large: 15px;
@@ -157,6 +162,7 @@
   --ink: #ebe8e1;
   --ink-soft: rgba(235, 232, 225, 0.55);
   --ink-faint: rgba(235, 232, 225, 0.2);
+  --ink-hover: rgba(235, 232, 225, 0.07);
   --accent: #f06232;
 }
 
