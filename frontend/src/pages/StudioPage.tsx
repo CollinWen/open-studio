@@ -32,7 +32,8 @@
  *
  * The lists are loaded by useStudioLists; the large studio mark holds the
  * section until its own list is in. On an assistant's or a run's page its
- * name is set large in a title field under the section line, and its
+ * name is set large in a title field under the section line (an
+ * assistant's beside its glyph), and its
  * section stays picked. Every section's list
  * can be searched (?q=, plain words) and shown as rows or as cards
  * (?view=grid); search keeps the view and the view keeps the search. Adding and
@@ -64,6 +65,7 @@ import { StudioSettings } from "../features/studio/StudioSettings";
 import { TagNotesEditor } from "../features/studio/TagNotesEditor";
 import type { Entry } from "../types/entry";
 import { useAssistantRuns } from "../features/studio/useAssistantRuns";
+import { AssistantGlyph } from "../features/glyphs/AssistantGlyph";
 import { useEntryFormParam } from "../features/studio/useEntryFormParam";
 import { useStudioRun } from "../features/studio/useStudioRun";
 import { useStudioLists } from "../features/studio/useStudioLists";
@@ -147,6 +149,9 @@ export function StudioPage() {
             <SectionLine label="Studio" sections={sections} current={section} rule="none" />
             {title && (
               <header className="title-field">
+                {assistant && assistants && (
+                  <AssistantGlyph assistant={assistant} assistants={assistants} pixels={80} className="title-field-glyph" />
+                )}
                 <h1 className="display title-field-title">{title}</h1>
               </header>
             )}

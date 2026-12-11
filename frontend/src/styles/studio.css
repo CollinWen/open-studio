@@ -215,3 +215,49 @@ button.studio-card {
 .fact-lines > p {
   margin: 0;
 }
+
+/* ---- An assistant's glyph (features/glyphs/AssistantGlyph.tsx) ----
+   Its picture, drawn from its id: fine contour lines in ink, the inner ones
+   in its family's earth tone, the one colour here that comes from the work.
+   Always a whole number of squares: a line high beside a name in a list,
+   four squares over a card's title, eight in an assistant's title field. */
+.assistant-glyph {
+  display: block;
+  flex: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.assistant-glyph.is-inline {
+  display: inline-block;
+  width: var(--line);
+  height: var(--line);
+  vertical-align: top;
+  margin-right: calc(var(--grid-square) / 2);
+}
+
+.assistant-glyph.studio-card-glyph {
+  width: calc(4 * var(--grid-square));
+  height: calc(4 * var(--grid-square));
+  margin-bottom: var(--grid-square);
+}
+
+/* In the title field it hangs from the top, at the far right, beside the
+   name; on a phone it sits above the name. */
+.assistant-glyph.title-field-glyph {
+  grid-column: 11 / -1;
+  grid-row: 1 / span 2;
+  justify-self: end;
+  width: calc(8 * var(--grid-square));
+  height: calc(8 * var(--grid-square));
+}
+
+@media (max-width: 720px) {
+  .assistant-glyph.title-field-glyph {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: start;
+    margin-bottom: var(--grid-square);
+  }
+}
