@@ -6,8 +6,9 @@
  * bolder lines.
  *
  * Pure and cached: the same id and line of leads always give the same
- * drawing. Drawn by AssistantGlyph.tsx; the fixed choices are in
- * glyphSettings.ts.
+ * drawing, and drawnGlyph hands back one already drawn without drawing it.
+ * Drawn by AssistantGlyph.tsx (a glyph at a time, glyphQueue.ts); the fixed
+ * choices are in glyphSettings.ts.
  */
 
 import { contourPath } from "./contourLines";
@@ -27,7 +28,7 @@ const drawings = new Map<string, GlyphLine[]>();
 
 /** The lines of `id`'s glyph, its leads from the top one down to its own; `small` for under SMALL_GLYPH_PIXELS. */
 export function drawGlyph(id: string, lineage: string[], small: boolean, pixels: number): GlyphLine[] {
-  const key = `${[...lineage, id].join(">")}|${small ? pixels : "full"}`;
+  const key = drawingKey(id, lineage, small, pixels);
   const cached = drawings.get(key);
   if (cached) return cached;
 
@@ -52,6 +53,15 @@ export function drawGlyph(id: string, lineage: string[], small: boolean, pixels:
   }
   drawings.set(key, lines);
   return lines;
+}
+
+/** The glyph's lines if it has been drawn already (they're kept), else null; never draws. */
+export function drawnGlyph(id: string, lineage: string[], small: boolean, pixels: number): GlyphLine[] | null {
+  return drawings.get(drawingKey(id, lineage, small, pixels)) ?? null;
+}
+
+function drawingKey(id: string, lineage: string[], small: boolean, pixels: number): string {
+  return `${[...lineage, id].join(">")}|${small ? pixels : "full"}`;
 }
 
 /**
