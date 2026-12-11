@@ -1,6 +1,6 @@
 /**
  * AssistantCard: one assistant as a card in the studio's grid of assistants
- * (StudioCard): its name and id, what it's doing now (its live runs'
+ * (StudioCard): its glyph over its name and id, what it's doing now (its live runs'
  * status, or "idle" or "paused"), the boards it's signed on to and when it
  * was last seen, then what it's for. The whole card opens the assistant's page
  * (/studio/assistants/<id>). A paused assistant fades.
@@ -10,17 +10,26 @@
 
 import type { Assistant } from "../../types/assistant";
 import type { Run } from "../../types/run";
+import { AssistantGlyph } from "../glyphs/AssistantGlyph";
 import { formatTimeAgo } from "../entries/formatTimeAgo";
 import { describeAssistantNow } from "./describeAssistantNow";
 import { StudioCard } from "./StudioCard";
 
-export function AssistantCard({ assistant, runs }: { assistant: Assistant; runs: Run[] }) {
+interface Props {
+  assistant: Assistant;
+  /** Every assistant, so its glyph can find its lead's. */
+  assistants: Assistant[];
+  runs: Run[];
+}
+
+export function AssistantCard({ assistant, assistants, runs }: Props) {
   return (
     <StudioCard
       to={`/studio/assistants/${assistant.id}`}
       faded={!assistant.active}
       title={
         <>
+          <AssistantGlyph assistant={assistant} assistants={assistants} pixels={40} className="studio-card-glyph" />
           {assistant.name} <span className="quiet">{assistant.id}</span>
         </>
       }
