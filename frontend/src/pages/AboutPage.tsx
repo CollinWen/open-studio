@@ -1,6 +1,8 @@
 /**
- * AboutPage ( /about ): the welcome text from the project brief, with its
- * first line set large.
+ * AboutPage ( /about ): the welcome text from the project brief, laid out
+ * the way an entry page reads: a title field, then under the hang line
+ * the first line set large as a lead and the rest as running text across
+ * half the page (the same .prose and .is-lead as an entry's notes).
  * Edit the words here directly.
  */
 
@@ -11,13 +13,14 @@ export function AboutPage() {
   return (
     <>
       <main>
-        <LabelRow className="intro-row">
-          <p className="display">
+        <header className="title-field">
+          <h1 className="display title-field-title">About</h1>
+        </header>
+        <LabelRow>
+          <p className="prose is-lead about-lead">
             Welcome. This is a working collection of things I make and things I'm curious about.
           </p>
-        </LabelRow>
-        <LabelRow rule="single">
-          <div className="prose">
+          <div className="prose about-text">
             <p>
               You'll find computer science, cooking experiments, art, and everything in between. Part portfolio, part
               sketchbook.

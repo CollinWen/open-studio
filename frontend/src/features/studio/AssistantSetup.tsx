@@ -14,7 +14,7 @@
 
 import { useState } from "react";
 import { updateAssistant, type AssistantSettings } from "../../api/assistantsApi";
-import { FramedSection } from "../../components/FramedSection";
+import { PageSection } from "../../components/PageSection";
 import { Icon } from "../../components/Icon";
 import { WordChoice } from "../../components/WordChoice";
 import type { Addon } from "../../types/addon";
@@ -57,7 +57,7 @@ export function AssistantSetup({ assistant, assistants, boards, addons, triggers
   const saveDescription = () => description.trim() !== assistant.description && save({ description: description.trim() });
 
   return (
-    <FramedSection id="setup" caption="Setup">
+    <PageSection id="setup" caption="Setup">
       <div className="studio-form">
         <p className="quiet">
           id {assistant.id} · last seen {assistant.last_seen_at ? formatTimeAgo(assistant.last_seen_at) : "never"}
@@ -120,6 +120,6 @@ export function AssistantSetup({ assistant, assistants, boards, addons, triggers
           </button>
         </p>
       </div>
-    </FramedSection>
+    </PageSection>
   );
 }

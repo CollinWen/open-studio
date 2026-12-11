@@ -16,8 +16,8 @@
  * The plus (add an entry) adds `?add` to the current address, which opens
  * the entry form over whatever page you're on
  * (see features/studio/EntryFormModal.tsx).
- * The page you're on is highlighted the way every pick is: its word sits
- * on the accent square (about, studio).
+ * The page you're on is highlighted the way every pick is: its word is in
+ * the accent with a fine accent underline (about, studio).
  * Not here: counts and loading. A board's count sits beside its name in the
  * section line; a view on its way shows the studio mark where it will be.
  */

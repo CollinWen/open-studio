@@ -3,7 +3,7 @@
  * (components/LabelRow), the frame around every page (the header that stays
  * at the top, the graph paper under everything, the footer), the section
  * line (components/SectionLine) and the shaded control band under it
- * (components/ControlBand), and a framed section (components/FramedSection).
+ * (components/ControlBand), and a section of a page (components/PageSection).
  *
  * Part of global.css.
  */
@@ -56,7 +56,8 @@
 /* ---- The title field: the hang line every page shares ----
    A page opens on a field of the same height everywhere
    (--title-field-height): a board's name and brief (BoardBrief), an entry's
-   title and facts, the about page's and an assistant's or run's intro. Its
+   title and facts, the about page, the studio's sign-in, an assistant's
+   or run's name, the not-found page. Its
    title hangs from the top; anything else it holds sits along its foot. So
    whatever page you open, the work starts at the same depth, the way a
    printed grid's pages hang their pictures from one line. A field grows
@@ -84,16 +85,46 @@
   overflow-wrap: anywhere;
 }
 
-.intro-row {
-  min-height: var(--title-field-height);
+/* What a field holds besides its title sits along its foot (an entry's
+   facts, a way back, the sign-in). */
+.title-field-foot {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin: 0;
   padding-top: var(--line);
-  padding-bottom: var(--line);
+}
+
+/* A field along a title field's foot (the studio's sign-in) is an
+   underline, like every one-line field. */
+.title-field-foot input {
+  width: var(--field-width-long);
+  max-width: 100%;
+  box-shadow: var(--underline-faint);
+}
+
+.title-field-foot input:focus {
+  box-shadow: var(--underline);
+}
+
+/* The about page reads like an entry's notes: its lead a line above its
+   running text, which runs across half the page (columns 1–6). The lead's
+   own look is .prose.is-lead (entry-page.css). */
+.about-lead {
+  margin-bottom: var(--line);
+}
+
+.about-text {
+  max-width: none;
+  width: calc(50% - var(--gutter) / 2);
 }
 
 @media (max-width: 720px) {
-  .title-field {
-    row-gap: var(--line);
+  .about-text {
+    width: auto;
   }
+}
+
+@media (max-width: 720px) {
 
   .title-field-title {
     grid-column: 1 / -1;
@@ -185,7 +216,7 @@ main {
 
 /* Graph paper: squares half a line on a side under every page, scrolling
    with it, their columns starting on the page's left edge (the margin).
-   Entry cards are framed pieces of plain paper laid on it. Color:
+   Color:
    --grid-line-ink. */
 #root {
   background-image:
@@ -334,19 +365,19 @@ main {
   animation-delay: calc(var(--mark-order) * var(--motion-ambient) / 20);
 }
 
-/* ---- A section of a page (components/FramedSection) ----
+/* ---- A section of a page (components/PageSection) ----
    One part of a page that gathers several kinds of thing (an assistant's).
    No frame: a hairline over it, as over a card of words, its caption a
    small, quiet label half a line under that, with the words that act on it
    at the far end of the same line. Alignment to the columns does the rest. */
-.framed-section {
+.page-section {
   min-width: 0;
   padding-top: calc(var(--line) / 2);
   background: var(--rule-above);
   scroll-margin-top: calc(var(--header-height) + var(--line));
 }
 
-.framed-section-head {
+.page-section-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -354,7 +385,7 @@ main {
   margin-bottom: calc(var(--line) / 2);
 }
 
-.framed-section-caption {
+.page-section-caption {
   margin: 0;
   font-size: var(--size-small);
   line-height: var(--leading-small);

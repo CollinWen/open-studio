@@ -1,7 +1,8 @@
 /*
  * Board: browsing a board (features/grid/). The browse controls and the
- * time slider in its control band, "clear", the masonry grid of framed
- * entry cards in three picture sizes, the board's brief across the top,
+ * time slider in its control band, "clear", the masonry grid of unframed
+ * entry cards in three picture sizes, the board's title field (its name
+ * and brief),
  * and the fade between boards when you switch.
  *
  * Part of global.css. The rows view is a Ledger (ledger.css).

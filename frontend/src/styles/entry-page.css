@@ -10,14 +10,9 @@
 
 /* ---- Entry page ---- */
 
-/* The facts along the foot of the title field: one fact to two columns,
+/* The facts along the foot of the title field (.title-field-foot): one fact to two columns,
    a source or the tags to three, wrapping onto a second row if need be,
    like the caption row under a printed grid's title. */
-.entry-facts {
-  grid-column: 1 / -1;
-  grid-row: 3;
-  padding-top: var(--line);
-}
 
 .entry-facts .fact-list {
   display: grid;

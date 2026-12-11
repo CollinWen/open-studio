@@ -4,15 +4,16 @@
  * (components/WordChoice, MarkChoice), the thin line icons and icon buttons
  * (components/Icon), the caret that opens a control band, the search
  * field (components/SearchField) and the text editor (components/TextEditor).
- * Every pick sits on the accent.
+ * Every pick is in the accent ink, with a fine accent underline.
  *
  * Part of global.css.
  */
 
 /* A mode word (a view, a sort, who sees it): a square of paper around the
-   word, shaded when pointed at, on the accent when picked, so the pick reads
-   at a glance. Every pick on the site looks this way: the board or section
-   you're in, the page in the header, a picked tag or view mark. A form's
+   word, shaded when pointed at, in the accent when picked, so the pick reads
+   at a glance. Every pick on the site looks this way: the page in the
+   header, a sort or a view, a picked tag or view mark. (The section line
+   marks where you are in full ink instead.) A form's
    main button ("add", "save") is a solid ink square instead: it acts, it
    isn't picked. The padding is taken back by the margin, so the words sit where
    they would without it (the first on the line's edge). */

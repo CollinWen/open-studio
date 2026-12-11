@@ -2,7 +2,7 @@
  * RunList: the studio's "runs": every token issued, since each is a run (one
  * session), newest first. Each is named by its assistant and when it started
  * (formatRunName), not its id: rows of a Ledger (the run, its summary, what
- * it did, counted, and its state), or with ?view=grid framed cards
+ * it did, counted, and its state), or with ?view=grid cards
  * (RunCard); a search over its assistant, id and summary narrows them. Every
  * run opens its own page (/studio/runs/<id>, RunDetail),
  * with its plans, comments, entries and session link. A run that ran out

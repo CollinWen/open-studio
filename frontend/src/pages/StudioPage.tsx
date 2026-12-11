@@ -135,9 +135,12 @@ export function StudioPage() {
     <>
       <main>
         {!signedIn && (
-          <LabelRow label="Owner token" className="intro-row">
-            <OwnerSignInForm onSignedIn={() => setSignedIn(true)} />
-          </LabelRow>
+          <header className="title-field">
+            <h1 className="display title-field-title">Studio</h1>
+            <div className="title-field-foot">
+              <OwnerSignInForm onSignedIn={() => setSignedIn(true)} />
+            </div>
+          </header>
         )}
         {signedIn && (
           <>

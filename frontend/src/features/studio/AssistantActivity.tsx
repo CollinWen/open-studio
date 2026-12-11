@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchComments } from "../../api/commentsApi";
-import { FramedSection } from "../../components/FramedSection";
+import { PageSection } from "../../components/PageSection";
 import type { Assistant } from "../../types/assistant";
 import type { Comment } from "../../types/comment";
 import type { Run } from "../../types/run";
@@ -42,7 +42,7 @@ export function AssistantActivity({ assistant, runs, live }: Props) {
   }, [assistant.name]);
 
   return (
-    <FramedSection id="activity" caption={assistant.active ? `Activity (${live.length} running)` : "Activity (paused)"}>
+    <PageSection id="activity" caption={assistant.active ? `Activity (${live.length} running)` : "Activity (paused)"}>
       <div className="studio-form">
         {!assistant.active ? (
           <p>Paused: its runs can't reach the studio, and nothing starts one.</p>
@@ -81,6 +81,6 @@ export function AssistantActivity({ assistant, runs, live }: Props) {
           {comments && <CommentList comments={comments.slice(0, LATEST)} empty="It hasn't commented on anything yet." />}
         </div>
       </div>
-    </FramedSection>
+    </PageSection>
   );
 }

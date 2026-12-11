@@ -20,11 +20,9 @@
   --focus-ring: 1px solid var(--ink);
   --focus-offset: 2px;
 
-  /* The controls' two small accents: a vibrant reddish orange (auburn
-     leaning to orange) for where you are, and a slightly shaded paper for
-     what's pointed at in a list. */
+  /* The controls' one accent: a vibrant reddish orange (auburn leaning to
+     orange) for what's picked. */
   --accent: #d9481c;
-  --paper-shade: #ebe8e1;
 
   --font: "Inter Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
 
@@ -60,10 +58,6 @@
   --line: 20px;
   --gutter: 20px;
   --margin: 20px;
-  /* The space between framed sections (an assistant's page), across and
-     down: one graph-paper square. (The picture grid's cards are unframed
-     and sit on the page's gutter instead.) */
-  --card-gap: var(--grid-square);
   /* The site header's height: the running head, one small line inside a
      line above and below, so things that stick under it know where it ends. */
   --header-height: calc(3 * var(--line));
@@ -153,7 +147,7 @@
   --sheet-min-height: 240px;
 }
 
-/* Dark: the same page at night. Only the paper, inks and the two accents
+/* Dark: the same page at night. Only the paper, inks and the accent
    change; the work is never altered. Applied when <html data-theme="dark">,
    which components/ThemeChoice.tsx sets from the visitor's pick ("auto"
    follows the system), and index.html sets before the first paint. */
@@ -164,7 +158,6 @@
   --ink-soft: rgba(235, 232, 225, 0.55);
   --ink-faint: rgba(235, 232, 225, 0.2);
   --accent: #f06232;
-  --paper-shade: #1f1d1a;
 }
 
 @media (max-width: 1100px) {

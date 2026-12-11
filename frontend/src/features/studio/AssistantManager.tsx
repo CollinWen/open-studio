@@ -4,7 +4,7 @@
  * (StudioViewChoice), "add assistant" and "assistants.yaml" (every assistant's setup as
  * one file to download, no tokens). Below, every assistant, as rows of a Ledger
  * (its name and id, marked "lead" or "led by" whom, with what it's for, what it's doing now, the boards it's
- * signed on to, when it was last seen) or, with ?view=grid, framed cards
+ * signed on to, when it was last seen) or, with ?view=grid, cards
  * (AssistantCard). Each opens the assistant's own page (/studio/assistants/<id>,
  * AssistantDetail), where it's changed, paused, issued tokens and its runs and
  * comments are. A paused assistant fades.

@@ -60,15 +60,16 @@ export function EntryPage() {
       <main>
         {!missing && !entry && <LoadingMark />}
         {missing && (
-          <LabelRow>
-            <p className="quiet">Nothing here.</p>
-          </LabelRow>
+          <header className="title-field">
+            <h1 className="display title-field-title">Nothing here</h1>
+            <p className="title-field-foot quiet">This entry was removed, or isn't shown to visitors.</p>
+          </header>
         )}
         {entry && (
           <>
             <header className="title-field">
               <h1 className="display title-field-title">{entry.title}</h1>
-              <div className="entry-facts">
+              <div className="title-field-foot entry-facts">
                 <WallLabel
                   entry={entry}
                   ownerActions={

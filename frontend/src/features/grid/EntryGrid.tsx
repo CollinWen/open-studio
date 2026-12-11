@@ -1,7 +1,7 @@
 /**
  * EntryGrid: the picture views. Entries are dealt into columns in turn
  * (first to the first column, second to the second, and so on), each column
- * a stack of framed cards with pictures keeping their own shapes (a masonry
+ * a stack of unframed cards with pictures keeping their own shapes (a masonry
  * layout). Dealing in turn, rather than letting the browser balance the
  * columns, means more entries only ever add to the bottom: what's on screen
  * stays put as the board draws further (useShownCount). The size (small,
