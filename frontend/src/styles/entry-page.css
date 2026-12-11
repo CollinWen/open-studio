@@ -152,10 +152,11 @@
   overflow-wrap: anywhere;
 }
 
-/* On a phone, two facts to a line; a source and the tags take a whole line. */
+/* On a phone, three facts to a line (board, kind, date); a source and the
+   tags take a whole line. */
 @media (max-width: 720px) {
   .entry-facts .fact-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .entry-facts .fact-list > div {

@@ -168,14 +168,22 @@
   }
 }
 
+/* A phone is the same system on a finer unit: an 18px line on 9px
+   squares, so every height, gap and margin tightens together and more of
+   an entry fits on the screen. The running head drops to two lines, and
+   the titles come down in size. */
 @media (max-width: 720px) {
   :root {
-    --size-display: 36px;
+    --line: 18px;
+    --grid-square: 9px;
+    --gutter: 9px;
+    --margin: 9px;
+    --size-display: 32px;
     --leading-display: calc(4 * var(--grid-square));
-    --size-large: 20px;
+    --size-large: 19px;
     --leading-large: calc(3 * var(--grid-square));
+    --header-height: calc(2 * var(--line));
     --title-field-height: auto;
-    --gutter: 10px;
-    --margin: 10px;
+    --field-width: calc(12 * var(--grid-square));
   }
 }

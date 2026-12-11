@@ -124,7 +124,17 @@
   }
 }
 
+/* On a phone the field is only as tall as what it holds, half a line in
+   from its top and bottom. */
 @media (max-width: 720px) {
+  .title-field {
+    padding-top: calc(var(--line) / 2);
+    padding-bottom: calc(var(--line) / 2);
+  }
+
+  .title-field-foot {
+    padding-top: calc(var(--line) / 2);
+  }
 
   .title-field-title {
     grid-column: 1 / -1;
@@ -136,7 +146,7 @@
 /* The running head stays at the top of the screen on solid paper, closed
    by a hairline, and never leaves while a page changes or loads. It is the
    page's own 12 columns: the site name on column 1, the pages on column 4,
-   the studio at the end of column 12. One small line, so its height is
+   the studio at the end of column 12. One small line centred in it, so its height is
    fixed (--header-height). */
 .site-header {
   position: sticky;
@@ -147,7 +157,7 @@
   column-gap: var(--gutter);
   align-items: center;
   height: var(--header-height);
-  padding: var(--line) var(--margin);
+  padding: 0 var(--margin);
   background: var(--rule-below), var(--paper);
   font-size: var(--size-small);
   letter-spacing: var(--tracking-small);

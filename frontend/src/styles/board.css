@@ -262,6 +262,18 @@
   -webkit-line-clamp: 5;
 }
 
+/* On a phone, two lines of "why it's here" (four with no picture), so
+   more cards fit on the screen; the entry page has the rest. */
+@media (max-width: 720px) {
+  .entry-grid .entry-card .entry-card-why {
+    -webkit-line-clamp: 2;
+  }
+
+  .entry-grid .entry-card.is-text .entry-card-why {
+    -webkit-line-clamp: 4;
+  }
+}
+
 /* What an entry is at a glance (EntryMarks): new, write-up, not public. */
 .entry-mark {
   color: var(--accent);
