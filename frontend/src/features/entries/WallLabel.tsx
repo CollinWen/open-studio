@@ -1,11 +1,12 @@
 /**
  * WallLabel: the museum-style placard for an entry, every fact about it in
- * one place: (for the owner) "edit" and who sees it, then a stack of small
- * captions over their values: Board (linking back to it), Kind, Date,
- * Source (SourceLink), Added by when an assistant added it, and Tags.
+ * one place: (for the owner) "edit" and who sees it, then small captions
+ * over their values: Board (linking back to it), Kind, Date, Source
+ * (SourceLink), Added by when an assistant added it, and Tags.
  *
- * Used by EntryPage, which sets it in the narrow column beside the entry's
- * notes and pictures (.entry-aside in styles/entry-page.css).
+ * Used by EntryPage, which sets it along the foot of the entry's title
+ * field, one fact to a few columns, like the caption row under a printed
+ * grid's title (.entry-facts in styles/entry-page.css).
  */
 
 import type { ReactNode } from "react";

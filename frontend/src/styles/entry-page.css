@@ -1,53 +1,108 @@
 /*
  * Entry page: one entry (pages/EntryPage.tsx, features/entries/). The
- * narrow column of facts (the wall label) beside the wide one to read, the
- * pictures and write-up frames down it, Related, and for the owner what the
- * studio read.
+ * facts (the wall label) as a caption row along the foot of the title
+ * field, the reading under it (a short note set as a lead), the pictures
+ * and write-up frames down it, Related, and for the owner what the studio
+ * read.
  *
  * Part of global.css. A write-up's own inside is styled by writeup.css.
  */
 
 /* ---- Entry page ---- */
 
-/* An entry page under its title: a narrow column of facts (the wall label,
-   columns 1–3) beside a wide one to read (notes, pictures, write-ups,
-   columns 4–12). The facts stay in view while you read down a long entry.
-   On a phone the facts come first, the reading under them. */
+/* The facts along the foot of the title field (.title-field-foot): one fact to two columns,
+   a source or the tags to three, wrapping onto a second row if need be,
+   like the caption row under a printed grid's title. */
+
+.entry-facts .fact-list {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: calc(var(--line) / 2);
+}
+
+.entry-facts .fact-list > div {
+  grid-column: span 2;
+  min-width: 0;
+}
+
+.entry-facts .fact-list > :has(.source-link, .is-ovals) {
+  grid-column: span 3;
+}
+
+.entry-owner-actions {
+  margin-bottom: calc(var(--line) / 2);
+  font-size: var(--size-small);
+}
+
+/* Under the hang line, the reading runs across the page from column 1:
+   the notes, then the pictures and write-ups. */
 .entry-layout {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--gutter);
-  row-gap: calc(2 * var(--line));
+  row-gap: var(--line);
   align-items: start;
 }
 
+.entry-main {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--line);
+}
+
+/* A run's page (studio/RunDetail) keeps the old two columns: its facts in a
+   narrow column (1–3) that stays in view, its reading beside it (4–12). */
 .entry-aside {
   grid-column: 1 / span 3;
   position: sticky;
   top: calc(var(--header-height) + var(--line));
 }
 
-.entry-main {
+.entry-aside + .entry-main {
   grid-column: 4 / -1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: calc(2 * var(--line));
+}
+
+@media (max-width: 720px) {
+  .entry-aside,
+  .entry-aside + .entry-main {
+    grid-column: 1 / -1;
+    position: static;
+  }
+}
+
+/* A longer note runs down half the page (columns 1–6), at body size. */
+.entry-main > .prose:not(.is-lead) {
+  max-width: none;
+  width: calc(50% - var(--gutter) / 2);
+}
+
+/* A short note is a lead: the large size, light, across about two thirds
+   of the page (EntryNotes). */
+.prose.is-lead {
+  max-width: none;
+  width: calc(8 / 12 * 100%);
+  font-size: var(--size-large);
+  line-height: var(--leading-large);
+  font-weight: var(--weight-light);
+  letter-spacing: var(--tracking-large);
 }
 
 /* For the owner, the entry's comments (features/entries/EntryComments.tsx):
    under the reading, in its column, on a laptop. On a wide screen there's
    room beside it, so they become a third column (columns 10–12) that stays
    in view while you read, its thread scrolling on its own, like a chat
-   beside a stream; the reading narrows to columns 4–9. (1280px: about
+   beside a stream; the reading narrows to columns 1–9. (1280px: about
    where three columns hold a comment's line comfortably.) */
 .entry-layout > .entry-comments {
-  grid-column: 4 / -1;
+  grid-column: 1 / -1;
 }
 
 @media (min-width: 1280px) {
   .entry-layout.has-comments .entry-main {
-    grid-column: 4 / span 6;
+    grid-column: 1 / span 9;
   }
 
   .entry-layout > .entry-comments {
@@ -68,11 +123,12 @@
 }
 
 @media (max-width: 720px) {
-  .entry-aside,
-  .entry-main,
   .entry-layout > .entry-comments {
-    grid-column: 1 / -1;
     position: static;
+  }
+
+  .prose.is-lead {
+    width: auto;
   }
 }
 
@@ -86,6 +142,7 @@
 
 .fact-list dt {
   font-size: var(--size-small);
+  letter-spacing: var(--tracking-small);
   line-height: var(--leading-small);
   color: var(--ink-soft);
 }
@@ -95,15 +152,18 @@
   overflow-wrap: anywhere;
 }
 
-/* On a phone, two facts to a line; a source and the tags take a whole line. */
+/* On a phone, three facts to a line (board, kind, date); a source and the
+   tags take a whole line. */
 @media (max-width: 720px) {
-  .fact-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--gutter);
+  .entry-facts .fact-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .fact-list > :has(.source-link, .is-ovals) {
+  .entry-facts .fact-list > div {
+    grid-column: span 1;
+  }
+
+  .entry-facts .fact-list > :has(.source-link, .is-ovals) {
     grid-column: 1 / -1;
   }
 }
@@ -196,9 +256,17 @@
   color: var(--ink-soft);
 }
 
-/* The entry page's Related: a ruled list of titles, kind on the right. */
+/* The entry page's Related: a ruled list of titles, kind on the right,
+   across half the page (columns 1–6). */
 .related-list {
-  max-width: var(--related-width);
+  width: calc(50% - var(--gutter) / 2);
+}
+
+@media (max-width: 720px) {
+  .entry-main > .prose:not(.is-lead),
+  .related-list {
+    width: auto;
+  }
 }
 
 .related-line {

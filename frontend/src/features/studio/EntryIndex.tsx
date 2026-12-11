@@ -1,7 +1,7 @@
 /**
  * EntryIndex: the studio's "entries": every entry, private ones too, as a
  * Ledger (date, title, board, and its visibility with "edit" and "delete"),
- * or, with ?view=grid, as a board's picture grid of framed cards (EntryGrid).
+ * or, with ?view=grid, as a board's picture grid of cards (EntryGrid).
  * Above it, the shared control band: a search over titles and tags, rows or
  * grid (StudioViewChoice), and a plus that opens the entry form (?add).
  * Owner-only.

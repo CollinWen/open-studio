@@ -1,6 +1,7 @@
 /**
- * ControlBand: the shaded band of controls under a SectionLine, edge to
- * edge, so tools read apart from the work. Its first line holds the main
+ * ControlBand: the band of controls under a SectionLine (and a board's
+ * title field), edge to edge between faint hairlines, in the small size, so
+ * tools read apart from the work. Its first line holds the main
  * controls (search, view, sort...). When there are more (`more`: a
  * board's tags and time), a caret at the end of that line opens
  * and closes them; while closed, `picked` shows what is still narrowing the

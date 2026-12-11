@@ -12,26 +12,30 @@
  *   (--grid-square). Everything snaps to them. Every line of words, any
  *   size, is one line (--line) tall, or 1.5 lines for the large size and
  *   three for display type; every space is a whole number of squares;
- *   pictures are rounded to whole squares; the grid's columns are whole
- *   squares wide. Rules, underlines and frames are painted on or drawn
+ *   pictures are rounded to whole squares; widths follow the 12 columns. Rules, underlines and frames are painted on or drawn
  *   just inside an edge, so they take no room (tokens.css says how).
  * - One typeface (Inter), few sizes. Hierarchy comes from size, ink strength
- *   and space. The only color that isn't the work's is one accent (--accent)
- *   and one shaded paper (--paper-shade), kept for the controls, so moving
- *   around reads apart from the work itself. The accent (a vibrant
+ *   and space. The only color that isn't the work's is one accent (--accent),
+ *   kept for the controls, so moving around reads apart from the work
+ *   itself. The accent (a vibrant
  *   reddish orange) also marks a few small words: what's
  *   new, a write-up, not public (EntryMarks), a board's brief label.
- * - Rules run the full width of the screen: a double rule for major breaks
- *   (under the header, before the footer), a single hairline for minor ones.
- * - Every page has one shape: a section line, a shaded control band (a
- *   caret opens more), then a ledger (components/SectionLine, ControlBand,
- *   Ledger). Every line of words is a `.word-list`. Every pick sits on the
- *   accent: a pick-one word (WordChoice) on an accent square, a picked tag's
- *   oval filled, a picked view mark (MarkChoice), the page you're on in the
- *   header. A form's main button is a solid ink square: it acts.
- * - Entry cards are framed: a thin line around plain paper, laid on the
- *   graph paper, one square apart. A board's brief spans the top, its
- *   frame in full ink.
+ * - Rules run the full width of the screen, all single hairlines: ink under
+ *   the running head and over the colophon, faint for the hang line and
+ *   the control band.
+ * - Few type sizes, far apart (after Stephen Kelman's A4 grid systems):
+ *   small for labels, captions, controls, the running head; body to read;
+ *   large and light for a lead; display and light for one title per page.
+ * - Every page has one shape: a section line (a small index), a title field
+ *   whose foot is the hang line every page shares, a control band between
+ *   faint hairlines (a caret opens more), then a ledger or the cards
+ *   (components/SectionLine, ControlBand, Ledger; .title-field). Every line
+ *   of words is a `.word-list`. Every pick is in the accent ink with a fine
+ *   accent underline: a pick-one word (WordChoice), a picked tag's oval, a
+ *   picked view mark (MarkChoice), the page you're on in the header. A
+ *   form's main button is a solid ink square: it acts.
+ * - Nothing of the work is framed: cards and page sections are held by
+ *   alignment to the columns and a hairline over a block of words.
  * Change the look through the tokens (tokens.css), not in components.
  * Write-ups have their own sheet built on the same tokens (writeup.css);
  * a change to how text, tables or figures look here belongs there too.

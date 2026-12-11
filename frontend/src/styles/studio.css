@@ -98,16 +98,16 @@
 /* ---- Cards in the studio's grid views (StudioCard: assistants, runs, boards,
    tags, add-ons, comments) ----
    The entry grid's columns (board.css), filled in order, row by row: three
-   cards across, two on a tablet, one on a phone. Each is an entry card's
-   frame with only words in it: its title set large, as a card with no
-   picture is, over at least the same room, so it reads as a tile. */
+   cards across, two on a tablet, one on a phone. Each is an entry card
+   with only words in it: a hairline over it, its title set large and
+   light, as a card with no picture is. */
 .studio-cards {
   --grid-columns: 3;
 }
 
 .studio-card {
   width: 100%;
-  min-height: var(--text-card-height);
+  background: var(--rule-above);
   text-align: start;
 }
 
@@ -120,9 +120,9 @@ button.studio-card {
 
 .studio-card .entry-card-title {
   font-size: var(--size-large);
-  line-height: calc(1.5 * var(--line));
-  font-weight: 560;
-  letter-spacing: -0.01em;
+  line-height: var(--leading-large);
+  font-weight: var(--weight-light);
+  letter-spacing: var(--tracking-large);
   padding-bottom: calc(var(--line) / 2);
 }
 
@@ -169,30 +169,33 @@ button.studio-card {
 
 /* ---- An assistant's page and a run's page (AssistantDetail, RunDetail) ---- */
 
-/* An assistant's page: its setup in a narrow column (a third) beside its
-   manifest over its activity, all framed, a square apart like cards. Each
-   column is rounded down to whole graph-paper squares, so every frame's
-   edges land on the paper's lines. On a phone the three stack. */
+/* An assistant's page, on the page's 12 columns: its setup on columns 1–4
+   beside its manifest over its activity on 5–12, a gutter apart. On a
+   phone the three stack. */
 .assistant-layout {
-  --setup-width: round(down, (100% - var(--card-gap)) / 3, var(--grid-square));
   display: grid;
-  grid-template-columns:
-    var(--setup-width)
-    round(down, 100% - var(--setup-width) - var(--card-gap), var(--grid-square));
-  gap: var(--card-gap);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: var(--line);
   align-items: start;
 }
 
+.assistant-layout > :first-child {
+  grid-column: 1 / span 4;
+}
+
 .assistant-main {
+  grid-column: 5 / -1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--card-gap);
+  gap: var(--line);
 }
 
 @media (max-width: 720px) {
-  .assistant-layout {
-    grid-template-columns: round(down, 100%, var(--grid-square));
+  .assistant-layout > :first-child,
+  .assistant-main {
+    grid-column: 1 / -1;
   }
 }
 
@@ -211,4 +214,50 @@ button.studio-card {
 
 .fact-lines > p {
   margin: 0;
+}
+
+/* ---- An assistant's glyph (features/glyphs/AssistantGlyph.tsx) ----
+   Its picture, drawn from its id: fine contour lines in ink, the inner ones
+   in its family's earth tone, the one colour here that comes from the work.
+   Always a whole number of squares: a line high beside a name in a list,
+   four squares over a card's title, eight in an assistant's title field. */
+.assistant-glyph {
+  display: block;
+  flex: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.assistant-glyph.is-inline {
+  display: inline-block;
+  width: var(--line);
+  height: var(--line);
+  vertical-align: top;
+  margin-right: calc(var(--grid-square) / 2);
+}
+
+.assistant-glyph.studio-card-glyph {
+  width: calc(4 * var(--grid-square));
+  height: calc(4 * var(--grid-square));
+  margin-bottom: var(--grid-square);
+}
+
+/* In the title field it hangs from the top, at the far right, beside the
+   name; on a phone it sits above the name. */
+.assistant-glyph.title-field-glyph {
+  grid-column: 11 / -1;
+  grid-row: 1 / span 2;
+  justify-self: end;
+  width: calc(8 * var(--grid-square));
+  height: calc(8 * var(--grid-square));
+}
+
+@media (max-width: 720px) {
+  .assistant-glyph.title-field-glyph {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: start;
+    margin-bottom: var(--grid-square);
+  }
 }

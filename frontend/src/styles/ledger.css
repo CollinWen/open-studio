@@ -51,7 +51,7 @@
 .ledger-row.is-link:hover,
 .ledger-row.is-link:focus-visible {
   text-decoration: none;
-  background: var(--rule-above-faint), var(--paper-shade);
+  background: var(--rule-above-faint), var(--ink-hover);
 }
 
 .ledger-row.is-faded {

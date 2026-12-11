@@ -3,7 +3,7 @@
  * (components/LabelRow), the frame around every page (the header that stays
  * at the top, the graph paper under everything, the footer), the section
  * line (components/SectionLine) and the shaded control band under it
- * (components/ControlBand), and a framed section (components/FramedSection).
+ * (components/ControlBand), and a section of a page (components/PageSection).
  *
  * Part of global.css.
  */
@@ -53,33 +53,114 @@
   background: var(--double-rule-above);
 }
 
-/* Intros and titles get room below them. */
-.intro-row {
-  padding-bottom: calc(3 * var(--line));
+/* ---- The title field: the hang line every page shares ----
+   A page opens on a field of the same height everywhere
+   (--title-field-height): a board's name and brief (BoardBrief), an entry's
+   title and facts, the about page, the studio's sign-in, an assistant's
+   or run's name, the not-found page. Its
+   title hangs from the top; anything else it holds sits along its foot. So
+   whatever page you open, the work starts at the same depth, the way a
+   printed grid's pages hang their pictures from one line. A field grows
+   past it only when its title needs the room. */
+.title-field {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto 1fr auto;
+  column-gap: var(--gutter);
+  min-height: var(--title-field-height);
+  padding: var(--line) var(--margin) var(--line);
+}
+
+/* Where nothing else marks it (an entry's page), the hang line is drawn: a
+   faint hairline under the field, the reading a line under that. (A
+   board's control band draws its own.) */
+.title-field:not(.board-brief):not(:has(+ .control-band)) {
+  margin-bottom: var(--line);
+  background: var(--rule-below-faint);
+}
+
+.title-field-title {
+  grid-column: 1 / span 10;
+  max-width: none;
+  overflow-wrap: anywhere;
+}
+
+/* What a field holds besides its title sits along its foot (an entry's
+   facts, a way back, the sign-in). */
+.title-field-foot {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin: 0;
+  padding-top: var(--line);
+}
+
+/* A field along a title field's foot (the studio's sign-in) is an
+   underline, like every one-line field. */
+.title-field-foot input {
+  width: var(--field-width-long);
+  max-width: 100%;
+  box-shadow: var(--underline-faint);
+}
+
+.title-field-foot input:focus {
+  box-shadow: var(--underline);
+}
+
+/* The about page reads like an entry's notes: its lead a line above its
+   running text, which runs across half the page (columns 1–6). The lead's
+   own look is .prose.is-lead (entry-page.css). */
+.about-lead {
+  margin-bottom: var(--line);
+}
+
+.about-text {
+  max-width: none;
+  width: calc(50% - var(--gutter) / 2);
 }
 
 @media (max-width: 720px) {
-  .intro-row {
-    padding-bottom: calc(2 * var(--line));
+  .about-text {
+    width: auto;
+  }
+}
+
+/* On a phone the field is only as tall as what it holds, half a line in
+   from its top and bottom. */
+@media (max-width: 720px) {
+  .title-field {
+    padding-top: calc(var(--line) / 2);
+    padding-bottom: calc(var(--line) / 2);
+  }
+
+  .title-field-foot {
+    padding-top: calc(var(--line) / 2);
+  }
+
+  .title-field-title {
+    grid-column: 1 / -1;
   }
 }
 
 /* ---- Page frame ---- */
 
-/* The header stays at the top of the screen on solid paper, closed by the
-   double rule under it, and never leaves while a page changes or loads.
-   One line of words, so its height is fixed (--header-height). */
+/* The running head stays at the top of the screen on solid paper, closed
+   by a hairline, and never leaves while a page changes or loads. It is the
+   page's own 12 columns: the site name on column 1, the pages on column 4,
+   the studio at the end of column 12. One small line centred in it, so its height is
+   fixed (--header-height). */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 1;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
   align-items: center;
-  gap: 0 1em;
   height: var(--header-height);
-  padding: var(--line) var(--margin);
-  background: var(--double-rule-below), var(--paper);
+  padding: 0 var(--margin);
+  background: var(--rule-below), var(--paper);
+  font-size: var(--size-small);
+  letter-spacing: var(--tracking-small);
   transition: transform var(--motion-standard) var(--ease-enter);
 }
 
@@ -91,20 +172,35 @@
   transition: transform var(--motion-exit) var(--ease-exit);
 }
 
-/* The header's words are centred in its line (not set on the site name's
-   larger baseline), so their squares sit on the graph paper. */
+/* The head's words are centred in its line, so they sit on the graph paper. */
 .site-nav {
   display: flex;
   align-items: center;
   gap: 1em;
 }
 
-/* The site name: the one place the large size is used. */
 .site-name {
-  margin-right: 1em;
-  font-size: var(--size-large);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  grid-column: 1 / 4;
+  font-weight: var(--weight-strong);
+}
+
+.site-nav-pages {
+  grid-column: 4 / 10;
+}
+
+.site-nav-studio {
+  grid-column: 10 / -1;
+  justify-self: end;
+}
+
+@media (max-width: 720px) {
+  .site-name {
+    grid-column: 1 / 7;
+  }
+
+  .site-nav-pages {
+    grid-column: 7 / 10;
+  }
 }
 
 .site-name:hover {
@@ -130,7 +226,7 @@ main {
 
 /* Graph paper: squares half a line on a side under every page, scrolling
    with it, their columns starting on the page's left edge (the margin).
-   Entry cards are framed pieces of plain paper laid on it. Color:
+   Color:
    --grid-line-ink. */
 #root {
   background-image:
@@ -147,32 +243,52 @@ main {
 
 /* ---- The shape every page shares: SectionLine, ControlBand, Icon (components/) ---- */
 
-/* The section line: what you're looking at, as the largest words among the
-   controls, on the paper itself; the current one sits on an accent square. */
+/* The section line: what you're looking at, as a small index, the
+   section names of a printed grid. The current section is in full ink, the
+   rest soft. The large words are kept for the work. */
 .section-row {
+  padding-top: calc(var(--line) / 2);
   padding-bottom: calc(var(--line) / 2);
 }
 
 .section-line {
-  font-size: var(--size-large);
+  font-size: var(--size-small);
+  letter-spacing: var(--tracking-small);
   line-height: var(--line);
+  column-gap: var(--gutter);
 }
 
 .section-line .square {
-  line-height: calc(1.5 * var(--line));
+  margin: 0;
+  padding: 0;
+  color: var(--ink-soft);
+  background: none;
 }
 
-/* Its small type takes no height of its own, so the line stays 1.5 lines tall. */
+.section-line .square:hover {
+  color: var(--ink);
+  background: none;
+}
+
+.section-line .square.is-current {
+  color: var(--ink);
+  background: none;
+  text-decoration: none;
+}
+
 .section-count {
-  font-size: var(--size-small);
-  line-height: 0;
+  margin-left: 0.3em;
+  color: var(--ink-soft);
 }
 
-/* The controls sit on a shaded band edge to edge, under a hairline, so they
-   read as tools and not as part of the work. Lines half a line apart. */
+/* The controls sit in a band edge to edge between two faint hairlines, in
+   the small size, so they read as tools and not as part of the work: the
+   work's large words come first. Lines half a line apart. */
 .control-band {
-  background: var(--rule-above-faint), var(--paper-shade);
+  background: var(--rule-above-faint), var(--rule-below-faint), var(--paper);
   padding: calc(var(--line) / 2) 0;
+  font-size: var(--size-small);
+  letter-spacing: var(--tracking-small);
 }
 
 .control-band .label-row + .label-row,
@@ -185,7 +301,7 @@ main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: calc(2 * var(--gutter));
+  column-gap: var(--gutter);
   row-gap: var(--grid-square);
 }
 
@@ -204,12 +320,40 @@ main {
   box-shadow: var(--underline);
 }
 
-/* The footer's one line: the about link, and the light/dark pick at the far end. */
+/* The colophon's one line, on the page's columns like the running head:
+   the mark and year on column 1, the version and about on column 4, the
+   light/dark pick at the far end. */
 .site-footer-line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--gutter);
+  align-items: baseline;
+  font-size: var(--size-small);
+  letter-spacing: var(--tracking-small);
+}
+
+.site-footer-sign {
+  grid-column: 1 / 4;
+}
+
+.site-footer-pages {
+  grid-column: 4 / 10;
+  margin: 0;
+}
+
+.site-footer-theme {
+  grid-column: 10 / -1;
+  justify-self: end;
+}
+
+@media (max-width: 720px) {
+  .site-footer-sign {
+    grid-column: 1 / 5;
+  }
+
+  .site-footer-pages {
+    grid-column: 5 / 10;
+  }
 }
 
 /* The footer's mark beside the year; pointing at it plays one sweep. */
@@ -231,19 +375,19 @@ main {
   animation-delay: calc(var(--mark-order) * var(--motion-ambient) / 20);
 }
 
-/* ---- A framed section (components/FramedSection) ----
-   One part of a page in a card's frame: a thin line around plain paper,
-   its words a square in from it. Its caption is a small, quiet label, with
-   the words that act on it at the far end of the same line. */
-.framed-section {
-  outline: var(--rule-faint);
-  outline-offset: -1px;
-  background: var(--paper);
-  padding: calc(var(--line) / 2) var(--line) var(--line);
+/* ---- A section of a page (components/PageSection) ----
+   One part of a page that gathers several kinds of thing (an assistant's).
+   No frame: a hairline over it, as over a card of words, its caption a
+   small, quiet label half a line under that, with the words that act on it
+   at the far end of the same line. Alignment to the columns does the rest. */
+.page-section {
+  min-width: 0;
+  padding-top: calc(var(--line) / 2);
+  background: var(--rule-above);
   scroll-margin-top: calc(var(--header-height) + var(--line));
 }
 
-.framed-section-head {
+.page-section-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -251,7 +395,7 @@ main {
   margin-bottom: calc(var(--line) / 2);
 }
 
-.framed-section-caption {
+.page-section-caption {
   margin: 0;
   font-size: var(--size-small);
   line-height: var(--leading-small);

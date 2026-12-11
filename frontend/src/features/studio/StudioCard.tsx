@@ -1,7 +1,7 @@
 /**
  * StudioCard: one thing in a studio list's grid view (?view=grid), as a
- * framed card of words, its title set large first and its lines under it,
- * roomy enough to read (near a square, growing with what it says). Opens
+ * card of words under a hairline, its title set large and light first and
+ * its lines under it. Opens
  * its page (`to`) or, for an add-on, its window (`onOpen`). Faded when the
  * thing is paused, ran out or is hidden.
  *
