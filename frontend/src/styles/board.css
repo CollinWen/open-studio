@@ -111,7 +111,7 @@
   flex-wrap: wrap;
   align-items: center;
   row-gap: calc(var(--line) / 4);
-  column-gap: calc(2 * var(--gutter));
+  column-gap: var(--gutter);
 }
 
 /* On a band's first line the controls join that line itself, so on a narrow
@@ -120,18 +120,18 @@
   display: contents;
 }
 
-/* Masonry: entries are dealt into columns a card gap (one square) apart,
-   each column a stack. Each column is a whole number of graph-paper squares wide (the
-   grid comes up short of the right margin by less than a square per
-   column), so every card's edges land on the paper's lines. --grid-columns
-   is set per picture size and screen, and read by EntryGrid
-   (features/grid/useGridColumns.ts) to know how many columns to deal into. */
+/* Masonry: entries are dealt into columns, each a stack. The columns are
+   the page's own: equal columns a gutter apart, so four of them are exactly
+   columns 1–3, 4–6, 7–9 and 10–12 of the 12, and every card's edges line up
+   with the title field, the facts and the running head above them (the
+   counts all divide 12). --grid-columns is set per picture size and screen,
+   and read by EntryGrid (features/grid/useGridColumns.ts) to know how many
+   columns to deal into. */
 .entry-grid {
   --grid-columns: 4;
-  --column-width: round(down, (100% - (var(--grid-columns) - 1) * var(--card-gap)) / var(--grid-columns), var(--grid-square));
   display: grid;
-  grid-template-columns: repeat(var(--grid-columns), var(--column-width));
-  column-gap: var(--card-gap);
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  column-gap: var(--gutter);
   align-items: start;
 }
 
@@ -172,36 +172,33 @@
   line-height: var(--leading-small);
 }
 
-.entry-grid-small .entry-card-why {
+.entry-grid-small .entry-card .entry-card-why {
   display: none;
 }
 
-/* Every card is framed: a thin line around plain paper, laid on the graph
-   paper, so you can see the space each entry takes. The frame is drawn
-   just inside the card's edge, so it takes no room and the card stays a
-   whole number of squares. Its picture runs to the frame's edges; its words
-   sit one square in from them. Cards sit a card gap apart, down the columns
-   as across them. */
+/* A card has no frame: alignment holds the wall together. Its picture runs
+   the width of its column, the caption (title, then kind and date, then
+   "why it's here") hangs under it on the column's left edge, and a line of
+   space separates it from the next card down. A card with no picture has a
+   hairline over it instead, the way a printed grid opens a text block. */
 .entry-card {
   display: block;
-  margin-bottom: var(--card-gap);
-  outline: var(--rule-faint);
-  outline-offset: -1px;
-  background: var(--paper);
+  margin-bottom: var(--line);
   /* So the picture can be sized from the card's width (cqw, below). */
   container-type: inline-size;
-  transition:
-    opacity var(--motion-standard) var(--ease-enter),
-    outline-color var(--motion-quick) var(--ease-enter);
+  transition: opacity var(--motion-standard) var(--ease-enter);
 }
 
 .entry-card:hover {
   text-decoration: none;
-  outline-color: var(--ink);
 }
 
 .entry-card:hover .entry-card-title {
   text-decoration: underline;
+}
+
+.entry-card:hover .entry-cover {
+  opacity: 0.88;
 }
 
 .entry-card.is-faded {
@@ -216,15 +213,15 @@
   width: 100%;
   height: round(nearest, 100cqw / var(--image-ratio, 1.5), var(--grid-square));
   object-fit: cover;
+  transition: opacity var(--motion-quick) var(--ease-enter);
 }
 
 .entry-card > span {
   display: block;
-  padding: 0 var(--grid-square);
 }
 
 .entry-card .entry-card-title {
-  padding-top: var(--grid-square);
+  padding-top: calc(var(--line) / 2);
   font-weight: var(--weight-strong);
 }
 
@@ -237,18 +234,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A margin, not padding: the last line is often the clipped "why it's here",
-   and padding inside its clip would show the top of the line after it. The
-   card's frame keeps the margin inside, so its height is the same. */
-.entry-card > span:last-child {
-  margin-bottom: var(--grid-square);
-}
-
-/* An entry with no picture (a write-up, a note) has its title stand in for
-   one, set large, over at least a few lines of room, so a card of words
-   is nearer a square than a thin strip, and grows with what it says. */
+/* An entry with no picture (a write-up, a note): a hairline over it, then
+   its title set large and light, so a card of words reads as a block of
+   type rather than a thin strip. */
 .entry-card.is-text {
-  min-height: var(--text-card-height);
+  background: var(--rule-above);
 }
 
 .entry-card.is-text .entry-card-title {
@@ -259,19 +249,16 @@
   padding-bottom: calc(var(--line) / 2);
 }
 
-.entry-grid-small .entry-card.is-text {
-  min-height: 0;
-}
-
 .entry-grid-small .entry-card.is-text .entry-card-title {
   font-size: inherit;
   line-height: inherit;
+  font-weight: var(--weight-strong);
   padding-bottom: 0;
 }
 
 /* With no picture, more of "why it's here" has room to show. */
 .entry-card.is-text .entry-card-why {
-  -webkit-line-clamp: 6;
+  -webkit-line-clamp: 5;
 }
 
 /* What an entry is at a glance (EntryMarks): new, write-up, not public. */
@@ -282,7 +269,6 @@
 /* "Why it's here", cut off after three lines in the grid. (Needs the extra
    .entry-card so it beats the display: block rule above.) */
 .entry-card .entry-card-why {
-  margin-top: calc(var(--line) / 2);
   font-size: var(--size-small);
   letter-spacing: var(--tracking-small);
   line-height: var(--leading-small);

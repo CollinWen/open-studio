@@ -73,7 +73,7 @@
 /* Where nothing else marks it (an entry's page), the hang line is drawn: a
    faint hairline under the field, the reading a line under that. (A
    board's control band draws its own.) */
-.title-field:not(.board-brief) {
+.title-field:not(.board-brief):not(:has(+ .control-band)) {
   margin-bottom: var(--line);
   background: var(--rule-below-faint);
 }
@@ -202,10 +202,9 @@ main {
 
 /* ---- The shape every page shares: SectionLine, ControlBand, Icon (components/) ---- */
 
-/* The section line: what you're looking at, as a numbered index in the
-   small size, a printed grid's section numbers. Each number sits a little
-   before its word; the current section is in full ink, its number in the
-   accent, the rest soft. The large words are kept for the work. */
+/* The section line: what you're looking at, as a small index, the
+   section names of a printed grid. The current section is in full ink, the
+   rest soft. The large words are kept for the work. */
 .section-row {
   padding-top: calc(var(--line) / 2);
   padding-bottom: calc(var(--line) / 2);
@@ -215,7 +214,7 @@ main {
   font-size: var(--size-small);
   letter-spacing: var(--tracking-small);
   line-height: var(--line);
-  column-gap: calc(2 * var(--gutter));
+  column-gap: var(--gutter);
 }
 
 .section-line .square {
@@ -234,15 +233,6 @@ main {
   color: var(--ink);
   background: none;
   text-decoration: none;
-}
-
-.section-number {
-  margin-right: 0.6em;
-  font-variant-numeric: tabular-nums;
-}
-
-.section-line .is-current .section-number {
-  color: var(--accent);
 }
 
 .section-count {
@@ -270,7 +260,7 @@ main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: calc(2 * var(--gutter));
+  column-gap: var(--gutter);
   row-gap: var(--grid-square);
 }
 
@@ -344,15 +334,15 @@ main {
   animation-delay: calc(var(--mark-order) * var(--motion-ambient) / 20);
 }
 
-/* ---- A framed section (components/FramedSection) ----
-   One part of a page in a card's frame: a thin line around plain paper,
-   its words a square in from it. Its caption is a small, quiet label, with
-   the words that act on it at the far end of the same line. */
+/* ---- A section of a page (components/FramedSection) ----
+   One part of a page that gathers several kinds of thing (an assistant's).
+   No frame: a hairline over it, as over a card of words, its caption a
+   small, quiet label half a line under that, with the words that act on it
+   at the far end of the same line. Alignment to the columns does the rest. */
 .framed-section {
-  outline: var(--rule-faint);
-  outline-offset: -1px;
-  background: var(--paper);
-  padding: calc(var(--line) / 2) var(--line) var(--line);
+  min-width: 0;
+  padding-top: calc(var(--line) / 2);
+  background: var(--rule-above);
   scroll-margin-top: calc(var(--header-height) + var(--line));
 }
 

@@ -78,9 +78,8 @@ export function BoardPage() {
   const current = boards?.find((candidate) => candidate.slug === board);
   const activeTag = tags.find((candidate) => candidate.name === tag);
   const boardBrief = board === HOME_BOARD ? HOME_INTRO : current?.description || current?.name || "";
-  const boardNumber = String((boards?.findIndex((candidate) => candidate.slug === board) ?? 0) + 1).padStart(2, "0");
   const count = collection.loading ? undefined : collection.entries?.length;
-  const facts = [`board ${boardNumber}`, count === undefined ? "" : `${count} entries`].filter(Boolean);
+  const facts = count === undefined ? [] : [`${count} entries`];
   const brief = current && (tag ? (
     <BoardBrief
       name={tag}

@@ -2,8 +2,8 @@
  * BoardBrief: a board's title field, the first thing under its index. Set
  * the way a printed grid opens a section: the board's name very large and
  * light on the left (columns 1 to 6), what it's for beside it in the large
- * size (columns 7 to 12), and a few small facts under the name (its number
- * among the boards, how many entries). The field is always the same height
+ * size (columns 7 to 12), and a few small facts under the name (how many
+ * entries). The field is always the same height
  * (--title-field-height, the hang line), so every board's work starts at
  * the same depth. With a tag picked, the tag takes the name's place and its
  * description the brief's.

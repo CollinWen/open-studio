@@ -1,6 +1,6 @@
 /**
- * FramedSection: one part of a page held in a frame (a thin line around
- * plain paper, as a card is framed), with a small caption at its top and,
+ * FramedSection: one part of a page, opened by a hairline over it (as a
+ * card of words is), with a small caption at its top and,
  * on the same line at the far end, the few words that act on it ("change",
  * a plus). Its `id` lets the page link to it (#triggers).
  *
