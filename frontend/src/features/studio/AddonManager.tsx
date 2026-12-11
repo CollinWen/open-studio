@@ -5,16 +5,16 @@
  * Below, a Ledger of every add-on (or, with ?view=grid, a card for each,
  * which opens its guide): its name and what it
  * is (the first line of its guide), what provides it (the sandbox's own
- * tool, or a Composio toolkit), the account it acts as (with "connect",
- * which signs in on Composio's own page), the assistants that use it, and
- * "guide" and "remove" (web, code and github stay).
+ * tool, the studio's own, or a Composio toolkit), the account it acts as
+ * (with "connect", which signs in on Composio's own page), the assistants
+ * that use it, and "guide" and "remove" (web, code, github, search and read stay).
  *
  * "add add-on" opens AddonForm in a window (?add-addon); once it's added,
  * the same window shows its guide, written from a template, to change
- * (?addon=<name>: AddonGuideEditor, and a Composio add-on's tools under it,
- * AddonToolList). Which assistants use an add-on, and how, is set in each
- * assistant's window; what an assistant may do with a service's tools is set on
- * Composio, which checks every call.
+ * (?addon=<name>: AddonGuideEditor; under it, a Composio add-on's tools,
+ * AddonToolList, and for one that runs through the studio, every run's calls
+ * to it, AddonCallList). Which assistants use an add-on, and what each may do
+ * with it (on · ask · off per action), is set on each assistant's page.
  *
  * Used by StudioPage, which loads the add-ons and assistants.
  */
@@ -32,6 +32,7 @@ import type { Addon } from "../../types/addon";
 import type { Assistant } from "../../types/assistant";
 import { AddonForm } from "./AddonForm";
 import { AddonGuideEditor } from "./AddonGuideEditor";
+import { AddonCallList } from "./AddonCallList";
 import { AddonToolList } from "./AddonToolList";
 import { SearchField } from "../../components/SearchField";
 import { matchesSearch } from "./matchesSearch";
@@ -48,6 +49,9 @@ interface Props {
   onSearch: (words: string) => void;
   onChanged: () => void;
 }
+
+/** What provides each kind of add-on, in words. */
+const PROVIDERS: Record<Addon["kind"], string> = { sandbox: "the sandbox", studio: "the studio", composio: "Composio" };
 
 const COLUMNS = [
   { label: "add-on", span: 4 },
@@ -99,10 +103,10 @@ export function AddonManager({ addons, assistants, query, onSearch, onChanged }:
             {shown.map((addon) => (
               <StudioCard key={addon.name} title={addon.name} onOpen={() => windows.openAddonGuide(addon.name)}>
                 <span className="quiet">
-                  {addon.kind === "sandbox" ? "the sandbox" : "Composio"} · {addon.service}
+                  {PROVIDERS[addon.kind]} · {addon.service}
                 </span>
                 <span className="quiet">
-                  {addon.kind === "sandbox" ? "nothing to connect" : addon.account || "not connected"} ·{" "}
+                  {addon.kind === "composio" ? addon.account || "not connected" : "nothing to connect"} ·{" "}
                   {usersOf(addon).map((assistant) => assistant.name).join(", ") || "no assistant yet"}
                 </span>
                 <span className="entry-card-why">{summarizeAddon(addon.guide)}</span>
@@ -123,10 +127,10 @@ export function AddonManager({ addons, assistants, query, onSearch, onChanged }:
                       <span className="quiet ledger-note">{summarizeAddon(addon.guide)}</span>
                     </>,
                     <span className="quiet">
-                      {addon.kind === "sandbox" ? "the sandbox" : "Composio"}
+                      {PROVIDERS[addon.kind]}
                       <span className="ledger-note">{addon.service}</span>
                     </span>,
-                    addon.kind === "sandbox" ? (
+                    addon.kind !== "composio" ? (
                       <span className="quiet">nothing to connect</span>
                     ) : (
                       <span className="word-list">
@@ -192,6 +196,12 @@ export function AddonManager({ addons, assistants, query, onSearch, onChanged }:
               onCancel={windows.closeAddonWindows}
             />
             {open.kind === "composio" && <AddonToolList key={`${open.name}-tools`} addon={open} />}
+            {open.kind !== "sandbox" && (
+              <div className="addon-tools">
+                <p className="quiet">every run's calls to it</p>
+                <AddonCallList key={`${open.name}-calls`} addon={open.name} />
+              </div>
+            )}
           </>
         )}
       </PaperWindow>

@@ -27,7 +27,7 @@ bucket = "open-studio-media"
 # the studio and Composio runs. Leave empty for none; connect accounts on the studio's add-ons page.
 api_key = ""                     # Composio project → Settings → API key
 # user_id = "open-studio"        # the Composio user your connected accounts belong to
-# policy = "sc_..."              # a saved session policy: which tools runs may call, which ask first
+# policy = "sc_..."              # optional: a saved session policy, a second guard behind each assistant's picks
 
 [sandbox]
 # Optional: the launcher. A trigger (a mention, a new entry, a schedule) or "start a run" on

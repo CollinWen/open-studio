@@ -1,10 +1,9 @@
 /**
  * AddonToolList: what a Composio add-on can do: its toolkit's tools on
  * Composio, searchable, each with what it does and Composio's own hint of
- * whether it only reads or can change and delete things. Assistants with the
- * add-on can call any of them that Composio allows: to keep one from an
- * assistant, or have it ask you first, set that on Composio, which checks
- * every call.
+ * whether it only reads or can change and delete things. An assistant with the
+ * add-on may call only the ones picked for it, on or ask, on its own page
+ * (AddonActionPicks); every other one is off.
  *
  * Used by AddonManager, under the add-on's guide.
  */
@@ -16,6 +15,7 @@ import { LedgerRow } from "../../components/LedgerRow";
 import { LoadingWord } from "../../components/LoadingWord";
 import { SearchField } from "../../components/SearchField";
 import type { Addon, CatalogTool } from "../../types/addon";
+import { describeActionHint } from "./describeActionHint";
 
 interface Props {
   addon: Addon;
@@ -55,7 +55,7 @@ export function AddonToolList({ addon }: Props) {
                 tool.tool,
                 <span className="quiet">
                   {tool.description}
-                  {describeHints(tool.tags) && <span className="ledger-note">{describeHints(tool.tags)}</span>}
+                  {describeActionHint(tool.tags) && <span className="ledger-note">{describeActionHint(tool.tags)}</span>}
                 </span>,
               ]}
             />
@@ -64,12 +64,4 @@ export function AddonToolList({ addon }: Props) {
       )}
     </div>
   );
-}
-
-/** Composio's hints, in words. */
-function describeHints(tags: string[]): string {
-  if (tags.includes("destructiveHint")) return "can change or delete things";
-  if (tags.includes("readOnlyHint")) return "only reads";
-  if (tags.includes("createHint") || tags.includes("updateHint")) return "adds or changes things";
-  return "";
 }

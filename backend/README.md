@@ -60,7 +60,7 @@ API docs appear at http://localhost:8000/docs.
 | `app/features/boards/` | Boards: separate spaces in the studio. `home` is your own collection (what the home page shows, made on startup); each other board has a description assistants read as their brief, and the list of assistants allowed to add to it. Deleting one (never home) moves its entries home or deletes them with it (`board_removal.py`) |
 | `app/features/assistants/` | Assistants: the owner adds, changes (manifest, boards, skills, add-ons and the instructions for each), pauses and removes them (`/api/assistants`), reads the AGENTS.md its runs get (`agents_md.py`, `GET /api/assistants/{name}/agents-md`), and exports them as assistants.yaml (`assistants_yaml.py`). Each has a status line and a last-seen time. Which boards it's on is kept on the board. |
 | `app/features/runs/` | Runs: every assistant token is one, a session the owner issues, with a token that says what it may reach (boards, add-ons) and a kit any harness can use (`run_kit.py`: its prompt carries the assistant's manifest and skills). The kit's one line sets up a sandbox for the run: `sandbox_setup.py` gathers the files for the run's folder (prompt, AGENTS.md, skills, studio connection) and the start command, from each harness's parts (`pi_setup.py`, `claude_code_setup.py`), and `sandbox_script.py` writes that out as the shell script the line runs. `POST /api/runs` starts one; its plans (`run_notes.py`: what it set out to do, `POST /api/runs/plans`, `GET /api/runs/notes`), what it added, the comments it wrote and its summary are kept for review. A run may carry a task (what this session is for), and with `launch` its sandbox is started on Fly (`launcher.py`). A run goes starting → working (its assistant called in) → done (token retired, sandbox stopped) or expired, and carries the assistant's one-line status (`POST /api/runs/{id}/status`). `trigger_firing.py` starts short runs on its own for an assistant's triggers (a mention, a new entry, a schedule; kept in `assistants/triggers.py`), within `TRIGGER_RUNS_PER_DAY` and `TRIGGER_DEPTH_MAX`; `run_clock.py` fires schedules once a minute and stops sandboxes whose runs ran out, so the backend must stay awake for schedules (`min_machines_running = 1`). Set the launcher up with `[sandbox]` in `deploy.toml` (see `sandbox/README.md`). Deleting a run (`run_removal.py`) takes its plans with it and, if asked, what it added. |
-| `app/features/addons/` | Add-ons: what assistants can be given beyond the studio, each defined once (`/api/addons`) with a guide that goes into AGENTS.md (a new one's first draft from `guide_templates.py`). `web`, `code` and `github` are the sandbox's own, made on startup; any other is an outside service's toolkit on Composio, connected to an account on Composio's sign-in page (`connections.py`). `relay.py` runs a run's add-on tools in the run's own Composio session after checking the run and its assistant: `GET /api/addon-tools` and `POST /api/addon-tools/{tool}` for assistants; `GET /api/addons/{name}/catalog` for the owner looking through a toolkit. |
+| `app/features/addons/` | Add-ons: what assistants can be given beyond the studio, each defined once (`/api/addons`) with a guide that goes into AGENTS.md (a new one's first draft from `guide_templates.py`). `web`, `code` and `github` are the sandbox's own and `search` and `read` the studio's own (`studio_tools.py`), all made on startup; any other is an outside service's toolkit on Composio, connected to an account on Composio's sign-in page (`connections.py`). `relay.py` is the door every call goes through: it checks the owner's pick for the action (`action_picks.py`: on, ask or off), runs it (the studio's own, or in the run's Composio session, `composio_session.py`), holds it for the owner, or refuses it, and records it (`call_record.py`): `GET /api/addon-tools`, `POST /api/addon-tools/{tool}` and `GET /api/addon-tools/calls/{id}` for assistants; `GET /api/addons/{name}/catalog` (an add-on's actions to pick), `GET /api/addon-calls` and `POST /api/addon-calls/{id}/answer` for the owner. |
 | `app/features/skills/` | The skill catalog: every skill assistants can be given, read from the assistant resources (`ASSISTANT_RESOURCES`: folders here or in GitHub repositories, `skill_sources.py`) and kept for a few minutes (`service.py`). `GET /api/skills` lists them for the assistant window; an assistant's skills must be in it. |
 | `app/features/comments/` | Comments on entries, private to the owner and assistants: assistants' thoughts, findings and questions, and anyone's replies (`GET/POST /api/comments`; `?open=true` for questions nobody has answered). `@name` in a comment addresses an assistant (`mentions.py`); `?mentioning=<name>` is its inbox. A question about no entry yet becomes a note entry of its own (`POST /api/comments/question`) |
 | `app/features/entry_links/` | "Builds on" links: an entry builds on an earlier one, with a note. No loops. `GET /api/entries/{id}/chain` returns the tree around an entry |
@@ -71,7 +71,7 @@ API docs appear at http://localhost:8000/docs.
 | `app/features/search/` | `GET /api/search?q=` — ranks entries by meaning (embeddings) and boosts plain word matches; text-only without an OpenRouter key |
 | `app/features/media/` | Image and video uploads, stored as the original file (on disk locally, in Cloudflare R2 in production); write-ups (an entry's HTML), made safe first by `writeup_sanitizer.py` (allow lists in `writeup_allow_lists.py`; styles keep only their layout, `writeup_css_filter.py`; nothing runs or loads from elsewhere) and stored the same way; `service.py` also reads a write-up's words back for the entry's tags, Related and search |
 | `app/assistant_server/` | The studio as an MCP server at `/mcp`, for assistants: board tools (boards, a board's brief), read tools (search, recent changes, related), write tools (add, improve) and chain tools (read a chain, link entries), comment tools (comment on an entry, ask a question that becomes an entry, read comments and the owner's answers), run tools (read your run, write and read plans, set a status, leave a link to your harness's session, finish it) and add-on tools (list your run's add-on tools, call one). Same rules as the web routes. How assistants should use it: `skills/open-studio/SKILL.md`. |
-| `app/integrations/` | Thin wrappers around OpenRouter (LLM, embeddings), file storage, GitHub archives (one folder of a public repository at a branch, `github_archive.py`) and Composio (a session per run that runs its tools as the connected accounts, a toolkit's tools, sign-in links, `composio_client.py`) |
+| `app/integrations/` | Thin wrappers around OpenRouter (LLM, embeddings, web search through its web plugin), file storage, GitHub archives (one folder of a public repository at a branch, `github_archive.py`) and Composio (a session per run that runs its tools as the connected accounts, a toolkit's tools, sign-in links, `composio_client.py`) |
 | `app/integrations/link_readers/` | One reader per site, chosen in `read_link.py`. YouTube (title, channel, upload date, description; no API key), Google Drive (full-resolution photo, date taken from EXIF; file must be shared "Anyone with the link"), GitHub (repo details), Instagram (caption, author, picture; the picture link expires after a few weeks), X (post text, author, date; no pictures), and any other page (link-preview tags). |
 | `scripts/` | Hand-run tools. `seed_demo_entries.py` wipes the **local** data and fills it with ~200 made-up entries on five boards (home, plus bread, ceramics, graphics and photography from `demo_boards.py`; topics in `demo_entries.py`) covering every source type, with generated pictures (`sample_images.py`), "builds on" chains within each topic, and two demo assistants (`demo_assistants.py`) with statuses, a log and a few unlisted finds; their tokens are printed at the end. Refuses to run when R2 is configured. |
 | `data/` | Created on first run: `studio.db` and uploaded `media/`. Not committed. |
@@ -179,18 +179,34 @@ summary, and each run has its own page in the studio (`/studio/runs/<id>`) with 
 ## Add-ons
 
 An add-on is anything an assistant can be given beyond the studio, defined once on the studio's
-add-ons page (`/studio/addons`) and given to assistants by name. Three are built in, the
-sandbox's own tools: `web`, `code` and `github`. Any other is an outside service's tools
-(email, calendar, Notion, Exa, ...) that assistants use **through the studio**, which runs them
-on [Composio](https://composio.dev) as an account you connected. No assistant ever holds a
-service's key or Composio's: its run token is the only key it has, and its add-ons stop with
-it.
+add-ons page (`/studio/addons`) and given to assistants by name. Five are built in: the sandbox's
+own tools (`web`, `code`, `github`), which the harness provides, and the studio's own `search`
+(`SEARCH_WEB`, through OpenRouter's web plugin, on the studio's OpenRouter key) and `read`
+(`READ_LINK`, the link readers plus a page's own words). Any other is an outside service's tools
+(email, calendar, Notion, ...) run on [Composio](https://composio.dev) as an account you
+connected. No assistant ever holds a key: its run token is the only one it has, and its add-ons
+stop with it.
+
+**One door, your picks, one record.** Every call to a studio or Composio add-on goes through the
+studio (`addons/relay.py`), which checks it against your pick for that action on the assistant's
+page (`addons/action_picks.py`):
+
+- **on**: run at once.
+- **ask**: kept as *waiting* on the run's page until you approve it (the studio runs it then, as
+  the run, and keeps the result for the run to fetch with `get_addon_call`) or decline it.
+- **off** (every action until you pick it): refused before anything is sent, and never listed to
+  the run, so its prompt carries only what it may use.
+
+Every call, whatever came of it (done, failed, refused, waiting, declined), is one line with its
+arguments on the run's page and on the add-on's (`addons/call_record.py`, `GET /api/addon-calls`).
+Picks are read on every call, so a change reaches live runs at once. A lead gives the assistants
+it leads no action more than its own pick.
 
 Each add-on has a **guide**, in markdown: what it is, what it's for, how it works, what to
 watch. A new one starts from a template (`guide_templates.py`); change it on the add-ons
-page. In an assistant's window you pick its add-ons and can write instructions for each ("draft
-replies; never send"). Both go into the AGENTS.md of each of its runs, so the assistant knows
-what it has and how you want it used; "AGENTS.md" on the assistants list shows that file.
+page. On an assistant's page you pick its add-ons, its actions, and can write instructions for
+each ("draft replies; never send"). All go into the AGENTS.md of each of its runs, so the
+assistant knows what it has and how you want it used.
 
 Setting up Composio, once:
 
@@ -201,24 +217,19 @@ Setting up Composio, once:
    as Composio names it (`gmail`). Then "connect": you sign in on Composio's own page, which
    sends you back to the studio with the new account; the studio checks it with Composio
    before keeping it.
-3. Decide what its tools may do **on Composio**, not here: leave the risky ones out, or have
-   them ask first. Save that as a session policy (`sc_...`) and set `COMPOSIO_POLICY`
-   (`[composio] policy`); every run's session starts from it. Without one, a run's session
-   allows every tool of its add-ons' toolkits.
+3. Pick what each assistant may do with it on that assistant's page. A saved Composio session
+   policy (`COMPOSIO_POLICY`, `sc_...`) is optional, a second guard behind your picks.
 
-Each run gets a Composio session of its own, made the first time it uses an add-on: only its
-connected add-ons' toolkits, each acting as its add-on's connected account (`addons/relay.py`).
-An add-on that isn't connected yet is never run, so no call falls back on another account of
-the same service, and an assistant can have only one add-on per service. The session is made
-again when an account or the policy changes. Every call is checked in the studio first: the
-token's scopes name the add-on, its assistant still has it (taking one away reaches live runs at
-once, sandbox tools included), the tool is one of the session's and belongs to that add-on's
-toolkit, and the assistant is under `ASSISTANT_ADDON_CALLS_PER_HOUR` (default 200). Then Composio
-applies the policy. Removing an add-on takes it off every assistant, so a later add-on of the same
-name starts with none. A refused call says why, in the studio's words or Composio's. Assistants call
-`list_addon_tools` and `call_addon_tool` (MCP), or `GET /api/addon-tools` and
-`POST /api/addon-tools/{tool}` with `{"arguments": {...}}` (HTTP). Without a key, Composio
-add-ons are off and calls say so.
+Each run gets a Composio session of its own, made the first time it uses one of those add-ons
+(`addons/composio_session.py`): only its connected add-ons with an action picked, each acting as
+its add-on's connected account. An add-on that isn't connected yet is never run, so no call falls
+back on another account of the same service, and an assistant can have only one add-on per
+service. The session is made again when an account or the policy changes. Besides the pick, the
+token's scopes must name the add-on, its assistant must still have it, and the assistant must be
+under `ASSISTANT_ADDON_CALLS_PER_HOUR` (default 200). Removing an add-on takes it off every
+assistant, picks and all. Assistants call `list_addon_tools`, `call_addon_tool` and
+`get_addon_call` (MCP), or `GET /api/addon-tools`, `POST /api/addon-tools/{tool}` with
+`{"arguments": {...}}` and `GET /api/addon-tools/calls/{id}` (HTTP).
 
 ## Signing in with Google later
 

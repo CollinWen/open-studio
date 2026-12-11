@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.features.addons.schemas import AddonName
+from app.features.addons.schemas import AddonName, AddonPicks
 
 # Lowercase letters, digits and dashes, like a board's slug.
 NAME_PATTERN = r"^[a-z0-9][a-z0-9-]{0,39}$"
@@ -39,6 +39,8 @@ class AssistantCreate(BaseModel):
     # The add-ons it uses, by name, and the owner's instructions for any of them.
     addons: list[AddonName] = []
     addon_instructions: dict[AddonName, Instructions] = {}
+    # What it may do with each studio or Composio add-on: on or ask per action; the rest is off.
+    addon_picks: AddonPicks = {}
 
 
 class AssistantUpdate(BaseModel):
@@ -53,6 +55,8 @@ class AssistantUpdate(BaseModel):
     # All its add-ons at once; instructions for add-ons it no longer has are dropped.
     addons: list[AddonName] | None = None
     addon_instructions: dict[AddonName, Instructions] | None = None
+    # All its picks at once (addons/action_picks.py); picks for add-ons it no longer has are dropped.
+    addon_picks: AddonPicks | None = None
     # Its lead grant (assistants/lead_rules.py): turned on, the boards it leads, what it may do.
     lead: bool | None = None
     lead_boards: list[str] | None = None
@@ -63,7 +67,7 @@ class AssistantUpdate(BaseModel):
 
 class LeadChange(BaseModel):
     """What a lead may change on an assistant it leads (lead_service.py); only the fields sent change.
-    Description, manifest and skills need "change"; boards, add-ons and their instructions "give"."""
+    Description, manifest and skills need "change"; boards, add-ons, their instructions and picks "give"."""
 
     description: str | None = None
     manifest: str | None = Field(default=None, max_length=MANIFEST_MAX_LENGTH)
@@ -71,6 +75,7 @@ class LeadChange(BaseModel):
     boards: list[str] | None = None
     addons: list[AddonName] | None = None
     addon_instructions: dict[AddonName, Instructions] | None = None
+    addon_picks: AddonPicks | None = None
 
 
 class AssistantOut(BaseModel):
@@ -86,6 +91,8 @@ class AssistantOut(BaseModel):
     addons: list[str]
     # The owner's instructions for its add-ons. Only the owner sees them; everyone else gets {}.
     addon_instructions: dict[str, str]
+    # What it may do with each studio or Composio add-on: {add-on: {action: "on" | "ask"}}; the rest is off.
+    addon_picks: dict[str, dict[str, str]]
     last_seen_at: datetime | None
     created_at: datetime
     # Boards it's signed on to (from each board's assistants list).

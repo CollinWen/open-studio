@@ -74,16 +74,19 @@ def register_lead_tools(server: MCPServer) -> None:
         skills: list[str] | None = None,
         addons: list[str] | None = None,
         addon_instructions: dict[str, str] | None = None,
+        addon_picks: dict[str, dict[str, str]] | None = None,
     ) -> LeadAssistant:
         """For a lead ("create"): add an assistant you will lead. name: short, lowercase, with dashes.
         description: one line on what it's for. manifest: its standing job (objective, focus, which
         add-ons for what, what it hands back). boards: some of the boards you lead. skills: from the
-        skill catalog; addons: some of your own, with how it should use each. It arrives paused:
+        skill catalog; addons: some of your own, with how it should use each; addon_picks: what it may
+        do with each that runs through the studio, {add-on: {action: "on" or "ask"}}, no more than your
+        own picks (the rest is off). It arrives paused:
         resume it (set_assistant_paused) when it's ready, if your grant allows."""
         with Session(engine) as db, _as_tool_errors():
             data = AssistantCreate(
                 name=name, description=description, manifest=manifest, boards=boards, skills=skills or [],
-                addons=addons or [], addon_instructions=addon_instructions or {},
+                addons=addons or [], addon_instructions=addon_instructions or {}, addon_picks=addon_picks or {},
             )
             return lead_service.create_led(db, viewer_for(ctx), data)
 
@@ -97,14 +100,16 @@ def register_lead_tools(server: MCPServer) -> None:
         boards: list[str] | None = None,
         addons: list[str] | None = None,
         addon_instructions: dict[str, str] | None = None,
+        addon_picks: dict[str, dict[str, str]] | None = None,
     ) -> LeadAssistant:
         """For a lead: change an assistant you lead; only what you pass changes, and each list is the
         whole new list. description, manifest, skills need "change"; boards (you may add or take away
-        only boards you lead), addons (only your own) and addon_instructions need "give". It reaches
+        only boards you lead), addons (only your own), addon_instructions and addon_picks (all at once,
+        no more than your own picks) need "give". Picks apply at once; the rest reaches
         the assistant's next run, not one already going."""
         sent = {key: value for key, value in {
             "description": description, "manifest": manifest, "skills": skills, "boards": boards,
-            "addons": addons, "addon_instructions": addon_instructions,
+            "addons": addons, "addon_instructions": addon_instructions, "addon_picks": addon_picks,
         }.items() if value is not None}
         with Session(engine) as db, _as_tool_errors():
             return lead_service.change_led(db, viewer_for(ctx), name, LeadChange(**sent))

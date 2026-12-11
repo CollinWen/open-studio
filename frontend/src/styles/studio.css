@@ -78,6 +78,40 @@
   margin: 0 0 calc(var(--line) / 2);
 }
 
+/* What an assistant may do with an add-on (AddonActionPicks): each action a
+   line, its name (with a quiet note under it) at the left and its on · ask ·
+   off at the right, a half line apart. */
+.action-picks {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--line) / 2);
+}
+
+.action-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--gutter);
+  align-items: start;
+}
+
+.action-pick-name {
+  overflow-wrap: anywhere;
+}
+
+.action-picks > p {
+  margin: 0;
+}
+
+/* A call waiting on the owner (AddonCallList): in the accent, the one thing
+   on a run's record that asks for you. */
+.call-waiting {
+  color: var(--accent);
+}
+
+.call-arguments {
+  overflow-wrap: anywhere;
+}
+
 /* Text shown whole in its window, in the one typeface: a token and its
    setups. Lines wrap between words; only a word too long for the line (a
    token) breaks inside. */

@@ -1,9 +1,10 @@
 """
 Add-on service: the owner defining, changing and removing add-ons (each
-starts with a guide written from its kind's template) and looking through a
-Composio add-on's tools, the three built-in ones every studio has (web,
-code and github: the sandbox's own tools), and checking the add-on names
-an assistant is given (each defined, at most one per Composio service).
+starts with a guide written from its kind's template) and looking through an
+add-on's actions to pick from (the studio's own, or a Composio toolkit's), the
+five built-in ones every studio has (web, code and github: the sandbox's own
+tools; search and read: the studio's own), and checking the add-on names an
+assistant is given (each defined, at most one per Composio service).
 Removing an add-on takes it off every assistant (assistants/service.py).
 
 Used by addons/routes.py, addons/connections.py (keeping an add-on's
@@ -13,15 +14,16 @@ add-ons, for its sandbox). Assistants calling an add-on's tools: relay.py.
 
 from sqlmodel import Session, select
 
+from app.features.addons import studio_tools
 from app.features.addons.guide_templates import write_default_guide
 from app.features.addons.models import Addon
-from app.features.addons.schemas import SANDBOX_SERVICES, AddonCreate, AddonOut, CatalogTool
+from app.features.addons.schemas import SANDBOX_SERVICES, STUDIO_SERVICES, AddonCreate, AddonOut, CatalogTool
 from app.features.assistants import service as assistants_service
 from app.integrations import composio_client
 from app.integrations.composio_client import ComposioError
 
-# The sandbox's own tools, as add-ons every studio has from the start.
-BUILT_IN = SANDBOX_SERVICES
+# The sandbox's own tools and the studio's own, as add-ons every studio has from the start.
+BUILT_IN = {**{service: "sandbox" for service in SANDBOX_SERVICES}, **{service: "studio" for service in STUDIO_SERVICES}}
 
 
 class AddonExistsError(Exception):
@@ -29,7 +31,7 @@ class AddonExistsError(Exception):
 
 
 class AddonNotAllowedError(Exception):
-    """Not something this add-on allows (removing a built-in one, a sandbox one's catalog)."""
+    """Not something this add-on allows (removing a built-in one, a sandbox one's actions)."""
 
 
 class CatalogUnavailableError(Exception):
@@ -113,9 +115,17 @@ def remove_addon(db: Session, addon: Addon) -> None:
 
 
 def list_catalog(addon: Addon, query: str = "") -> list[CatalogTool]:
-    """Every tool of a Composio add-on's toolkit, with Composio's hint of what each does."""
+    """Every action of a studio add-on, or of a Composio add-on's toolkit, with a hint of what each
+    does, for the owner to pick from."""
+    if addon.kind == "studio":
+        words = query.lower().split()
+        return [
+            CatalogTool(tool=item["slug"], name=item["name"], description=item["description"], tags=item["tags"])
+            for item in studio_tools.tools_of(addon.service)
+            if all(word in f"{item['slug']} {item['description']}".lower() for word in words)
+        ]
     if addon.kind != "composio":
-        raise AddonNotAllowedError("Only Composio add-ons have a catalog of tools")
+        raise AddonNotAllowedError("The sandbox's own add-ons have no actions to pick: having one is the pick")
     try:
         items = composio_client.list_toolkit_tools(addon.service, query)
     except ComposioError as error:
@@ -127,10 +137,10 @@ def list_catalog(addon: Addon, query: str = "") -> list[CatalogTool]:
 
 
 def ensure_builtin_addons(db: Session) -> None:
-    """Make web, code and github if they're missing (on startup)."""
-    for service in BUILT_IN:
+    """Make web, code, github, search and read if they're missing (on startup)."""
+    for service, kind in BUILT_IN.items():
         if db.get(Addon, service) is None:
-            db.add(Addon(name=service, kind="sandbox", service=service, guide=write_default_guide("sandbox", service)))
+            db.add(Addon(name=service, kind=kind, service=service, guide=write_default_guide(kind, service)))
     db.commit()
 
 

@@ -49,8 +49,9 @@ and read_comments(mentioning=<your name>) shows what they handed you.
 search_studio before adding anything, write each description as "why it's
 here" in plain sentences, and say what each find builds on. What you add
 stays unlisted until the owner publishes it. AGENTS.md in your folder lists
-your add-ons; for those that run through the studio (email, search),
-list_addon_tools shows their tools and call_addon_tool runs one.
+your add-ons; for those that run through the studio (search, read, email),
+list_addon_tools shows the actions the owner picked for you and call_addon_tool
+calls one (some wait for the owner's approval: get_addon_call shows how they went).
 If the owner made you a lead, get_my_lead shows what you lead and may do; load
 the leading-assistants skill before you change anything."""
 

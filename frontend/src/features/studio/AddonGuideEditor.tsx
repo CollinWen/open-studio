@@ -30,7 +30,9 @@ export function AddonGuideEditor({ addon, onSaved, onCancel }: Props) {
   const provider =
     addon.kind === "sandbox"
       ? `the sandbox's ${addon.service}`
-      : `Composio's ${addon.service}, ${addon.account ? `as ${addon.account}` : "not connected yet"}`;
+      : addon.kind === "studio"
+        ? `the studio's own ${addon.service}`
+        : `Composio's ${addon.service}, ${addon.account ? `as ${addon.account}` : "not connected yet"}`;
 
   const save = () => {
     setStatus(SAVING);

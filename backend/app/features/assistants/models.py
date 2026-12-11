@@ -7,8 +7,8 @@ An assistant has no token of its own: it works on run tokens the owner issues,
 one per session (features/runs/). Which boards an assistant
 may add to is kept on the board (boards/models.py, Board.assistants); its own
 short id, its manifest (its standing job), its skills, the add-ons it uses
-(defined once for the studio, addons/models.py) and the owner's
-instructions for each are kept here, and its triggers (what starts a run for it on its
+(defined once for the studio, addons/models.py), what it may do with each
+(on, ask or off per action) and the owner's instructions for each are kept here, and its triggers (what starts a run for it on its
 own) in their own table below. What it's doing now is its runs' status, not its own.
 A lead's grant, and which lead manages an assistant, are kept here too
 (assistants/lead_rules.py).
@@ -51,6 +51,11 @@ class Assistant(SQLModel, table=True):
 
     # The add-ons it uses, by name ("email", "web"); a run gets these or fewer.
     addons: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+
+    # What it may do with each add-on that runs through the studio (its studio and Composio
+    # add-ons), by add-on name, then action: {"gmail": {"GMAIL_SEND_EMAIL": "ask", ...}}. "on" runs
+    # at once, "ask" waits for the owner; an action not named is off (addons/action_picks.py).
+    addon_picks: dict = Field(default_factory=dict, sa_column=Column(JSON))
 
     # The owner's instructions for this assistant, by add-on name, in markdown: how they want it
     # used here, beside the add-on's own guide. Both go into each run's AGENTS.md.
