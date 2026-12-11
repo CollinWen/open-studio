@@ -1,15 +1,14 @@
 /**
  * EntryGrid: the picture views. Entries are dealt into columns in turn
  * (first to the first column, second to the second, and so on), each column
- * a stack of framed cards with pictures keeping their own shapes (a masonry
+ * a stack of unframed cards with pictures keeping their own shapes (a masonry
  * layout). Dealing in turn, rather than letting the browser balance the
  * columns, means more entries only ever add to the bottom: what's on screen
  * stays put as the board draws further (useShownCount). The size (small,
  * medium, large) and the screen set how many columns (--grid-columns, read
  * by useGridColumns; see .entry-grid in styles/board.css).
  *
- * The board's brief, when given, heads the grid across every column, set
- * apart from the cards under it. A card with a place in arriveOrder rises in when its page
+ * A card with a place in arriveOrder rises in when its page
  * arrives; one without (a board's first page) comes in with the whole view.
  */
 
@@ -24,11 +23,9 @@ interface Props {
   highlight: Highlight;
   size: "small" | "medium" | "large";
   arriveOrder?: (entry: Entry) => number | undefined;
-  /** The board's brief, set across the top. */
-  lead?: ReactNode;
 }
 
-export function EntryGrid({ entries, highlight, size, arriveOrder, lead }: Props) {
+export function EntryGrid({ entries, highlight, size, arriveOrder }: Props) {
   const grid = useRef<HTMLDivElement>(null);
   const columnCount = useGridColumns(grid, size);
   const cards: ReactNode[] = entries.map((entry) => (
@@ -39,7 +36,6 @@ export function EntryGrid({ entries, highlight, size, arriveOrder, lead }: Props
 
   return (
     <div ref={grid} className={`entry-grid entry-grid-${size}`}>
-      {lead && <div className="entry-grid-lead">{lead}</div>}
       {columns.map((column, index) => (
         <div key={index} className="entry-grid-column">
           {column}

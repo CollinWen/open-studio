@@ -1,6 +1,7 @@
 /**
  * NotFoundPage (any address no other route matches): says there's nothing
- * here and links back to the index, so a mistyped or old link never lands
+ * here, set large in a title field as every page opens, and links back to
+ * the index along its foot, so a mistyped or old link never lands
  * on a blank page.
  *
  * Used by App.tsx as the last route, and by BoardPage for a board that
@@ -8,18 +9,20 @@
  */
 
 import { Link } from "react-router-dom";
-import { LabelRow } from "../components/LabelRow";
 import { SiteFooter } from "../components/SiteFooter";
 
 export function NotFoundPage() {
   return (
     <>
       <main>
-        <LabelRow>
-          <p className="quiet">
-            Nothing here. <Link to="/">Back to the index.</Link>
+        <header className="title-field">
+          <h1 className="display title-field-title">Nothing here</h1>
+          <p className="title-field-foot">
+            <Link to="/" className="is-underlined">
+              Back to the index
+            </Link>
           </p>
-        </LabelRow>
+        </header>
       </main>
       <SiteFooter />
     </>

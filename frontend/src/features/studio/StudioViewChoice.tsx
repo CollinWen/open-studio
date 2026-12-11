@@ -1,6 +1,6 @@
 /**
  * StudioViewChoice: how one of the studio's lists is shown, as the board's
- * own marks: a dot for a grid of framed cards (the entries' picture grid,
+ * own marks: a dot for a grid of cards (the entries' picture grid,
  * or cards for assistants and runs), three lines for rows. Kept in the URL
  * (?view=grid; rows, the default, is left out) so every view is a link.
  *

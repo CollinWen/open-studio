@@ -1,8 +1,11 @@
 /**
- * EntryPage ( /entry/:id ): one entry on its own. The title set large, then
- * two columns: a narrow one with every fact about the entry (the wall label:
- * board, kind, date, source, tags), and a wide one to read: the notes, then
- * every picture and write-up. Related entries follow underneath.
+ * EntryPage ( /entry/:id ): one entry on its own. First its title field,
+ * the same height as every page's (the hang line): the title set very large,
+ * and along its foot every fact about the entry in a row of small captions
+ * across the columns (the wall label: board, kind, date, source, tags).
+ * Under the hang line, the reading across the page: the notes (a short one
+ * set large, as a lead), then every picture and write-up. Related entries
+ * follow underneath.
  * The large studio mark holds the page until the entry itself arrives.
  * The owner also sees "edit" at the top of the wall label (it opens the
  * entry form over this page, ?edit=<id>, and the page reloads after a save),
@@ -57,30 +60,31 @@ export function EntryPage() {
       <main>
         {!missing && !entry && <LoadingMark />}
         {missing && (
-          <LabelRow>
-            <p className="quiet">Nothing here.</p>
-          </LabelRow>
+          <header className="title-field">
+            <h1 className="display title-field-title">Nothing here</h1>
+            <p className="title-field-foot quiet">This entry was removed, or isn't shown to visitors.</p>
+          </header>
         )}
         {entry && (
           <>
-            <LabelRow className="intro-row">
-              <h1 className="display">{entry.title}</h1>
-            </LabelRow>
+            <header className="title-field">
+              <h1 className="display title-field-title">{entry.title}</h1>
+              <div className="title-field-foot entry-facts">
+                <WallLabel
+                  entry={entry}
+                  ownerActions={
+                    isOwnerSignedIn() && (
+                      <p className="word-list entry-owner-actions">
+                        <Link to={`?edit=${entry.id}`} replace>edit</Link>
+                        <span className="quiet">{entry.visibility}</span>
+                      </p>
+                    )
+                  }
+                />
+              </div>
+            </header>
             <LabelRow>
               <div className={isOwnerSignedIn() ? "entry-layout has-comments" : "entry-layout"}>
-                <aside className="entry-aside">
-                  <WallLabel
-                    entry={entry}
-                    ownerActions={
-                      isOwnerSignedIn() && (
-                        <p className="word-list">
-                          <Link to={`?edit=${entry.id}`} replace>edit</Link>
-                          <span className="quiet">{entry.visibility}</span>
-                        </p>
-                      )
-                    }
-                  />
-                </aside>
                 <div className="entry-main">
                   <EntryNotes text={entry.description} />
                   <MediaSeries media={entry.media} title={entry.title} />

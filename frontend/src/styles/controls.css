@@ -4,15 +4,16 @@
  * (components/WordChoice, MarkChoice), the thin line icons and icon buttons
  * (components/Icon), the caret that opens a control band, the search
  * field (components/SearchField) and the text editor (components/TextEditor).
- * Every pick sits on the accent.
+ * Every pick is in the accent ink, with a fine accent underline.
  *
  * Part of global.css.
  */
 
 /* A mode word (a view, a sort, who sees it): a square of paper around the
-   word, shaded when pointed at, on the accent when picked, so the pick reads
-   at a glance. Every pick on the site looks this way: the board or section
-   you're in, the page in the header, a picked tag or view mark. A form's
+   word, shaded when pointed at, in the accent when picked, so the pick reads
+   at a glance. Every pick on the site looks this way: the page in the
+   header, a sort or a view, a picked tag or view mark. (The section line
+   marks where you are in full ink instead.) A form's
    main button ("add", "save") is a solid ink square instead: it acts, it
    isn't picked. The padding is taken back by the margin, so the words sit where
    they would without it (the first on the line's edge). */
@@ -28,10 +29,15 @@
   color: var(--ink);
 }
 
+/* Picked: the word turns to the accent and gains a fine accent line under
+   it, rather than a filled block, so a pick is clear without being loud. */
 .square.is-picked,
 .square.is-current {
-  background: var(--accent);
-  color: var(--paper);
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
 }
 
 .square.is-primary {
@@ -60,9 +66,8 @@
 }
 
 .oval.is-picked {
-  background: var(--accent);
   border-color: var(--accent);
-  color: var(--paper);
+  color: var(--accent);
 }
 
 /* Ovals sit closer than words, and wrap onto lines a square apart. */
@@ -88,8 +93,8 @@
 }
 
 .mark-choice.is-picked {
-  background: var(--accent);
-  color: var(--paper);
+  color: var(--accent);
+  box-shadow: inset 0 -1px 0 var(--accent);
 }
 
 .dot {

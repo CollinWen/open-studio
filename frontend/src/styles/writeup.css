@@ -98,7 +98,7 @@ details {
    its title large above it), so the text reads as one with the page's notes. */
 h1 {
   font-size: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 /* A new section starts like a ruled row: a blank line, a hairline, half a line, then the heading.
@@ -109,13 +109,13 @@ h2 {
   padding-top: calc(var(--line) / 2);
   border-top: var(--rule);
   font-size: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 h3 {
   margin-top: calc(2 * var(--line));
   font-size: inherit;
-  font-weight: 500;
+  font-weight: var(--weight-strong);
 }
 
 /* The small label size, in the soft ink: like a caption over a row. */
@@ -123,13 +123,13 @@ h4 {
   margin-bottom: calc(var(--line) / 4);
   font-size: var(--size-small);
   line-height: var(--leading-small);
-  font-weight: 500;
+  font-weight: var(--weight-strong);
   color: var(--ink-soft);
 }
 
 /* The answer first: the body size, in a little more weight. */
 .lead {
-  font-weight: 500;
+  font-weight: var(--weight-strong);
 }
 
 .soft {
@@ -153,7 +153,7 @@ ol {
 }
 
 dt {
-  font-weight: 500;
+  font-weight: var(--weight-strong);
 }
 
 dd {
@@ -174,7 +174,7 @@ hr {
 
 strong,
 b {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 small,
@@ -223,7 +223,7 @@ td {
 th {
   font-size: var(--size-small);
   line-height: var(--leading-small);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   color: var(--ink-soft);
   border-bottom: var(--rule);
 }
@@ -238,7 +238,7 @@ pre {
 code,
 kbd {
   font-size: 0.92em;
-  font-weight: 500;
+  font-weight: var(--weight-strong);
 }
 
 pre {
@@ -253,18 +253,18 @@ pre {
 
 pre code {
   font-size: inherit;
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 mark {
   background: none;
   color: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 summary {
   cursor: pointer;
-  font-weight: 500;
+  font-weight: var(--weight-strong);
 }
 
 /* Drawings are lines in the ink, the weight of a rule. A shape can fill with

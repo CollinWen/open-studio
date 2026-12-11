@@ -38,7 +38,7 @@ export function EntryCard({ entry, faded, arriveOrder }: Props) {
     >
       <EntryCover media={entry.media} title={entry.title} />
       <span className="entry-card-title">{entry.title}</span>
-      <span className="quiet">
+      <span className="quiet entry-card-meta">
         <EntryMarks entry={entry} />
         {entry.kind} · {formatDate(entry.occurred_at)}
         {!writeup && entry.media.length > 1 && ` · ${entry.media.length} pictures`}
