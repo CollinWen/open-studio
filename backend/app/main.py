@@ -21,6 +21,7 @@ from app.database import create_tables, engine
 from app.auth.routes import router as auth_router
 from app.features.addons import service as addons_service
 from app.features.addons.routes import router as addons_router
+from app.features.addons.routes import calls_router as addon_calls_router
 from app.features.addons.routes import tools_router as addon_tools_router
 from app.features.assistants.routes import router as assistants_router
 from app.features.assistants.trigger_routes import router as assistant_triggers_router
@@ -77,6 +78,7 @@ app.include_router(runs_router, prefix="/api")
 app.include_router(skills_router, prefix="/api")
 app.include_router(addons_router, prefix="/api")
 app.include_router(addon_tools_router, prefix="/api")
+app.include_router(addon_calls_router, prefix="/api")
 app.include_router(model_settings_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 mount_assistant_server(app)

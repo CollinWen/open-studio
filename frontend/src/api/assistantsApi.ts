@@ -1,12 +1,13 @@
 /**
  * Calls to the backend's assistant endpoints (backend/app/features/assistants/routes.py):
  * every assistant and what it's doing (anyone), and, for the owner, adding,
- * changing (description, manifest, boards, skills, add-ons and the
- * instructions for each), its triggers (what starts a run for it on its own),
+ * changing (description, manifest, boards, skills, add-ons, what it may do
+ * with each and the instructions for each), its triggers (what starts a run for it on its own),
  * pausing and removing assistants, and every assistant as assistants.yaml. Assistants have no token of
  * their own: tokens are runs (runsApi.ts).
  */
 
+import type { AddonPicks } from "../types/addon";
 import type { Assistant, Trigger, TriggerSettings } from "../types/assistant";
 import { backendRequest } from "./backendRequest";
 
@@ -19,6 +20,8 @@ export interface AssistantSettings {
   skills: string[];
   addons: string[];
   addon_instructions: Record<string, string>;
+  /** On or ask per action of each studio or Composio add-on; set on its page, so optional when adding one. */
+  addon_picks?: AddonPicks;
 }
 
 /** The owner's lead settings: whether it leads (and which boards, doing what), and which lead leads it. */

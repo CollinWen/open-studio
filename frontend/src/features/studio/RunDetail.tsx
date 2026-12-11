@@ -10,8 +10,9 @@
  * boards, add-ons, and where its sandbox was started) beside a wide one to
  * read: its task (the owner's note, or what set it off), the assistant's summary,
  * then the plans it wrote,
- * oldest first, each @mention in them a MentionTag. Under them, the entries it added and its comments
- * (CommentList).
+ * oldest first, each @mention in them a MentionTag. Under them, every add-on call it made through
+ * the studio, with approve and decline for any waiting on you (AddonCallList), the entries it
+ * added and its comments (CommentList).
  *
  * Used by StudioPage, which loads the runs and the entries (for the titles
  * of what it added); this loads its plans and comments.
@@ -33,6 +34,7 @@ import { useAssistantDirectory } from "../entries/useAssistantDirectory";
 import { describeRunState, isLive } from "./describeRunState";
 import { formatMoment } from "./formatRunName";
 import { linkSite } from "./linkSite";
+import { AddonCallList } from "./AddonCallList";
 import { CommentList } from "./CommentList";
 import { DeleteChoice } from "./DeleteChoice";
 
@@ -154,6 +156,9 @@ export function RunDetail({ run, entries, onDeleted }: Props) {
             )}
           </div>
         </div>
+      </LabelRow>
+      <LabelRow rule="single" label="Add-on calls">
+        <AddonCallList run={run.id} live={isLive(run)} />
       </LabelRow>
       <LabelRow rule="single" label={`Entries it added (${added.length})`}>
         {added.length === 0 && <p className="quiet">None.</p>}

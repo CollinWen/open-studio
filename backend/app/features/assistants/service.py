@@ -1,7 +1,7 @@
 """
 Assistant service: the owner adding, changing, pausing and removing assistants
-(their description, manifest, boards, skills, add-ons and the instructions
-for each add-on). What starts runs for an assistant on its own is its triggers
+(their description, manifest, boards, skills, add-ons, what each may do with
+them (its picks, addons/action_picks.py) and the instructions for each add-on). What starts runs for an assistant on its own is its triggers
 (assistants/triggers.py); what it's doing now is its runs' status. An assistant's
 skills must be in the skill catalog (skills/service.py) and its add-ons
 defined (addons/service.py), so a run can always set them up. Its
@@ -24,6 +24,7 @@ import threading
 
 from sqlmodel import Session, col, select
 
+from app.features.addons import action_picks
 from app.features.addons import service as addons_service
 from app.features.assistants import lead_rules, triggers
 from app.features.assistants.models import Assistant
@@ -51,6 +52,11 @@ def list_assistants(db: Session, for_owner: bool = False) -> list[AssistantOut]:
 
 def get_assistant(db: Session, name: str) -> Assistant | None:
     return db.get(Assistant, name)
+
+
+def get_assistant_by_id(db: Session, assistant_id: str) -> Assistant | None:
+    """By its own short id, which a later assistant given the same name doesn't share."""
+    return db.exec(select(Assistant).where(Assistant.id == assistant_id)).first()
 
 
 def assistant_names(db: Session) -> set[str]:
@@ -104,6 +110,7 @@ def create_assistant(db: Session, data: AssistantCreate) -> Assistant:
         skills=data.skills,
         addons=list(dict.fromkeys(data.addons)),
         addon_instructions=_kept_instructions(data.addons, data.addon_instructions),
+        addon_picks=action_picks.kept_picks(data.addons, data.addon_picks),
     )
     db.add(assistant)
     db.commit()
@@ -122,6 +129,10 @@ def update_assistant(db: Session, assistant: Assistant, changes: AssistantUpdate
     if "addons" in fields or "addon_instructions" in fields:
         fields["addon_instructions"] = _kept_instructions(
             fields.get("addons", assistant.addons), fields.get("addon_instructions", assistant.addon_instructions)
+        )
+    if "addons" in fields or "addon_picks" in fields:
+        fields["addon_picks"] = action_picks.kept_picks(
+            fields.get("addons", assistant.addons), fields.get("addon_picks", assistant.addon_picks)
         )
     boards = fields.pop("boards", None)
     grant = {name: fields.pop(name) for name in ("lead", "lead_boards", "lead_can", "led_by") if name in fields}
@@ -203,6 +214,7 @@ def drop_addon(db: Session, addon_name: str) -> None:
         if addon_name in assistant.addons:
             assistant.addons = [name for name in assistant.addons if name != addon_name]
             assistant.addon_instructions = {k: v for k, v in assistant.addon_instructions.items() if k != addon_name}
+            assistant.addon_picks = {k: v for k, v in assistant.addon_picks.items() if k != addon_name}
             db.add(assistant)
     db.commit()
 

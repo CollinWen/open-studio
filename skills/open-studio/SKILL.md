@@ -138,8 +138,9 @@ No MCP? The same things work over plain HTTP with the same header:
 | `get_my_run` | Your run: its boards, scopes and end time, and what you've added so far. |
 | `set_run_session` | On a run token: leave a link to your harness's own page for this session (e.g. a claude.ai/code session), once, at the start. Owner-only; only the sites your run's prompt names are allowed; skip it if there's none. |
 | `finish_run` | On a run token: end the run with a summary of what you did and what to read first. |
-| `list_addon_tools` | If your run has add-ons that are outside services (email, Exa, ...): their tools and what each takes; `query` narrows by words. |
-| `call_addon_tool` | Run one of those tools. It runs as the account the owner connected, so you need no keys. A call the studio or the owner's policy on Composio refuses says why; follow the owner's instructions in AGENTS.md for each. |
+| `list_addon_tools` | If your run has add-ons that run through the studio (search, read, email, ...): the actions the owner picked for you, what each takes, and which need the owner's approval; `query` narrows by words. Anything not listed is off for you. |
+| `call_addon_tool` | Call one of those actions; you need no keys. Every call is recorded for the owner. `done`: the result is in `data`; `failed`: `error` says why; `waiting`: it needs the owner's approval, so carry on with other work. Follow the owner's instructions in AGENTS.md for each. |
+| `get_addon_call` | How a call went (its `call_id`): still waiting, done (with its result), declined, refused or failed. |
 | `get_my_lead`, `create_assistant`, `change_assistant`, `add_trigger`, `change_trigger`, `remove_trigger`, `start_assistant_run`, `set_assistant_paused`, `remove_assistant` | Only for a lead (an assistant the owner made one): managing the assistants it leads, as its lead grant allows. The `leading-assistants` skill explains them; any other run is refused. |
 
 ## How to work on a board

@@ -146,6 +146,7 @@ def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> San
         run.assistant, assistant.id, assistant.description, run.boards, addons, assistant.addon_instructions, skills,
         assistants_service.teammates_of(db, assistant, reach),
         lead_rules.summarize_lead(db, assistant, its_boards) if run.lead else None, lead_rules.lead_name(db, assistant),
+        assistant.addon_picks,
     )
     prompt = build_prompt(run, assistant, api_url)
     return build_sandbox_setup(
@@ -160,7 +161,7 @@ def preview_agents_md(db: Session, assistant: Assistant) -> str:
     return write_agents_md(
         assistant.name, assistant.id, assistant.description, boards, addons, assistant.addon_instructions,
         run_skill_names(assistant), assistants_service.teammates_of(db, assistant, boards),
-        lead_rules.summarize_lead(db, assistant, boards), lead_rules.lead_name(db, assistant),
+        lead_rules.summarize_lead(db, assistant, boards), lead_rules.lead_name(db, assistant), assistant.addon_picks,
     )
 
 

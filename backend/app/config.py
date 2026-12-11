@@ -130,6 +130,13 @@ class Settings:
     embedding_model: str = os.environ.get("EMBEDDING_MODEL", "openai/text-embedding-3-small")
     # A model that can look at pictures, used to describe each picture in words before embedding.
     picture_model: str = os.environ.get("PICTURE_MODEL", "google/gemini-2.5-flash-lite")
+    # The model the studio's search add-on asks, with OpenRouter's web plugin (integrations/web_search.py).
+    web_search_model: str = os.environ.get("WEB_SEARCH_MODEL", "z-ai/glm-5.3-flash")
+    # The most pages one search gives back, and the most characters of a page the read add-on gives.
+    web_search_results_max: int = int(os.environ.get("WEB_SEARCH_RESULTS_MAX", "8"))
+    read_link_text_chars: int = int(os.environ.get("READ_LINK_TEXT_CHARS", "20000"))
+    # The most characters of a call's result kept for a run to fetch, once the owner approved it.
+    addon_call_result_kept_chars: int = int(os.environ.get("ADDON_CALL_RESULT_KEPT_CHARS", "100000"))
     # Read entries (pictures, source link, tags, embedding) after saving, without making the save wait.
     # Off in tests, so the reading happens before the request returns.
     read_in_background: bool = os.environ.get("READ_IN_BACKGROUND", "true").lower() != "false"

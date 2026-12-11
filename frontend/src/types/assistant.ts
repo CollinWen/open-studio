@@ -2,6 +2,8 @@
  * Assistant data shapes, matching backend/app/features/assistants/schemas.py.
  */
 
+import type { AddonPicks } from "./addon";
+
 export interface Assistant {
   name: string;
   /** Its own short id, shown beside its name and never changed; a later assistant given the same name gets another. */
@@ -22,6 +24,8 @@ export interface Assistant {
   addons: string[];
   /** The owner's instructions for any of its add-ons, by add-on. Only the owner sees them; others get {}. */
   addon_instructions: Record<string, string>;
+  /** What it may do with each studio or Composio add-on: on or ask per action; the rest is off. */
+  addon_picks: AddonPicks;
   /** Its lead grant: whether it's a lead now, the boards it leads (of its own), what it may do there. */
   lead: boolean;
   lead_boards: string[];

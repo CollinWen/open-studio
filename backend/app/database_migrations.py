@@ -125,6 +125,7 @@ MIGRATIONS: list[str] = [
     "ALTER TABLE assistant ADD COLUMN led_by VARCHAR NOT NULL DEFAULT ''",
     "ALTER TABLE assistant ADD COLUMN created_by VARCHAR NOT NULL DEFAULT 'owner'",
     "ALTER TABLE run ADD COLUMN lead BOOLEAN NOT NULL DEFAULT 0",
+    "ALTER TABLE assistant ADD COLUMN addon_picks JSON NOT NULL DEFAULT '{}'",
 ]
 
 

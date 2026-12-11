@@ -1,7 +1,7 @@
 """
 Composio client: Composio's REST API, with the studio's project key
-(COMPOSIO_API_KEY, sent as x-api-key). It makes sessions (one per run, so
-Composio applies the owner's policy to every call), lists and runs a
+(COMPOSIO_API_KEY, sent as x-api-key). It makes sessions (one per run, each
+pinned to its accounts, from a saved policy when there is one), lists and runs a
 session's tools, asks for a Connect Link (Composio's own sign-in page for
 a toolkit), reads a connected account, and lists a toolkit's tools.
 

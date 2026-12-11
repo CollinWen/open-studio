@@ -85,6 +85,11 @@ def test_an_assistant_gets_add_ons_by_name_with_its_own_instructions(client):
     assert preview.status_code == 200 and client.get(f"/api/assistants/{name}/agents-md").status_code == 401
     text = preview.text
     assert f"### {mail}" in text and "Not connected yet" in text and "Draft replies; never send." in text
+    assert "Nothing picked for you yet" in text
+    client.patch(f"/api/assistants/{name}", json={"addon_picks": {mail: {"GMAIL_FETCH_EMAILS": "on", "GMAIL_SEND_EMAIL": "ask"}}},
+                 headers=OWNER_HEADERS)
+    text = client.get(f"/api/assistants/{name}/agents-md", headers=OWNER_HEADERS).text
+    assert "You may call: GMAIL_FETCH_EMAILS. Needs the owner's approval first: GMAIL_SEND_EMAIL. Everything else is off." in text
     assert "### web" in text and f"You may add to and comment on: {ASSISTANT_BOARD}." in text
 
 
@@ -95,7 +100,7 @@ def test_a_removed_add_on_is_taken_off_its_assistants_and_its_name_starts_fresh(
     client.post("/api/assistants", json=body, headers=OWNER_HEADERS)
     assert client.delete(f"/api/addons/{mail}", headers=OWNER_HEADERS).status_code == 204
     assistant = client.get(f"/api/assistants/{name}", headers=OWNER_HEADERS).json()
-    assert assistant["addons"] == ["web"] and assistant["addon_instructions"] == {}
+    assert assistant["addons"] == ["web"] and assistant["addon_instructions"] == {} and assistant["addon_picks"] == {}
     client.post("/api/addons", json={"name": mail, "kind": "composio", "service": "outlook"}, headers=OWNER_HEADERS)
     assert client.get(f"/api/assistants/{name}", headers=OWNER_HEADERS).json()["addons"] == ["web"]
     kit = client.post("/api/runs", json={"assistant": name, "boards": ["*"]}, headers=OWNER_HEADERS).json()

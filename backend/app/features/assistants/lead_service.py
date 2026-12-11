@@ -77,6 +77,7 @@ def create_led(db: Session, viewer: Viewer, data: AssistantCreate) -> LeadAssist
         raise LeadNotAllowedError(f"Give it at least one of the boards you lead: {', '.join(leads)}")
     lead_rules.check_boards_change([], data.boards, leads)
     lead_rules.check_addons_change(lead, [], data.addons)
+    lead_rules.check_picks_given(lead, data.addon_picks)
     assistant = service.create_assistant(db, data)
     assistant.led_by, assistant.created_by, assistant.active = lead.id, lead.id, False
     db.add(assistant)
@@ -88,7 +89,7 @@ def create_led(db: Session, viewer: Viewer, data: AssistantCreate) -> LeadAssist
 def change_led(db: Session, viewer: Viewer, name: str, changes: LeadChange) -> LeadAssistant:
     fields = changes.model_dump(exclude_unset=True)
     lead = _lead_who_can(db, viewer, *(["change"] if {"description", "manifest", "skills"} & set(fields) else []),
-                         *(["give"] if {"boards", "addons", "addon_instructions"} & set(fields) else []))
+                         *(["give"] if {"boards", "addons", "addon_instructions", "addon_picks"} & set(fields) else []))
     assistant = lead_rules.find_led(db, lead, name)
     if "boards" in fields:
         lead_rules.check_boards_change(service.assistant_boards(db, assistant), fields["boards"], _leads(db, viewer, lead))
@@ -98,6 +99,8 @@ def change_led(db: Session, viewer: Viewer, name: str, changes: LeadChange) -> L
         changed = {key for key in {*fields["addon_instructions"], *assistant.addon_instructions}
                    if fields["addon_instructions"].get(key) != assistant.addon_instructions.get(key)}
         lead_rules.check_addons_change(lead, [], sorted(changed))
+    if "addon_picks" in fields:
+        lead_rules.check_picks_given(lead, fields["addon_picks"])
     service.update_assistant(db, assistant, AssistantUpdate(**fields))
     _note(db, viewer, f"Changed @{name}'s {', '.join(fields) or 'nothing'}.")
     return _describe_led(db, assistant)

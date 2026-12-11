@@ -1,8 +1,8 @@
 """
 AGENTS.md: what an assistant has, written for the assistant itself, so it knows
 before it starts what it can use, where it is and how. One section per
-add-on (where it comes from, its guide, then the owner's instructions for
-this assistant), then its skills, its boards, its teammates (the other assistants on
+add-on (where it comes from, the actions picked for it when it runs through
+the studio, its guide, then the owner's instructions for this assistant), then its skills, its boards, its teammates (the other assistants on
 those boards: what each is for and can use, and how to address one) and how
 to reach the studio.
 Pi reads AGENTS.md on its own when it starts; Claude Code gets the same
@@ -37,6 +37,7 @@ def write_agents_md(
     teammates: list[AssistantOut],
     leading: LeadSummary | None = None,
     lead: str = "",
+    picks: dict | None = None,
 ) -> str:
     sections = [
         f"# What you have, {assistant} ({assistant_id})",
@@ -44,7 +45,7 @@ def write_agents_md(
         "This lists everything you can use on this run. You have nothing else: if you need more, "
         "ask the owner (ask_question) and carry on with what you have.",
         "## Add-ons",
-        *(_addon_section(addon, instructions.get(addon.name, ""), addons) for addon in addons),
+        *(_addon_section(addon, instructions.get(addon.name, ""), addons, (picks or {}).get(addon.name) or {}) for addon in addons),
         *([] if addons else ["None on this run."]),
         "## Skills",
         f"{', '.join(skills)}. Your harness lists them; load one when its kind of work comes up.",
@@ -56,15 +57,18 @@ def write_agents_md(
         _teammates_section(teammates),
         "## The studio",
         "- Its tools are already connected (the MCP server \"open-studio\"). Add-on tools that run "
-        "through the studio: `list_addon_tools`, then `call_addon_tool`.\n"
+        "through the studio: `list_addon_tools`, then `call_addon_tool` (every call is recorded for the owner).\n"
         "- Without MCP: `$OPEN_STUDIO_API_URL/api`, with `Authorization: Bearer $OPEN_STUDIO_TOKEN`.\n"
         "- Your run is `$OPEN_STUDIO_RUN`: `get_my_run` shows its boards, add-ons and when it ends.",
     ]
     return "\n\n".join(sections) + "\n"
 
 
-def _addon_section(addon: AddonOut, instructions: str, addons: list[AddonOut]) -> str:
-    parts = [f"### {addon.name}", _where_it_comes_from(addon, addons), addon.guide.strip()]
+def _addon_section(addon: AddonOut, instructions: str, addons: list[AddonOut], picks: dict[str, str]) -> str:
+    parts = [f"### {addon.name}", _where_it_comes_from(addon, addons)]
+    if addon.kind != "sandbox":
+        parts.append(_picks_line(picks))
+    parts.append(addon.guide.strip())
     if instructions.strip():
         parts.append(f"**The owner's instructions for you:**\n\n{instructions.strip()}")
     return "\n\n".join(part for part in parts if part)
@@ -76,9 +80,23 @@ def _where_it_comes_from(addon: AddonOut, addons: list[AddonOut]) -> str:
         if addon.service in NEEDS_A_SHELL_IN_PI and not has_shell:
             return f"*Your sandbox's own {addon.service} tools. {NEEDS_A_SHELL_IN_PI[addon.service]}*"
         return f"*Your sandbox's own {addon.service} tools.*"
+    if addon.kind == "studio":
+        return f"*The studio's own {addon.service}, run by the studio for you.*"
     if addon.account:
         return f"*{addon.service}, through the studio (Composio), as the account the owner connected.*"
     return f"*{addon.service}, through the studio (Composio). Not connected yet: its tools won't work until the owner connects it.*"
+
+
+def _picks_line(picks: dict[str, str]) -> str:
+    """The actions the owner picked for this assistant; everything else is off."""
+    if not picks:
+        return "Nothing picked for you yet: every action is off until the owner picks it on your page."
+    now = [tool for tool, pick in picks.items() if pick == "on"]
+    ask = [tool for tool, pick in picks.items() if pick == "ask"]
+    lines = [*([f"You may call: {', '.join(now)}."] if now else []),
+             *([f"Needs the owner's approval first: {', '.join(ask)}."] if ask else []),
+             "Everything else is off."]
+    return " ".join(lines)
 
 
 def _teammates_section(teammates: list[AssistantOut]) -> str:

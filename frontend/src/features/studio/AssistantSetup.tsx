@@ -2,8 +2,9 @@
  * AssistantSetup: the "setup" frame of an assistant's page, the one place
  * where everything it's set up with is shown and changed, each change saved
  * at once: one line on what it's for (saved when you leave the field), the
- * boards it may add to, its skills (SkillPicker), its add-ons with how it
- * should use each (AddonPicker; instructions saved when you leave them),
+ * boards it may add to, its skills (SkillPicker), its add-ons with what it
+ * may do with each (on · ask · off per action) and how it should use each
+ * (AddonPicker; picks saved at once, instructions when you leave them),
  * whether it leads others or who leads it (AssistantLead), and what starts a
  * run for it on its own (TriggerList, with a plus). Its id and when it was
  * last seen head the frame; "remove" ends it. Every part is a fact, a small
@@ -18,7 +19,7 @@ import { updateAssistant, type AssistantSettings } from "../../api/assistantsApi
 import { PageSection } from "../../components/PageSection";
 import { Icon } from "../../components/Icon";
 import { WordChoice } from "../../components/WordChoice";
-import type { Addon } from "../../types/addon";
+import type { ActionPick, Addon, AddonPicks } from "../../types/addon";
 import type { Assistant, Trigger } from "../../types/assistant";
 import type { Board } from "../../types/entry";
 import { formatTimeAgo } from "../entries/formatTimeAgo";
@@ -44,6 +45,7 @@ interface Props {
 export function AssistantSetup({ assistant, assistants, boards, addons, triggers, running, onAddTrigger, onRemove, onChanged }: Props) {
   const [description, setDescription] = useState(assistant.description);
   const [instructions, setInstructions] = useState(assistant.addon_instructions);
+  const [picks, setPicks] = useState<AddonPicks>(assistant.addon_picks);
   const [problem, setProblem] = useState("");
 
   const save = (changes: Partial<AssistantSettings>) =>
@@ -55,6 +57,13 @@ export function AssistantSetup({ assistant, assistants, boards, addons, triggers
   const toggled = (list: string[], one: string) => (list.includes(one) ? list.filter((item) => item !== one) : [...list, one]);
   const instructionsFor = (picked: string[]) =>
     Object.fromEntries(picked.map((one) => [one, (instructions[one] ?? "").trim()]));
+  // A pick shows at once and is saved at once; off is the same as not named.
+  const pickAction = (addon: string, tool: string, pick: ActionPick) => {
+    const { [tool]: _dropped, ...rest } = picks[addon] ?? {};
+    const next = { ...picks, [addon]: pick === "off" ? rest : { ...rest, [tool]: pick } };
+    setPicks(next);
+    save({ addon_picks: next });
+  };
   const saveDescription = () => description.trim() !== assistant.description && save({ description: description.trim() });
 
   return (
@@ -101,6 +110,8 @@ export function AssistantSetup({ assistant, assistants, boards, addons, triggers
           }}
           onInstruct={setInstructions}
           onInstructed={() => save({ addon_instructions: instructionsFor(assistant.addons) })}
+          picks={picks}
+          onPickAction={pickAction}
         />
         <AssistantLead assistant={assistant} assistants={assistants} onChanged={onChanged} />
         <div className="fact">
@@ -114,8 +125,8 @@ export function AssistantSetup({ assistant, assistants, boards, addons, triggers
         </div>
         {running && (
           <p className="fact-note">
-            A change reaches the runs started after it. Pausing it, or taking a board away, stops what running ones
-            can do at once.
+            A change reaches the runs started after it. Pausing it, taking a board away or changing what it may do
+            with an add-on reaches running ones at once.
           </p>
         )}
         {problem && <p className="fact-note">{problem}</p>}

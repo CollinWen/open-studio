@@ -12,7 +12,8 @@ its capabilities, stops it at once):
     under leads come) by an assistant led by it; never itself
   - an assistant has one lead at most, and a lead is never led (one level for
     now, LEAD_LEVELS_MAX), so two leads can't touch each other
-  - it touches boards only among those it leads, and gives only add-ons it has
+  - it touches boards only among those it leads, and gives only add-ons it has,
+    each action no further than its own pick for it (on, ask, off)
   - a run it starts for one gets only the add-ons both have, so it can't use,
     through an assistant the owner handed it, an add-on it hasn't been given
 
@@ -25,6 +26,7 @@ from typing import NamedTuple
 
 from sqlmodel import Session, select
 
+from app.features.addons import action_picks
 from app.features.assistants.models import Assistant
 
 # What a lead may be allowed to do; the owner ticks them (all, when the grant is first turned on).
@@ -136,6 +138,13 @@ def check_addons_change(lead: Assistant, old: list[str], new: list[str]) -> None
     outside = sorted((set(old) ^ set(new)) - set(lead.addons))
     if outside:
         raise LeadNotAllowedError(f"You may only give or take away add-ons you have, not: {', '.join(outside)}")
+
+
+def check_picks_given(lead: Assistant, picks: dict) -> None:
+    """A lead gives no action more than its own pick for it: "ask" if it must ask, nothing it has off."""
+    wider = action_picks.picks_wider_than(picks, lead.addon_picks)
+    if wider:
+        raise LeadNotAllowedError(f"You may only give actions as far as your own picks allow, not: {', '.join(wider)}")
 
 
 def addons_for_led_run(lead: Assistant, assistant: Assistant) -> list[str]:
