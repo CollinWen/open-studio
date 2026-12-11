@@ -269,6 +269,8 @@
 /* "Why it's here", cut off after three lines in the grid. (Needs the extra
    .entry-card so it beats the display: block rule above.) */
 .entry-card .entry-card-why {
+  /* A reading measure, so a large card's small lines stay easy to follow. */
+  max-width: var(--measure);
   font-size: var(--size-small);
   letter-spacing: var(--tracking-small);
   line-height: var(--leading-small);

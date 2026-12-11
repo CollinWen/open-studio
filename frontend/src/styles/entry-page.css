@@ -16,6 +16,7 @@
 .entry-facts {
   grid-column: 1 / -1;
   grid-row: 3;
+  padding-top: var(--line);
 }
 
 .entry-facts .fact-list {
