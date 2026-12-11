@@ -43,41 +43,42 @@ export function AssistantActivity({ assistant, runs, live }: Props) {
 
   return (
     <PageSection id="activity" caption={assistant.active ? `Activity (${live.length} running)` : "Activity (paused)"}>
-      <div className="studio-form">
-        {!assistant.active ? (
-          <p>Paused: its runs can't reach the studio, and nothing starts one.</p>
-        ) : live.length === 0 ? (
-          <p className="quiet">Idle: no run is working.</p>
-        ) : (
-          live.map((run) => (
-            <p key={run.id}>
-              <Link to={`/studio/runs/${run.id}`} className="is-underlined">
-                {run.status || run.state}
-              </Link>
-              <span className="quiet"> · started {formatTimeAgo(run.started_at ?? run.created_at)}</span>
-            </p>
-          ))
-        )}
-        <div className="fact-lines">
-          <p className="word-list">
-            <span className="quiet">runs ({countRuns(runs)})</span>
+      <div className="setup-facts">
+        <div className="fact">
+          <span className="fact-caption">now</span>
+          {!assistant.active ? (
+            <p>Paused: its runs can't reach the studio, and nothing starts one.</p>
+          ) : live.length === 0 ? (
+            <p className="quiet">Idle: no run is working.</p>
+          ) : (
+            live.map((run) => (
+              <p key={run.id}>
+                <Link to={`/studio/runs/${run.id}`}>{run.status || run.state}</Link>
+                <span className="quiet"> · started {formatTimeAgo(run.started_at ?? run.created_at)}</span>
+              </p>
+            ))
+          )}
+        </div>
+        <div className="fact">
+          <span className="fact-caption word-list">
+            runs ({countRuns(runs)})
             {runs.length > LATEST && (
-              <Link to={`/studio/runs?assistant=${name}`} className="square quiet">
+              <Link to={`/studio/runs?assistant=${name}`} className="square">
                 all {countRuns(runs)}
               </Link>
             )}
-          </p>
-          {runs.length ? <RunList runs={liveFirst.slice(0, LATEST)} compact /> : <p className="quiet">None yet.</p>}
+          </span>
+          {runs.length ? <RunList runs={liveFirst.slice(0, LATEST)} compact /> : <p className="fact-note">None yet.</p>}
         </div>
-        <div className="fact-lines">
-          <p className="word-list">
-            <span className="quiet">comments{comments ? ` (${comments.length}${comments.length === 50 ? "+" : ""})` : ""}</span>
+        <div className="fact">
+          <span className="fact-caption word-list">
+            comments{comments ? ` (${comments.length}${comments.length === 50 ? "+" : ""})` : ""}
             {comments && comments.length > LATEST && (
-              <Link to={`/studio/comments?show=all&assistant=${name}`} className="square quiet">
+              <Link to={`/studio/comments?show=all&assistant=${name}`} className="square">
                 all
               </Link>
             )}
-          </p>
+          </span>
           {comments && <CommentList comments={comments.slice(0, LATEST)} empty="It hasn't commented on anything yet." />}
         </div>
       </div>

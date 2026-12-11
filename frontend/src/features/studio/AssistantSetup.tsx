@@ -6,7 +6,8 @@
  * should use each (AddonPicker; instructions saved when you leave them),
  * whether it leads others or who leads it (AssistantLead), and what starts a
  * run for it on its own (TriggerList, with a plus). Its id and when it was
- * last seen head the frame; "remove" ends it.
+ * last seen head the frame; "remove" ends it. Every part is a fact, a small
+ * caption over its value, a line apart, as an entry's wall label is.
  *
  * Used by AssistantDetail, as the narrow column beside the manifest and the
  * activity. Its manifest is edited in its own frame (AssistantManifest).
@@ -58,32 +59,36 @@ export function AssistantSetup({ assistant, assistants, boards, addons, triggers
 
   return (
     <PageSection id="setup" caption="Setup">
-      <div className="studio-form">
-        <p className="quiet">
+      <div className="setup-facts">
+        <p className="fact-note">
           id {assistant.id} · last seen {assistant.last_seen_at ? formatTimeAgo(assistant.last_seen_at) : "never"}
         </p>
-        <input
-          placeholder="what it's for, in one line"
-          aria-label="what it's for, in one line"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          onBlur={saveDescription}
-          onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-        />
-        <p className="word-list is-ovals" role="group" aria-label="boards it may add to">
-          <span className="quiet">boards</span>
-          {boards
-            .filter((board) => board.slug !== HOME_BOARD)
-            .map((board) => (
-              <WordChoice
-                key={board.slug}
-                label={board.slug}
-                look="oval"
-                active={assistant.boards.includes(board.slug)}
-                onPick={() => save({ boards: toggled(assistant.boards, board.slug) })}
-              />
-            ))}
-        </p>
+        <label className="fact">
+          <span className="fact-caption">what it's for</span>
+          <input
+            placeholder="in one line"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            onBlur={saveDescription}
+            onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+          />
+        </label>
+        <div className="fact">
+          <span className="fact-caption">boards it may add to</span>
+          <p className="word-list is-ovals" role="group" aria-label="boards it may add to">
+            {boards
+              .filter((board) => board.slug !== HOME_BOARD)
+              .map((board) => (
+                <WordChoice
+                  key={board.slug}
+                  label={board.slug}
+                  look="oval"
+                  active={assistant.boards.includes(board.slug)}
+                  onPick={() => save({ boards: toggled(assistant.boards, board.slug) })}
+                />
+              ))}
+          </p>
+        </div>
         <SkillPicker picked={assistant.skills} onChange={(skills) => save({ skills })} />
         <AddonPicker
           assistant={assistant.name}
@@ -98,22 +103,22 @@ export function AssistantSetup({ assistant, assistants, boards, addons, triggers
           onInstructed={() => save({ addon_instructions: instructionsFor(assistant.addons) })}
         />
         <AssistantLead assistant={assistant} assistants={assistants} onChanged={onChanged} />
-        <div className="fact-lines">
-          <p className="word-list">
-            <span className="quiet">triggers</span>
-            <button type="button" className="square quiet" onClick={onAddTrigger} aria-label="add a trigger">
+        <div className="fact">
+          <span className="fact-caption word-list">
+            triggers
+            <button type="button" className="square" onClick={onAddTrigger} aria-label="add a trigger">
               <Icon name="plus" />
             </button>
-          </p>
+          </span>
           <TriggerList triggers={triggers} linkTo={(id) => `?trigger=${id}`} />
         </div>
         {running && (
-          <p className="quiet">
+          <p className="fact-note">
             A change reaches the runs started after it. Pausing it, or taking a board away, stops what running ones
             can do at once.
           </p>
         )}
-        {problem && <p className="quiet">{problem}</p>}
+        {problem && <p className="fact-note">{problem}</p>}
         <p className="word-list">
           <button type="button" className="square quiet" onClick={onRemove}>
             remove {assistant.name}

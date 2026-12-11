@@ -15,8 +15,6 @@
    number of squares tall. */
 .ledger-row {
   display: grid;
-  /* Figures all the same width, so dates and counts line up down the list. */
-  font-variant-numeric: tabular-nums;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--gutter);
   align-items: start;
@@ -62,9 +60,19 @@
   opacity: 0.6;
 }
 
+/* A link inside a cell (an entry a comment is on, a run) reads as the
+   words around it, underlined only when pointed at, as everywhere else. */
+.ledger-cell a.is-underlined:not(:hover) {
+  text-decoration: none;
+}
+
 /* A second, quieter line inside a cell (a description under a name). */
 .ledger-note {
   display: block;
+}
+
+.ledger-note.word-list {
+  display: flex;
 }
 
 /* Fields inside a ledger fill their cell. */

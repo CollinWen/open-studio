@@ -74,6 +74,18 @@ def remove_assistant_triggers(db: Session, assistant: str) -> None:
     db.commit()
 
 
+def forget_board(db: Session, slug: str) -> None:
+    """A board was deleted: take it out of every trigger narrowed to it. One narrowed to that board
+    alone is turned off, so it doesn't widen to all its assistant's boards. Not committed."""
+    for trigger in list_triggers(db):
+        if slug not in trigger.boards:
+            continue
+        trigger.boards = [one for one in trigger.boards if one != slug]
+        if not trigger.boards:
+            trigger.active = False
+        db.add(trigger)
+
+
 def describe_trigger(trigger: AssistantTrigger) -> TriggerOut:
     return TriggerOut(**trigger.model_dump())
 

@@ -10,6 +10,8 @@
  *                                assistants it leads; off, which lead (if
  *                                any) should lead it
  *
+ * Each line is a fact: a small caption over its value.
+ *
  * Used by AssistantSetup. The rules (one lead each, a lead is never led) are
  * the backend's (assistants/lead_rules.py); a refusal shows beside the picks.
  */
@@ -44,79 +46,92 @@ export function AssistantLead({ assistant, assistants, onChanged }: Props) {
 
   if (assistant.led_by) {
     return (
-      <p className="word-list">
-        <span>
-          Led by {lead ? <Link to={pathOf(lead)} className="is-underlined">{lead.name}</Link> : assistant.led_by}
-          {assistant.created_by !== "owner" && <span className="quiet">, which made it</span>}
-        </span>
-        <button type="button" className="square quiet" onClick={() => save({ led_by: "" })}>
-          give back to you
-        </button>
-        {problem && <span className="quiet">{problem}</span>}
-      </p>
+      <div className="fact">
+        <span className="fact-caption">led by</span>
+        <p className="word-list">
+          <span>
+            {lead ? <Link to={pathOf(lead)}>{lead.name}</Link> : assistant.led_by}
+            {assistant.created_by !== "owner" && <span className="quiet">, which made it</span>}
+          </span>
+          <button type="button" className="square quiet" onClick={() => save({ led_by: "" })}>
+            give back to you
+          </button>
+          {problem && <span className="quiet">{problem}</span>}
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="studio-form">
-      <p className="word-list" role="group" aria-label="lead">
-        <span className="quiet">lead</span>
-        <WordChoice label="off" active={!assistant.lead} onPick={() => save({ lead: false })} />
-        <WordChoice label="on" active={assistant.lead} onPick={() => save({ lead: true })} />
-      </p>
+    <>
+      <div className="fact">
+        <span className="fact-caption">lead</span>
+        <p className="word-list" role="group" aria-label="lead">
+          <WordChoice label="off" active={!assistant.lead} onPick={() => save({ lead: false })} />
+          <WordChoice label="on" active={assistant.lead} onPick={() => save({ lead: true })} />
+        </p>
+      </div>
       {assistant.lead ? (
         <>
-          <p className="word-list is-ovals" role="group" aria-label="boards it leads">
-            <span className="quiet">leads</span>
-            {assistant.boards
-              .filter((slug) => slug !== HOME_BOARD)
-              .map((slug) => (
+          <div className="fact">
+            <span className="fact-caption">boards it leads</span>
+            <p className="word-list is-ovals" role="group" aria-label="boards it leads">
+              {assistant.boards
+                .filter((slug) => slug !== HOME_BOARD)
+                .map((slug) => (
+                  <WordChoice
+                    key={slug}
+                    label={slug}
+                    look="oval"
+                    active={assistant.lead_boards.includes(slug)}
+                    onPick={() => save({ lead_boards: toggled(assistant.lead_boards, slug) })}
+                  />
+                ))}
+            </p>
+          </div>
+          <div className="fact">
+            <span className="fact-caption">what it may do there</span>
+            <p className="word-list is-ovals" role="group" aria-label="what it may do">
+              {CAPABILITIES.map((one) => (
                 <WordChoice
-                  key={slug}
-                  label={slug}
+                  key={one}
+                  label={one}
                   look="oval"
-                  active={assistant.lead_boards.includes(slug)}
-                  onPick={() => save({ lead_boards: toggled(assistant.lead_boards, slug) })}
+                  hint={LEAD_CAPABILITIES[one]}
+                  active={assistant.lead_can.includes(one)}
+                  onPick={() => save({ lead_can: toggled(assistant.lead_can, one) })}
                 />
               ))}
-          </p>
-          <p className="word-list is-ovals" role="group" aria-label="what it may do">
-            <span className="quiet">may</span>
-            {CAPABILITIES.map((one) => (
-              <WordChoice
-                key={one}
-                label={one}
-                look="oval"
-                hint={LEAD_CAPABILITIES[one]}
-                active={assistant.lead_can.includes(one)}
-                onPick={() => save({ lead_can: toggled(assistant.lead_can, one) })}
-              />
-            ))}
-          </p>
-          <p className="word-list">
-            <span className="quiet">its assistants</span>
+            </p>
+          </div>
+          <div className="fact">
+            <span className="fact-caption">its assistants</span>
             {leading.length ? (
-              leading.map((one) => (
-                <Link key={one.id} to={pathOf(one)} className="is-underlined">
-                  {one.name}
-                </Link>
-              ))
+              <p className="word-list">
+                {leading.map((one) => (
+                  <Link key={one.id} to={pathOf(one)}>
+                    {one.name}
+                  </Link>
+                ))}
+              </p>
             ) : (
-              <span className="quiet">none yet: it makes them, or you hand them over on their pages</span>
+              <p className="fact-note">None yet: it makes them, or you hand them over on their pages.</p>
             )}
-          </p>
+          </div>
         </>
       ) : (
         leads.length > 0 && (
-          <p className="word-list is-ovals" role="group" aria-label="led by">
-            <span className="quiet">led by</span>
-            {leads.map((one) => (
-              <WordChoice key={one.id} label={one.name} look="oval" active={false} onPick={() => save({ led_by: one.name })} />
-            ))}
-          </p>
+          <div className="fact">
+            <span className="fact-caption">led by</span>
+            <p className="word-list is-ovals" role="group" aria-label="led by">
+              {leads.map((one) => (
+                <WordChoice key={one.id} label={one.name} look="oval" active={false} onPick={() => save({ led_by: one.name })} />
+              ))}
+            </p>
+          </div>
         )
       )}
-      {problem && <p className="quiet">{problem}</p>}
-    </div>
+      {problem && <p className="fact-note">{problem}</p>}
+    </>
   );
 }

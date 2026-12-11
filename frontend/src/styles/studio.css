@@ -1,6 +1,7 @@
 /*
  * Studio: the owner's pieces (features/studio/). The lines of the studio's
- * forms (entry, add-on, assistant with its add-on instructions, token), the
+ * forms (entry, add-on, assistant with its add-on instructions, token), an
+ * assistant's setup facts, "delete" asked in place, the
  * media list editor, an add-on's tools, a token shown whole (once), the cards for assistants and runs, an
  * assistant's and a run's pages, and the settings' model fields.
  *
@@ -66,12 +67,6 @@
   flex: 1;
 }
 
-/* The owner's instructions for one add-on, in the assistant window: a caption over its box. */
-.addon-instructions {
-  display: flex;
-  flex-direction: column;
-}
-
 /* A Composio add-on's tools, under its guide: a line of room above, set off by a faint rule. */
 .addon-tools {
   margin-top: var(--line);
@@ -93,6 +88,12 @@
   line-height: var(--leading-small);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* "delete", asked (DeleteChoice): in a line of words it takes a line of its
+   own, the question and each way to delete in a row. */
+.word-list > .delete-choice {
+  flex-basis: 100%;
 }
 
 /* ---- Cards in the studio's grid views (StudioCard: assistants, runs, boards,
@@ -206,6 +207,27 @@ button.studio-card {
   max-width: var(--thread-width);
 }
 
+/* An assistant's setup and activity: its facts a line apart, each a small
+   caption over its value (.fact, page.css). */
+.setup-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--line);
+}
+
+.setup-facts > p {
+  margin: 0;
+}
+
+.setup-facts input {
+  width: 100%;
+  box-shadow: var(--underline-faint);
+}
+
+.setup-facts input:focus {
+  box-shadow: var(--underline);
+}
+
 /* Several values on their own lines: an assistant's triggers. */
 .fact-lines {
   display: flex;
@@ -243,21 +265,27 @@ button.studio-card {
   margin-bottom: var(--grid-square);
 }
 
-/* In the title field it hangs from the top, at the far right, beside the
-   name; on a phone it sits above the name. */
+/* In the title field it stands just right of the name, a gutter after it,
+   its top level with the top of the name's letters. */
+.title-field-named {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gutter);
+}
+
+.title-field-named .display {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .assistant-glyph.title-field-glyph {
-  grid-column: 11 / -1;
-  grid-row: 1 / span 2;
-  justify-self: end;
   width: calc(8 * var(--grid-square));
   height: calc(8 * var(--grid-square));
 }
 
 @media (max-width: 720px) {
   .assistant-glyph.title-field-glyph {
-    grid-column: 1 / -1;
-    grid-row: auto;
-    justify-self: start;
-    margin-bottom: var(--grid-square);
+    width: calc(4 * var(--grid-square));
+    height: calc(4 * var(--grid-square));
   }
 }

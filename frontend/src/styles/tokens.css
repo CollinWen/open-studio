@@ -36,7 +36,7 @@
      brief, a text card's title); display for one title per page. The
      larger sizes are set light: size, not weight, makes the hierarchy.
      Every leading is a whole number of squares. */
-  --size-small: 11px;
+  --size-small: 12px;
   /* Small type keeps the body's line, so every line of words, any size,
      sits on the graph paper. */
   --leading-small: var(--line);
@@ -93,9 +93,10 @@
   --underline: inset 0 -1px 0 var(--ink);
   --underline-faint: inset 0 -1px 0 var(--ink-faint);
 
-  /* How many of its large lines a board's brief shows before "read all"
-     (as many as fit its title field). */
-  --brief-lines: 5;
+  /* How many of its large lines a board's brief shows before "read all":
+     on a wide screen as many as fit its title field (BoardBrief measures),
+     on a phone, where the field grows with it, five. */
+  --brief-lines: none;
 
   /* Write-ups: running text keeps a readable measure (about 60 characters);
      the whole write-up, its columns and rules included, keeps a page width. */
@@ -191,5 +192,6 @@
     --header-height: calc(2 * var(--line));
     --title-field-height: auto;
     --field-width: calc(12 * var(--grid-square));
+    --brief-lines: 5;
   }
 }

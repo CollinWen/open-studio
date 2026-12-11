@@ -3,7 +3,9 @@
  * under its name (StudioPage sets "assistant · when it started" as the intro).
  * The control band links to its assistant's page and, when the assistant left one,
  * to its harness's own session to watch how it worked (the assistant sets that
- * link, so the site it goes to is written beside it). Then a narrow column
+ * link, so the site it goes to is written beside it), and deletes the run
+ * (DeleteChoice: keeping what it added, or deleting that too; a live run is
+ * stopped first). Then a narrow column
  * of facts (assistant, id, who started it, state, its status while live, when it started and ends,
  * boards, add-ons, and where its sandbox was started) beside a wide one to
  * read: its task (the owner's note, or what set it off), the assistant's summary,
@@ -16,9 +18,9 @@
  */
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { fetchComments } from "../../api/commentsApi";
-import { fetchRunNotes } from "../../api/runsApi";
+import { deleteRun, fetchRunNotes } from "../../api/runsApi";
 import { ControlBand } from "../../components/ControlBand";
 import { LabelRow } from "../../components/LabelRow";
 import { PlainText } from "../../components/PlainText";
@@ -32,6 +34,7 @@ import { describeRunState, isLive } from "./describeRunState";
 import { formatMoment } from "./formatRunName";
 import { linkSite } from "./linkSite";
 import { CommentList } from "./CommentList";
+import { DeleteChoice } from "./DeleteChoice";
 
 /** "you", or the trigger that started it and how many hand-offs deep it is. */
 function describeStarter(run: Run) {
@@ -40,7 +43,15 @@ function describeStarter(run: Run) {
   return `${what} (a trigger, hand-off ${run.depth})`;
 }
 
-export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
+interface Props {
+  run: Run;
+  entries: Entry[];
+  /** Called once the run has been deleted, before going back to the runs. */
+  onDeleted: () => void;
+}
+
+export function RunDetail({ run, entries, onDeleted }: Props) {
+  const navigate = useNavigate();
   const [notes, setNotes] = useState<RunNote[]>([]);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const assistants = useAssistantDirectory();
@@ -54,12 +65,17 @@ export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
       .catch(() => setComments([]));
   }, [run.id]);
 
+  const remove = (withWhatItAdded: boolean) => () =>
+    deleteRun(run.id, withWhatItAdded).then(() => {
+      onDeleted();
+      navigate("/studio/runs", { replace: true });
+    });
+  const addedSomething = run.added.length > 0 || run.comments > 0;
+
   const facts: [string, ReactNode][] = [
     [
       "Assistant",
-      <Link to={`/studio/assistants/${run.assistant_id}`} className="is-underlined">
-        {run.assistant}
-      </Link>,
+      <Link to={`/studio/assistants/${run.assistant_id}`}>{run.assistant}</Link>,
     ],
     ["Run", run.id],
     ["Started by", describeStarter(run)],
@@ -91,6 +107,17 @@ export function RunDetail({ run, entries }: { run: Run; entries: Entry[] }) {
             ) : (
               <span className="quiet">no session link left</span>
             )}
+            <DeleteChoice
+              question={isLive(run) ? "Stop and delete this run?" : "Delete this run?"}
+              options={
+                addedSomething
+                  ? [
+                      { label: "keep what it added", onPick: remove(false) },
+                      { label: "delete what it added too", onPick: remove(true) },
+                    ]
+                  : [{ label: "delete it", onPick: remove(false) }]
+              }
+            />
           </div>
         }
       />
