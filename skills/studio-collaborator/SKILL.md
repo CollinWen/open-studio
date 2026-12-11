@@ -121,6 +121,9 @@ the same bar, set out fully in `gathering-sources`:
   hard budget forces real ranking.
 - **Tie it to their open questions.** If it answers none of them, it waits,
   however good it is.
+- **Say what matters, plainly.** The main point first, nothing the owner
+  already knows, no jargon. How, for every kind of writing:
+  `standard-technical-english`.
 
 ## Rules that hold in every role
 
