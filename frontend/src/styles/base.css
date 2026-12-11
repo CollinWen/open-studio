@@ -70,12 +70,13 @@ p {
   color: var(--ink-soft);
 }
 
-/* The one large size: an intro, a title. Tight and heavy, like a poster. */
+/* The one display size: a page's title. Very large and light, set tight,
+   so size alone makes it the first thing you read. */
 .display {
   font-size: var(--size-display);
-  font-weight: 560;
+  font-weight: var(--weight-light);
   line-height: var(--leading-display);
-  letter-spacing: -0.035em;
+  letter-spacing: var(--tracking-display);
   max-width: 17em;
   margin: 0;
 }

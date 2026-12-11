@@ -3,11 +3,10 @@
  * home board (the owner's own collection); every other board has its own
  * address and shows only its own entries, tags and time, so spaces never mix.
  *
- * Laid out as labeled rows: first the browse panel (boards, view, tags,
- * time: every way to move around, in one block), then the work, as medium
- * pictures by default, or small or large ones, or rows. There is no intro
- * above: the board's brief (its description, or a picked tag's) is the
- * head of the work, across the top (BoardBrief), with the pinned entries under it; a board
+ * Laid out as labeled rows: first the browse panel (the boards' index, then
+ * the board's title field: its name set large beside its brief, BoardBrief,
+ * then view, tags, time), then the work, as medium pictures by default, or
+ * small or large ones, or rows, the pinned entries first; a board
  * with nothing on it yet (or a search with no match) still shows its brief,
  * with a line saying so under it. A picked
  * tag or span of months highlights its entries in whichever view is showing.
@@ -79,11 +78,19 @@ export function BoardPage() {
   const current = boards?.find((candidate) => candidate.slug === board);
   const activeTag = tags.find((candidate) => candidate.name === tag);
   const boardBrief = board === HOME_BOARD ? HOME_INTRO : current?.description || current?.name || "";
-  const brief = tag ? (
-    <BoardBrief label={`tagged “${tag}”`} text={activeTag?.description || `Everything tagged “${tag}” stands out.`} />
+  const boardNumber = String((boards?.findIndex((candidate) => candidate.slug === board) ?? 0) + 1).padStart(2, "0");
+  const count = collection.loading ? undefined : collection.entries?.length;
+  const facts = [`board ${boardNumber}`, count === undefined ? "" : `${count} entries`].filter(Boolean);
+  const brief = current && (tag ? (
+    <BoardBrief
+      name={tag}
+      label={`tagged, on ${current.name.toLowerCase()}`}
+      text={activeTag?.description || `Everything tagged “${tag}” stands out.`}
+      facts={facts}
+    />
   ) : (
-    boardBrief && <BoardBrief label="about this board" text={boardBrief} />
-  );
+    <BoardBrief name={current.name} label="about this board" text={boardBrief} facts={facts} />
+  ));
   // Kept stable between renders so the views don't redo work on every hover.
   const shown = useMemo(() => entries && sortEntries(entries, sort), [entries, sort]);
   const highlight = useMemo(() => ({ tag, range }), [tag, range]);
@@ -102,21 +109,20 @@ export function BoardPage() {
           board={board}
           tags={tags}
           entries={collection.entries ?? []}
-          count={collection.loading ? undefined : collection.entries?.length}
+          count={count}
           browse={browse}
-        />
+        >
+          {brief}
+        </BrowsePanel>
         {/* While another board loads, the one on screen fades out; the new one fades in whole. */}
         <LabelRow wide className={collection.switching ? "is-leaving" : undefined}>
           {!shown && <LoadingMark />}
           <div key={collection.entriesBoard ?? ""} className="board-work">
             {drawn && view === "rows" && (
-              <>
-                {brief}
-                {drawn.length > 0 && <EntryRows entries={drawn} highlight={highlight} arriveOrder={collection.orderOf} />}
-              </>
+              drawn.length > 0 && <EntryRows entries={drawn} highlight={highlight} arriveOrder={collection.orderOf} />
             )}
             {drawn && view !== "rows" && (
-              <EntryGrid entries={drawn} highlight={highlight} size={view} arriveOrder={collection.orderOf} lead={brief} />
+              <EntryGrid entries={drawn} highlight={highlight} size={view} arriveOrder={collection.orderOf} />
             )}
             {/* An empty board still says what it's for (its brief), then that nothing is on it yet. */}
             {shown?.length === 0 && <p className="quiet">{query ? "Nothing matches that." : "Nothing here yet."}</p>}

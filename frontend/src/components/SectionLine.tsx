@@ -1,9 +1,10 @@
 /**
  * SectionLine: the first line of a page's controls, naming what you're
- * looking at, as a line of larger words: the boards on a board page, the
- * studio's lists. The current one sits on a solid square of the accent, in
- * paper-colored type; a count (or a few words), when given, follows in
- * brackets. A section may be a mark instead of a word (the studio's
+ * looking at, as a numbered index (01 home, 02 bread, ...), like the
+ * section numbers of a printed grid: the boards on a board page, the
+ * studio's lists. The current one is in full ink with its number in the
+ * accent; the rest are soft. A count (or a few words), when given, follows
+ * in brackets. A section may be a mark instead of a word (the studio's
  * settings cog, last on its line), named for screen readers by `name`.
  * Each word is a link, so every section has its own address. `label` is not shown; screen readers hear it as the line's name.
  *
@@ -39,7 +40,7 @@ export function SectionLine({ label, sections, current, rule = "single", childre
   return (
     <LabelRow rule={rule === "none" ? undefined : rule} className="section-row">
       <nav className="word-list section-line" aria-label={label}>
-        {sections.map((section) => (
+        {sections.map((section, index) => (
           <Link
             key={section.key}
             to={section.to}
@@ -48,6 +49,11 @@ export function SectionLine({ label, sections, current, rule = "single", childre
             aria-label={section.name}
             title={section.name}
           >
+            {!section.name && (
+              <span className="section-number" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+            )}
             {section.label}
             {section.count !== undefined && <span className="section-count"> ({section.count})</span>}
           </Link>

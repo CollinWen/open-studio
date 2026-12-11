@@ -1,12 +1,13 @@
 /**
  * BrowsePanel: every way to move around a board, above the work, in the
  * shape every page shares (components/SectionLine + ControlBand), right
- * under the header's rule (a board has no intro; its brief heads its work):
+ * under the running head:
  *
- *   the boards, as larger words; the one you're in sits on the accent,
- *   with its entry count in brackets. Each is its own page, so spaces never
+ *   the boards, as a small numbered index; the one you're in is in full
+ *   ink, its number in the accent, with its entry count in brackets. Each is its own page, so spaces never
  *   mix. Switching keeps the view and drops what you'd picked. (Which assistants
  *   work on a board is on their pages in the studio, not here.)
+ *   then the board's title field (children: its name and brief, BoardBrief),
  *   then the band: search, picture sizes / rows, sort, clear; and a caret
  *   that opens the board's tags (each in an oval; pick one to highlight
  *   it) and a slider over the months that have entries.
@@ -16,7 +17,7 @@
  * and entries it shows. Every pick lives in the URL (useBrowseParams).
  */
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { ControlBand } from "../../components/ControlBand";
 import { LabelRow } from "../../components/LabelRow";
 import { SectionLine } from "../../components/SectionLine";
@@ -38,9 +39,11 @@ interface Props {
   /** How many entries the board holds; left out until every page is in. */
   count?: number;
   browse: ReturnType<typeof useBrowseParams>;
+  /** The board's title field, between its index and its controls. */
+  children?: ReactNode;
 }
 
-export function BrowsePanel({ boards, board, tags, entries, count, browse }: Props) {
+export function BrowsePanel({ boards, board, tags, entries, count, browse, children }: Props) {
   const months = useMemo(() => countMonths(entries), [entries]);
   const keepView = browse.view === DEFAULT_VIEW ? "" : `?view=${browse.view}`;
   const sections = boards.map((candidate) => ({
@@ -53,6 +56,7 @@ export function BrowsePanel({ boards, board, tags, entries, count, browse }: Pro
   return (
     <section className="browse-panel">
       <SectionLine label="Boards" sections={sections} current={board} rule="none" />
+      {children}
       <ControlBand
         label="View and filters"
         rememberAs="board-filters-open"

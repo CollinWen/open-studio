@@ -1,8 +1,11 @@
 /**
- * SiteHeader: the top line of every page, drawn once by App so it stays
- * while pages change and load. It sticks to the top of the screen on solid
- * paper (the graph paper doesn't run under it), closed by the double rule
- * that separates it from the page. Scrolling down, it slides out of the
+ * SiteHeader: the running head, the top line of every page, drawn once by
+ * App so it stays while pages change and load. Like the running head of a
+ * printed grid, its few small words sit on the page's own columns: my name
+ * on column 1, "about" on column 4 (where an entry's reading starts), the
+ * studio on the far right; so the head and the page under it share edges.
+ * It sticks to the top of the screen on solid paper (the graph paper
+ * doesn't run under it), closed by a hairline. Scrolling down, it slides out of the
  * way; scrolling up, or moving the pointer up to where it sits, brings it
  * back (useHiddenWhileScrollingDown). It also comes back whenever a word
  * in it has the keyboard's focus. On the left, my name (which goes
@@ -38,15 +41,15 @@ export function SiteHeader() {
 
   return (
     <header ref={header} className={hidden ? "site-header is-hidden" : "site-header"}>
-      <nav className="site-nav">
-        <Link to="/" className="site-name">
-          Collin Wen
-        </Link>
+      <Link to="/" className="site-name">
+        Collin Wen
+      </Link>
+      <nav className="site-nav site-nav-pages">
         <NavLink to="/about" className={navWord}>
           about
         </NavLink>
       </nav>
-      <nav className="site-nav" aria-label="studio">
+      <nav className="site-nav site-nav-studio" aria-label="studio">
         <NavLink to="/studio" className={navWord}>
           {isOwner ? "studio" : "owner"}
         </NavLink>

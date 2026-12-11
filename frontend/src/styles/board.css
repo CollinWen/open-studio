@@ -135,11 +135,6 @@
   align-items: start;
 }
 
-/* The board's brief heads the grid across every column, above the cards. */
-.entry-grid-lead {
-  grid-column: 1 / -1;
-}
-
 .entry-grid-small {
   --grid-columns: 6;
 }
@@ -187,8 +182,7 @@
    whole number of squares. Its picture runs to the frame's edges; its words
    sit one square in from them. Cards sit a card gap apart, down the columns
    as across them. */
-.entry-card,
-.board-brief {
+.entry-card {
   display: block;
   margin-bottom: var(--card-gap);
   outline: var(--rule-faint);
@@ -231,7 +225,16 @@
 
 .entry-card .entry-card-title {
   padding-top: var(--grid-square);
-  font-weight: 500;
+  font-weight: var(--weight-strong);
+}
+
+/* The card's caption (marks, kind, date) and "why it's here" are small,
+   so the title is the one thing on a card that reads at body size or more. */
+.entry-card-meta {
+  font-size: var(--size-small);
+  letter-spacing: var(--tracking-small);
+  line-height: var(--leading-small);
+  font-variant-numeric: tabular-nums;
 }
 
 /* A margin, not padding: the last line is often the clipped "why it's here",
@@ -250,9 +253,9 @@
 
 .entry-card.is-text .entry-card-title {
   font-size: var(--size-large);
-  line-height: calc(1.5 * var(--line));
-  font-weight: 560;
-  letter-spacing: -0.01em;
+  line-height: var(--leading-large);
+  font-weight: var(--weight-light);
+  letter-spacing: var(--tracking-large);
   padding-bottom: calc(var(--line) / 2);
 }
 
@@ -279,7 +282,9 @@
 /* "Why it's here", cut off after three lines in the grid. (Needs the extra
    .entry-card so it beats the display: block rule above.) */
 .entry-card .entry-card-why {
+  margin-top: calc(var(--line) / 2);
   font-size: var(--size-small);
+  letter-spacing: var(--tracking-small);
   line-height: var(--leading-small);
   color: var(--ink-soft);
   display: -webkit-box;
@@ -288,32 +293,68 @@
   overflow: hidden;
 }
 
-/* ---- A board's brief (features/grid/BoardBrief.tsx): across the top ----
-   Set apart from the cards under it: it spans every column, its frame is
-   drawn in full ink rather than faintly, its label is in the accent, and
-   its words are set large, to a reading measure. */
+/* ---- A board's title field (features/grid/BoardBrief.tsx) ----
+   The way a printed grid opens a section: the name very large and light on
+   columns 1 to 6, its facts small under it, the brief in the large size on
+   columns 7 to 12 under a small caption. The field is always the same
+   height (the hang line), so every board's work starts at the same depth;
+   the brief is cut to fit, and "read all" lets it run on. */
+/* Its height is fixed at the hang line (the brief is cut to fit), unless
+   "read all" opened it. The field's grid and padding are .title-field's. */
 .board-brief {
+  grid-template-rows: 1fr;
+  height: var(--title-field-height);
+}
+
+.board-brief.is-open {
+  height: auto;
+}
+
+.board-brief-name {
+  grid-column: 1 / 7;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.board-brief-name .display {
+  overflow-wrap: anywhere;
+}
+
+.board-brief-facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: var(--size-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.board-brief-about {
+  grid-column: 7 / -1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: var(--grid-square) var(--grid-square) var(--line);
-  margin-bottom: var(--line);
-  outline-color: var(--ink);
+  min-width: 0;
+  /* Its caption hangs from the field's top, level with the top of the name. */
+  padding-top: var(--grid-square);
 }
 
 .board-brief-label {
   font-size: var(--size-small);
+  letter-spacing: var(--tracking-small);
   line-height: var(--leading-small);
-  color: var(--accent);
+  color: var(--ink-soft);
 }
 
 .board-brief-text {
   margin: 0;
-  max-width: var(--brief-measure);
   font-size: var(--size-large);
-  line-height: calc(1.5 * var(--line));
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  line-height: var(--leading-large);
+  font-weight: var(--weight-light);
+  letter-spacing: var(--tracking-large);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--brief-lines);
@@ -327,6 +368,18 @@
 
 .board-brief-more {
   margin-top: var(--grid-square);
+  font-size: var(--size-small);
+}
+
+@media (max-width: 720px) {
+  .board-brief {
+    height: auto;
+  }
+
+  .board-brief-name,
+  .board-brief-about {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Switching boards: the one on screen fades out while the next loads, then
