@@ -18,6 +18,9 @@ export const SWEEP_STEPS = 48;
 /** Below this many pixels a glyph is drawn in its small cut: fewer, bolder lines. */
 export const SMALL_GLYPH_PIXELS = 48;
 
+/** A glyph is drawn once it's within this much of the screen (CSS margin), so it's ready as you scroll to it. */
+export const GLYPH_NEAR_SCREEN_MARGIN = "400px";
+
 /**
  * The family tones, earth pigments as oklch lightness, chroma and hue: ochre,
  * clay, terracotta, moss, sage, teal, slate, indigo, plum, rose. A family
