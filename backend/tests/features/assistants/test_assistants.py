@@ -138,3 +138,16 @@ def test_the_owner_exports_every_assistant_as_yaml_without_tokens(client):
         '    addons: ["web"]',
         '    addon_instructions: {"web": "Cite pages."}',
     ]
+
+
+def test_the_list_can_leave_out_manifests(client):
+    name = f"m-{uuid.uuid4().hex[:8]}"
+    body = {"name": name, "manifest": "Objective: a long standing job.", "boards": []}
+    assert client.post("/api/assistants", json=body, headers=OWNER_HEADERS).status_code == 200
+
+    full = {a["name"]: a for a in client.get("/api/assistants", headers=OWNER_HEADERS).json()}
+    assert full[name]["manifest"] == "Objective: a long standing job."
+    listed = {a["name"]: a for a in client.get("/api/assistants?manifests=false", headers=OWNER_HEADERS).json()}
+    assert "manifest" not in listed[name]
+    assert {key: value for key, value in full[name].items() if key != "manifest"} == listed[name]
+    assert client.get(f"/api/assistants/{name}", headers=OWNER_HEADERS).json()["manifest"] == "Objective: a long standing job."

@@ -1,6 +1,7 @@
 /**
  * Calls to the backend's assistant endpoints (backend/app/features/assistants/routes.py):
- * every assistant and what it's doing (anyone), and, for the owner, adding,
+ * every assistant and what it's doing (anyone; without manifests), one
+ * assistant's manifest, and, for the owner, adding,
  * changing (description, manifest, boards, skills, add-ons and the
  * instructions for each), its triggers (what starts a run for it on its own),
  * pausing and removing assistants, and every assistant as assistants.yaml. Assistants have no token of
@@ -10,7 +11,12 @@
 import type { Assistant, Trigger, TriggerSettings } from "../types/assistant";
 import { backendRequest } from "./backendRequest";
 
-export const fetchAssistants = () => backendRequest<Assistant[]>("/api/assistants");
+/** Every assistant, without manifests (they're long; an assistant's page reads its own with fetchManifest). */
+export const fetchAssistants = () => backendRequest<Assistant[]>("/api/assistants?manifests=false");
+
+/** One assistant's manifest: its standing job, in the owner's words. */
+export const fetchManifest = (name: string) =>
+  backendRequest<{ manifest: string }>(assistantPath(name)).then((assistant) => assistant.manifest);
 
 export interface AssistantSettings {
   description: string;
