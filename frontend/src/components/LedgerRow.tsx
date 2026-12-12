@@ -1,6 +1,6 @@
 /**
  * LedgerRow: one line of a Ledger, one cell per column. Given `to`, the
- * whole line is a link (its second cell underlines on hover). Extra classes
+ * whole line is a link (shaded as one when pointed at). Extra classes
  * fade it (.is-faded) or let it rise in (.is-arriving, with --arrive-order).
  */
 

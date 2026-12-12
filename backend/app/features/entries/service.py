@@ -22,7 +22,7 @@ through this file, never through the database directly.
 from datetime import datetime, timezone
 
 from sqlalchemy import and_, or_
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, select
 
 from app.auth.viewer import Viewer
 from app.features.boards import service as boards_service
@@ -127,15 +127,14 @@ def _fire_entry_triggers(db: Session, entry: Entry) -> None:
     trigger_firing.fire_for_entry(db, entry.board, entry.id, entry.title, entry.tags, entry.added_by, entry.run_id)
 
 
-def list_entry_ids_added_in_run(db: Session, run_id: str) -> list[str]:
-    """The entries a run added, oldest first (for the run's record)."""
-    query = select(Entry.id).where(Entry.run_id == run_id).order_by(Entry.created_at)
-    return list(db.exec(query))
-
-
-def last_added_in_run(db: Session, run_id: str) -> datetime | None:
-    """When a run last added an entry, if it added any."""
-    return db.exec(select(func.max(Entry.created_at)).where(Entry.run_id == run_id)).one()
+def list_entries_added_in_runs(db: Session, run_ids: list[str]) -> dict[str, list[tuple[str, datetime]]]:
+    """The entries each run added (id and when), oldest first, in one query (for the runs' records);
+    runs that added none are left out."""
+    query = select(Entry.run_id, Entry.id, Entry.created_at).where(col(Entry.run_id).in_(run_ids)).order_by(Entry.created_at)
+    added: dict[str, list[tuple[str, datetime]]] = {}
+    for run_id, entry_id, created_at in db.exec(query):
+        added.setdefault(run_id, []).append((entry_id, created_at))
+    return added
 
 
 def update_entry(db: Session, entry: Entry, changes: EntryUpdate, viewer: Viewer) -> Entry:
@@ -203,6 +202,39 @@ def describe_entry_reading(entry: Entry) -> EntryReading:
 def delete_entry(db: Session, entry: Entry) -> None:
     db.delete(entry)
     db.commit()
+
+
+def move_board_entries(db: Session, from_board: str, to_board: str) -> int:
+    """Move every entry on one board to another (a board being deleted, its work kept). Not committed."""
+    entries = list(db.exec(select(Entry).where(Entry.board == from_board)))
+    for entry in entries:
+        entry.board = to_board
+        db.add(entry)
+    return len(entries)
+
+
+def delete_board_entries(db: Session, board: str) -> int:
+    """Delete every entry on a board, with their comments and links. Not committed."""
+    return _delete_all(db, select(Entry).where(Entry.board == board))
+
+
+def unlink_run_entries(db: Session, run_id: str) -> None:
+    """Forget which run added these entries (a run being deleted, what it added kept). Not committed."""
+    for entry in db.exec(select(Entry).where(Entry.run_id == run_id)):
+        entry.run_id = None
+        db.add(entry)
+
+
+def delete_run_entries(db: Session, run_id: str) -> int:
+    """Delete every entry a run added, with their comments and links. Not committed."""
+    return _delete_all(db, select(Entry).where(Entry.run_id == run_id))
+
+
+def _delete_all(db: Session, query) -> int:
+    entries = list(db.exec(query))
+    for entry in entries:
+        db.delete(entry)
+    return len(entries)
 
 
 def _check_can_add_to_board(db: Session, viewer: Viewer, slug: str) -> None:

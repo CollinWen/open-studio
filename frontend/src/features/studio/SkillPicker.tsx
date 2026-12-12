@@ -3,7 +3,7 @@
  * assistant's skills, as ovals, from the skills the studio can give (read from
  * the assistant resources). Pointing at one shows what it's for. A skill the
  * assistant still has but the assistant resources no longer hold shows as "gone",
- * picked, so one click takes it off. The two every run gets anyway
+ * picked, so one click takes it off. Set as a fact: a small caption over the ovals. The two every run gets anyway
  * (open-studio, studio-collaborator) aren't offered; a quiet note says so.
  *
  * A long catalog (more than SHOW_ALL_UP_TO) isn't laid out in full: the
@@ -54,9 +54,9 @@ export function SkillPicker({ picked, onChange }: Props) {
   const shown = long ? [...offered.filter((skill) => picked.includes(skill.name)), ...matching.slice(0, MATCHES_SHOWN)] : offered;
 
   return (
-    <>
+    <div className="fact">
+      <span className="fact-caption">skills</span>
       <p className="word-list is-ovals" role="group" aria-label="skills">
-        <span className="quiet">skills</span>
         {!catalog && !problem && <LoadingWord>reading</LoadingWord>}
         {problem && <span className="quiet">{problem}</span>}
         {shown.map((skill) => (
@@ -87,7 +87,7 @@ export function SkillPicker({ picked, onChange }: Props) {
           )}
         </p>
       )}
-      <p className="quiet">Every run also gets {CORE_SKILLS.join(" and ")}.</p>
-    </>
+      <p className="fact-note">Every run also gets {CORE_SKILLS.join(" and ")}.</p>
+    </div>
   );
 }

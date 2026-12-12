@@ -13,7 +13,8 @@
  *              comments (AssistantActivity)
  *
  * Used by StudioPage, which loads the assistants, boards, add-ons and runs;
- * this loads the assistant's triggers. Looks: .assistant-layout in
+ * this loads the assistant's triggers and its own runs (useAssistantRuns:
+ * the studio's list holds only the newest of everyone's). Looks: .assistant-layout in
  * styles/studio.css.
  */
 
@@ -32,6 +33,7 @@ import { AssistantManifest } from "./AssistantManifest";
 import { AssistantSetup } from "./AssistantSetup";
 import { AssistantWindows } from "./AssistantWindows";
 import { liveRunsOf } from "./describeAssistantNow";
+import { useAssistantRuns } from "./useAssistantRuns";
 import { useAssistantWindowParam } from "./useAssistantWindowParam";
 
 interface Props {
@@ -48,8 +50,8 @@ export function AssistantDetail({ assistant, assistants, boards, addons, runs, o
   const navigate = useNavigate();
   const [triggers, setTriggers] = useState<Trigger[]>([]);
   const [message, setMessage] = useState("");
-  const itsRuns = runs.filter((run) => run.assistant_id === assistant.id);
-  const live = liveRunsOf(assistant, runs);
+  const itsRuns = useAssistantRuns(assistant.name, runs, assistant.id) ?? [];
+  const live = liveRunsOf(assistant, itsRuns);
 
   const loadTriggers = () => fetchTriggers(assistant.name).then(setTriggers).catch(() => setTriggers([]));
   useEffect(() => {

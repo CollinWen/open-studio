@@ -2,18 +2,18 @@
  * CommentForm: the owner's field for writing on an entry's thread: a
  * TextEditor and its main button ("comment", or "reply" under a comment).
  * ⌘/Ctrl Enter sends it too. Clears itself once sent. Typing "@" offers the
- * active assistants, so a comment can address one: a mention, which may
- * start a run for it.
+ * active assistants, each with what it's for, so a comment can address one:
+ * a mention, which may start a run for it.
  *
  * Used by EntryComments, once at the foot of the thread and under any
  * comment being replied to.
  */
 
-import { useEffect, useState, type FormEvent } from "react";
-import { fetchAssistants } from "../../api/assistantsApi";
+import { useState, type FormEvent } from "react";
 import { addComment } from "../../api/commentsApi";
 import { LoadingWord } from "../../components/LoadingWord";
 import { TextEditor } from "../../components/TextEditor";
+import { useAssistantDirectory } from "./useAssistantDirectory";
 
 interface Props {
   entryId: string;
@@ -24,12 +24,9 @@ interface Props {
 }
 
 export function CommentForm({ entryId, replyTo, onSent, onCancel }: Props) {
-  const [names, setNames] = useState<string[]>([]);
-  useEffect(() => {
-    fetchAssistants()
-      .then((assistants) => setNames(assistants.filter((assistant) => assistant.active).map((assistant) => assistant.name)))
-      .catch(() => setNames([]));
-  }, []);
+  const mentions = useAssistantDirectory()
+    .filter((assistant) => assistant.active)
+    .map((assistant) => ({ name: assistant.name, note: assistant.description }));
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
@@ -56,7 +53,7 @@ export function CommentForm({ entryId, replyTo, onSent, onCancel }: Props) {
         value={text}
         onChange={setText}
         rows={2}
-        mentions={names}
+        mentions={mentions}
         autoFocus={replyTo !== undefined}
         placeholder={replyTo ? "your answer" : "a comment, for you and the assistants"}
       />

@@ -9,21 +9,25 @@
  * A new entry goes into the board you were looking at (/b/<slug>, or home)
  * unless you pick another. Mounted once for the whole site in App.tsx, and
  * only for the owner.
- * After a save it tells the open page to reload (entrySavedEvent).
+ * After a save it tells the open page to reload (entrySavedEvent); after a
+ * delete too, or, if the page was the deleted entry's own, goes to its board.
+ * The form itself is loaded only when it first opens, so visitors never
+ * download it.
  */
 
-import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { fetchBoards } from "../../api/boardsApi";
 import { fetchEntry } from "../../api/entriesApi";
 import { isOwnerSignedIn } from "../../api/ownerSignIn";
 import { LoadingWord } from "../../components/LoadingWord";
 import { PaperWindow } from "../../components/PaperWindow";
 import type { Board, Entry } from "../../types/entry";
-import { HOME_BOARD } from "../grid/boardPath";
-import { EntryForm } from "./EntryForm";
+import { boardPath, HOME_BOARD } from "../grid/boardPath";
 import { announceEntrySaved } from "./entrySavedEvent";
 import { useEntryFormParam } from "./useEntryFormParam";
+
+const EntryForm = lazy(() => import("./EntryForm").then((form) => ({ default: form.EntryForm })));
 
 export function EntryFormModal() {
   const { isAdding, editId, closeEntryForm } = useEntryFormParam();
@@ -31,7 +35,15 @@ export function EntryFormModal() {
   const [shown, setShown] = useState<{ entry: Entry | null } | null>(null);
   const isOpen = isOwnerSignedIn() && (isAdding || editId !== null);
   const [boards, setBoards] = useState<Board[]>([]);
-  const pageBoard = useLocation().pathname.match(/^\/b\/([^/]+)/)?.[1] ?? HOME_BOARD;
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const pageBoard = pathname.match(/^\/b\/([^/]+)/)?.[1] ?? HOME_BOARD;
+
+  const afterDelete = (entry: Entry) => {
+    if (pathname === `/entry/${entry.id}`) return navigate(boardPath(entry.board), { replace: true });
+    announceEntrySaved();
+    closeEntryForm();
+  };
 
   useEffect(() => {
     if (isOpen) fetchBoards().then(setBoards).catch(console.error);
@@ -55,17 +67,20 @@ export function EntryFormModal() {
     >
       {isOpen && !shown && <LoadingWord />}
       {shown && (
-        <EntryForm
-          key={shown.entry?.id ?? "new"}
-          editing={shown.entry}
-          boards={boards}
-          defaultBoard={pageBoard}
-          onSaved={() => {
-            announceEntrySaved();
-            closeEntryForm();
-          }}
-          onCancel={closeEntryForm}
-        />
+        <Suspense fallback={<LoadingWord />}>
+          <EntryForm
+            key={shown.entry?.id ?? "new"}
+            editing={shown.entry}
+            boards={boards}
+            defaultBoard={pageBoard}
+            onSaved={() => {
+              announceEntrySaved();
+              closeEntryForm();
+            }}
+            onCancel={closeEntryForm}
+            onDeleted={() => shown.entry && afterDelete(shown.entry)}
+          />
+        </Suspense>
       )}
     </PaperWindow>
   );

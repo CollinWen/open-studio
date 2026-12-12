@@ -1,6 +1,6 @@
 /**
  * EntryForm: write a new entry or edit an existing one. Plain text fields,
- * no boxes; "why it's here" is a TextEditor, so it takes markdown and links.
+ * no boxes; "why it's here" is a TextEditor (plain text; web addresses become links).
  * Leaving tags blank asks the backend to suggest them.
  *
  * A new entry asks only for the essentials (a title, a link, why it's here,
@@ -10,14 +10,14 @@
  * fields are still empty and adds the link's pictures (see LinkCaptureField).
  *
  * The last line holds the buttons: "add" (or "save" when editing), a solid
- * ink square, and "cancel".
+ * ink square, "cancel", and when editing "delete" (asked once more first).
  *
  * Saving can take a few seconds: the backend generates tags and an
  * embedding before it replies.
  */
 
 import { useState } from "react";
-import { createEntry, updateEntry } from "../../api/entriesApi";
+import { createEntry, deleteEntry, updateEntry } from "../../api/entriesApi";
 import { LoadingWord } from "../../components/LoadingWord";
 import { TextEditor } from "../../components/TextEditor";
 import { WordChoice } from "../../components/WordChoice";
@@ -32,6 +32,8 @@ interface Props {
   defaultBoard: string;
   onSaved: () => void;
   onCancel: () => void;
+  /** Called once an entry being edited has been deleted. */
+  onDeleted?: () => void;
 }
 
 const SAVING = "saving, suggesting tags…";
@@ -39,11 +41,17 @@ const KINDS = ["note", "link", "project", "photo", "video", "book", "artwork", "
 const VISIBILITIES: Visibility[] = ["private", "unlisted", "public"];
 const PIN_CHOICES = ["in order", "pinned"] as const;
 
-export function EntryForm({ editing, boards, defaultBoard, onSaved, onCancel }: Props) {
+export function EntryForm({ editing, boards, defaultBoard, onSaved, onCancel, onDeleted }: Props) {
   const [draft, setDraft] = useState<EntryDraft>(() => draftFrom(editing, defaultBoard));
   const [tagText, setTagText] = useState(editing?.tags.join(", ") ?? "");
   const [status, setStatus] = useState("");
   const [showMore, setShowMore] = useState(editing !== null);
+
+  const remove = (entry: Entry) =>
+    window.confirm(`Delete "${entry.title}", with its comments and links? This can't be undone.`) &&
+    deleteEntry(entry.id)
+      .then(() => onDeleted?.())
+      .catch((error) => setStatus(error instanceof Error ? error.message : String(error)));
 
   const set = <K extends keyof EntryDraft>(field: K, value: EntryDraft[K]) =>
     setDraft((current) => ({ ...current, [field]: value }));
@@ -173,6 +181,11 @@ export function EntryForm({ editing, boards, defaultBoard, onSaved, onCancel }: 
         <button type="button" className="square quiet" onClick={onCancel}>
           cancel
         </button>
+        {editing && (
+          <button type="button" className="square quiet" onClick={() => remove(editing)}>
+            delete
+          </button>
+        )}
         {status === SAVING ? <LoadingWord>{status}</LoadingWord> : <span className="quiet">{status}</span>}
       </p>
     </form>

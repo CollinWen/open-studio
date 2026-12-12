@@ -66,7 +66,7 @@ def test_a_pi_setup_holds_the_prompt_the_skills_and_the_studio(client):
     setup = client.get(f"/api/runs/{kit['run']['id']}/sandbox", headers=_bearer(kit)).json()
     files = _files(setup)
     assert setup["folder"] == f"open-studio-run-{kit['run']['id']}"
-    assert setup["skills"] == ["open-studio", "studio-collaborator", "reporting-run-status", "navigating-boards", "studio-writeup"]
+    assert setup["skills"] == ["open-studio", "studio-collaborator", "reporting-run-status", "navigating-boards", "standard-technical-english", "studio-writeup"]
     assert files[".open-studio/prompt.md"].decode() == kit["prompt"]
     agents_md = files["AGENTS.md"].decode()
     assistant_id = kit["run"]["assistant_id"]

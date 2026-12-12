@@ -1,6 +1,6 @@
 /**
  * AddonGuideEditor: an add-on's guide, to write in a TextEditor: what it
- * is, what it's for, how it works and what to watch, in markdown, as it goes
+ * is, what it's for, how it works and what to watch, written as it goes
  * into the AGENTS.md of every run that has it. Above the text, what provides
  * it and the account it acts as. "save", a solid ink square, keeps it. How
  * one assistant in particular should use it is written in that assistant's window

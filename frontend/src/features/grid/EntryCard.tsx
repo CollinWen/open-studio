@@ -2,8 +2,7 @@
  * EntryCard: one entry in the home grid. Its cover picture (if any), then a
  * small wall label: title, "kind · date" (plus how many pictures, if several),
  * led by its marks in the accent when it's new, a write-up or not public
- * (EntryMarks), and the first lines of "why it's here" (its markdown marks
- * dropped). An entry with no picture (a write-up, a note) has its title set
+ * (EntryMarks), and the first lines of "why it's here". An entry with no picture (a write-up, a note) has its title set
  * large in the picture's place, so its card isn't a thin strip of words.
  * The whole card links to the entry's page.
  *
@@ -15,7 +14,6 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import type { Entry } from "../../types/entry";
-import { markdownToPlainText } from "../../components/markdownParser";
 import { formatDate } from "../entries/formatDate";
 import { EntryCover } from "./EntryCover";
 import { EntryMarks, isWriteup } from "./EntryMarks";
@@ -40,12 +38,12 @@ export function EntryCard({ entry, faded, arriveOrder }: Props) {
     >
       <EntryCover media={entry.media} title={entry.title} />
       <span className="entry-card-title">{entry.title}</span>
-      <span className="quiet">
+      <span className="quiet entry-card-meta">
         <EntryMarks entry={entry} />
         {entry.kind} · {formatDate(entry.occurred_at)}
         {!writeup && entry.media.length > 1 && ` · ${entry.media.length} pictures`}
       </span>
-      {entry.description && <span className="entry-card-why">{markdownToPlainText(entry.description)}</span>}
+      {entry.description && <span className="entry-card-why">{entry.description}</span>}
     </Link>
   );
 }

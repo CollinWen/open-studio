@@ -1,7 +1,7 @@
 /*
  * Base: the page's plain materials, before any component. The reset, the
  * one typeface and its sizes and inks, links, running text (.prose) and
- * markdown (.markdown), a line of words (.word-list),
+ * typed text (.plain-text), a line of words (.word-list),
  * form fields and buttons that read as plain words, keyboard focus, and
  * words only screen readers hear.
  *
@@ -19,8 +19,9 @@ body {
   font-family: var(--font);
   font-size: var(--size-body);
   line-height: var(--line);
-  /* Figures all the same width, so dates and counts line up in columns. */
-  font-variant-numeric: tabular-nums;
+  /* Inter's own figures everywhere, lists included: its tabular ones also
+     draw a hyphen or slash a figure wide ("2026 - 12 - 11", "/ b / bread").
+     Only the time slider's month bar uses tabular figures (board.css). */
   -webkit-font-smoothing: antialiased;
 }
 
@@ -68,12 +69,13 @@ p {
   color: var(--ink-soft);
 }
 
-/* The one large size: an intro, a title. Tight and heavy, like a poster. */
+/* The one display size: a page's title. Very large and light, set tight,
+   so size alone makes it the first thing you read. */
 .display {
   font-size: var(--size-display);
-  font-weight: 560;
+  font-weight: var(--weight-light);
   line-height: var(--leading-display);
-  letter-spacing: -0.035em;
+  letter-spacing: var(--tracking-display);
   max-width: 17em;
   margin: 0;
 }
@@ -87,79 +89,14 @@ p {
   margin-bottom: 0;
 }
 
-/* Markdown written in a text editor (components/MarkdownText), shown as
-   running text: the same headings, lists, quotes and code as a write-up
-   (writeup.css), set one step quieter since they sit under a page's title. */
-.markdown > :last-child,
-.markdown li > :last-child {
+/* Text written in a text editor (components/PlainText), shown as typed:
+   paragraphs a line apart, its own line breaks kept. */
+.plain-text > p {
+  white-space: pre-line;
+}
+
+.plain-text > :last-child {
   margin-bottom: 0;
-}
-
-.markdown :is(h2, h3, h4) {
-  margin: 0 0 calc(var(--line) / 2);
-  font-size: inherit;
-  line-height: var(--line);
-}
-
-.markdown h2 {
-  font-weight: 600;
-}
-
-.markdown h3 {
-  font-weight: 500;
-}
-
-.markdown h4 {
-  font-size: var(--size-small);
-  line-height: var(--leading-small);
-  font-weight: 500;
-  color: var(--ink-soft);
-}
-
-.markdown :is(ul, ol, blockquote, pre) {
-  margin: 0 0 var(--line);
-}
-
-.markdown :is(ul, ol) {
-  padding-left: var(--gutter);
-}
-
-.markdown li > p {
-  margin: 0;
-}
-
-.markdown blockquote {
-  padding-left: var(--gutter);
-  color: var(--ink-soft);
-}
-
-.markdown hr {
-  margin: var(--line) 0;
-  border: 0;
-  border-top: var(--rule-faint);
-}
-
-.markdown strong {
-  font-weight: 600;
-}
-
-.markdown code {
-  font-family: var(--font);
-  font-size: 0.92em;
-  font-weight: 500;
-}
-
-.markdown pre {
-  padding: calc(var(--line) / 2) 0;
-  background: var(--rule-above-faint), linear-gradient(var(--ink-faint), var(--ink-faint)) bottom / 100% 1px no-repeat;
-  font-size: var(--size-small);
-  line-height: var(--leading-small);
-  white-space: pre-wrap;
-}
-
-.markdown pre code {
-  font-size: inherit;
-  font-weight: 400;
 }
 
 /* Words in a row, evenly spaced: the one way to lay out a line of words or

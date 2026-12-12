@@ -1,7 +1,8 @@
 /**
  * Calls to the backend's board endpoints (backend/app/features/boards/routes.py):
  * which boards exist (each a separate space with its own entries), and, for
- * the owner, making a board and changing its name, brief or assistants.
+ * the owner, making a board, changing its name, brief or assistants, and
+ * deleting it.
  */
 
 import type { Board } from "../types/entry";
@@ -26,3 +27,7 @@ export const setBoardAssistants = (slug: string, assistants: string[]) =>
     method: "PATCH",
     body: JSON.stringify({ assistants }),
   });
+
+/** Owner only: delete a board (never home). Its entries move home, or with `entries: "delete"` go with it. */
+export const deleteBoard = (slug: string, entries: "home" | "delete") =>
+  backendRequest<void>(`/api/boards/${encodeURIComponent(slug)}?entries=${entries}`, { method: "DELETE" });

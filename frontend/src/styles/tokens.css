@@ -13,6 +13,9 @@
   --ink: #141414;
   --ink-soft: rgba(20, 20, 20, 0.52);
   --ink-faint: rgba(20, 20, 20, 0.18);
+  /* A pointed-at row of a list, or a name in the "@" offer: lighter than a
+     pointed-at square, since it covers a whole line. */
+  --ink-hover: rgba(20, 20, 20, 0.06);
   --rule: 1px solid var(--ink);
   --rule-faint: 1px solid var(--ink-faint);
   /* Keyboard focus: a thin ink outline, the weight of a rule, just off the
@@ -20,41 +23,56 @@
   --focus-ring: 1px solid var(--ink);
   --focus-offset: 2px;
 
-  /* The controls' two small accents: a vibrant reddish orange (auburn
-     leaning to orange) for where you are, and a slightly shaded paper
-     under the view and filter lines. */
+  /* The controls' one accent: a vibrant reddish orange (auburn leaning to
+     orange) for what's picked. */
   --accent: #d9481c;
-  --paper-shade: #ebe8e1;
 
   --font: "Inter Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
 
-  /* Type sizes. Small is for labels and captions; large for the site name.
-     The display size's leading is a whole number of lines. */
+  /* Type sizes, after Stephen Kelman's A4 grid systems: few sizes, far
+     apart, so the eye goes to the large words first and the small ones
+     read as captions. Small is for labels, captions, controls and the
+     running head; body for reading; large for a lead paragraph (a board's
+     brief, a text card's title); display for one title per page. The
+     larger sizes are set light: size, not weight, makes the hierarchy.
+     Every leading is a whole number of squares. */
   --size-small: 12px;
   /* Small type keeps the body's line, so every line of words, any size,
      sits on the graph paper. */
   --leading-small: var(--line);
-  --size-body: 15px;
-  --size-large: 20px;
-  --size-display: 64px;
-  --leading-display: calc(3 * var(--line));
+  --size-body: 14px;
+  --size-large: 24px;
+  --leading-large: calc(3 * var(--grid-square));
+  --size-display: 72px;
+  --leading-display: calc(7 * var(--grid-square));
+  /* Weights: display and large type light, body regular, a little
+     strength for a card's title and the site name. */
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-strong: 500;
+  /* Letter spacing: none for small type (set close, like a caption), a
+     little tighter as type grows. */
+  --tracking-small: 0;
+  --tracking-large: -0.015em;
+  --tracking-display: -0.03em;
 
   /* The grid: the line unit, the gutter between columns, the page margin
      (kept tight, so the work runs close to the screen's edges). */
-  --line: 22px;
-  --gutter: 22px;
-  --margin: 22px;
-  /* The space between framed cards in the picture grid, across and down:
-     one graph-paper square, closer than the page's gutter, so the work
-     reads as one wall of pictures. */
-  --card-gap: var(--grid-square);
-  /* The site header's height (a line above, a line of words, a line below,
-     the double rule), so things that stick under it know where it ends. */
+  --line: 20px;
+  --gutter: 20px;
+  --margin: 20px;
+  /* The site header's height: the running head, one small line inside a
+     line above and below, so things that stick under it know where it ends. */
   --header-height: calc(3 * var(--line));
+  /* The hang line: every page's title field (a board's name and brief, an
+     entry's title, the studio's section) is the same height, so the work
+     always starts at the same depth down the page, the way a printed
+     grid's pages share one line their pictures hang from. */
+  --title-field-height: calc(8 * var(--line));
 
   /* Graph paper: squares half a line on a side, drawn faintly under every
      page. Set the ink to transparent to put the plain paper back. */
-  --grid-square: 11px;
+  --grid-square: 10px;
   --grid-line-ink: color-mix(in srgb, var(--ink) 6%, transparent);
 
   /* Everything snaps to those squares: every height and space is a whole
@@ -67,19 +85,18 @@
   --double-rule-above:
     linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 1px no-repeat,
     linear-gradient(var(--ink), var(--ink)) 0 3px / 100% 1px no-repeat;
+  --rule-below-faint: linear-gradient(var(--ink-faint), var(--ink-faint)) bottom / 100% 1px no-repeat;
+  --rule-below: linear-gradient(var(--ink), var(--ink)) bottom / 100% 1px no-repeat;
   --double-rule-below:
     linear-gradient(var(--ink), var(--ink)) 0 100% / 100% 1px no-repeat,
     linear-gradient(var(--ink), var(--ink)) 0 calc(100% - 3px) / 100% 1px no-repeat;
   --underline: inset 0 -1px 0 var(--ink);
   --underline-faint: inset 0 -1px 0 var(--ink-faint);
 
-  /* The least height of a card with no picture (a note, a write-up), so
-     cards of words read as tiles rather than strips. */
-  --text-card-height: calc(8 * var(--line));
-  /* How many of its large lines a board's brief shows before "read all",
-     and how wide those lines run across the top of the board. */
-  --brief-lines: 3;
-  --brief-measure: 48em;
+  /* How many of its large lines a board's brief shows before "read all":
+     on a wide screen as many as fit its title field (BoardBrief measures),
+     on a phone, where the field grows with it, five. */
+  --brief-lines: none;
 
   /* Write-ups: running text keeps a readable measure (about 60 characters);
      the whole write-up, its columns and rules included, keeps a page width. */
@@ -111,15 +128,16 @@
   /* Text fields' widths, in whole squares: a search, a longer field. */
   --field-width: calc(18 * var(--grid-square));
   --field-width-long: calc(29 * var(--grid-square));
+  /* The card that says who an @mention is, on hover (MentionTag). */
+  --mention-card-width: calc(24 * var(--grid-square));
   --dot-small: 6px;
   --dot-medium: 10px;
   --dot-large: 15px;
   --time-bar-height: calc(1.5 * var(--line));
-  --time-handle: 11px;
-  /* The widest the time slider and the entry page's Related list grow, so
-     a month bar or a title line stays easy to follow on a wide screen. */
+  --time-handle: 10px;
+  /* The widest the time slider grows, so a month bar stays easy to follow
+     on a wide screen. */
   --time-filter-width: 640px;
-  --related-width: 720px;
   /* An entry's comment thread, and how far in each reply steps. */
   --thread-width: 720px;
   --reply-step: calc(2 * var(--grid-square));
@@ -135,7 +153,7 @@
   --sheet-min-height: 240px;
 }
 
-/* Dark: the same page at night. Only the paper, inks and the two accents
+/* Dark: the same page at night. Only the paper, inks and the accent
    change; the work is never altered. Applied when <html data-theme="dark">,
    which components/ThemeChoice.tsx sets from the visitor's pick ("auto"
    follows the system), and index.html sets before the first paint. */
@@ -145,22 +163,35 @@
   --ink: #ebe8e1;
   --ink-soft: rgba(235, 232, 225, 0.55);
   --ink-faint: rgba(235, 232, 225, 0.2);
+  --ink-hover: rgba(235, 232, 225, 0.07);
   --accent: #f06232;
-  --paper-shade: #1f1d1a;
 }
 
 @media (max-width: 1100px) {
   :root {
-    --size-display: 42px;
-    --leading-display: calc(2 * var(--line));
+    --size-display: 52px;
+    --leading-display: calc(5 * var(--grid-square));
+    --title-field-height: calc(7 * var(--line));
   }
 }
 
+/* A phone is the same system on a finer unit: an 18px line on 9px
+   squares, so every height, gap and margin tightens together and more of
+   an entry fits on the screen. The running head drops to two lines, and
+   the titles come down in size. */
 @media (max-width: 720px) {
   :root {
-    --size-display: 30px;
-    --leading-display: calc(1.5 * var(--line));
-    --gutter: 11px;
-    --margin: 11px;
+    --line: 18px;
+    --grid-square: 9px;
+    --gutter: 9px;
+    --margin: 9px;
+    --size-display: 32px;
+    --leading-display: calc(4 * var(--grid-square));
+    --size-large: 19px;
+    --leading-large: calc(3 * var(--grid-square));
+    --header-height: calc(2 * var(--line));
+    --title-field-height: auto;
+    --field-width: calc(12 * var(--grid-square));
+    --brief-lines: 5;
   }
 }

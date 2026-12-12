@@ -3,7 +3,8 @@
  * current page, edged by a thin rule, with a title and a thin × in its top
  * corner. Escape or the × asks to close it (onClose); it rises in, sinks out,
  * and tells onClosed once it has gone, so its contents can stay put while it
- * leaves. Drag its bottom-right corner to make it bigger or smaller.
+ * leaves. Drag its bottom-right corner to make it bigger or smaller; it
+ * opens at its own size again next time.
  *
  * Knows nothing of what's inside. The entry form opens in one
  * (EntryFormModal), and so do the studio's add-on, assistant and token windows.
@@ -31,7 +32,12 @@ export function PaperWindow({ open, title, onClose, onClosed, children }: Props)
     if (open) {
       // Reopened mid-lift: stop lifting.
       element.classList.remove("is-closing");
-      if (!element.open) element.showModal();
+      if (!element.open) {
+        // Each window opens at its own size, not one dragged to for the last.
+        element.style.width = "";
+        element.style.height = "";
+        element.showModal();
+      }
     }
     if (!open && element.open) {
       // Let the window lift away before it's taken off the page.

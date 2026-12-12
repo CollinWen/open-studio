@@ -38,29 +38,41 @@
 
 /* A row that is a link (a board's rows, the studio's entries) is a list to
    scan and open: one line each, a long title or tag list cut short, so every
-   row is the same height. Its second cell (its title) underlines on hover. */
+   row is the same height. Pointed at, the whole row is shaded, like a
+   pointed-at square, so it reads as one thing to click, not one cell. */
 .ledger-row.is-link .ledger-cell {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.ledger-row.is-link:hover {
+.ledger-row.is-link:hover,
+.ledger-row.is-link:focus-visible {
   text-decoration: none;
-}
-
-.ledger-row.is-link:hover .ledger-cell:nth-child(2) {
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
+  background: var(--rule-above-faint), var(--ink-hover);
 }
 
 .ledger-row.is-faded {
   opacity: 0.25;
 }
 
+.ledger-row.is-link.is-faded:hover {
+  opacity: 0.6;
+}
+
+/* A link inside a cell (an entry a comment is on, a run) reads as the
+   words around it, underlined only when pointed at, as everywhere else. */
+.ledger-cell a.is-underlined:not(:hover) {
+  text-decoration: none;
+}
+
 /* A second, quieter line inside a cell (a description under a name). */
 .ledger-note {
   display: block;
+}
+
+.ledger-note.word-list {
+  display: flex;
 }
 
 /* Fields inside a ledger fill their cell. */

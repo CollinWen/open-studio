@@ -5,7 +5,7 @@
  * instructions: how this assistant should use it ("draft replies; never send").
  * They go into its runs' AGENTS.md, under that add-on's guide. An add-on it still has
  * that was since removed from the studio is named in a quiet line: the
- * next save drops it.
+ * next save drops it. Each part is a fact: a small caption over its value.
  *
  * Used by AssistantForm (adding one) and AssistantSetup (its page, where
  * `onInstructed` saves the instructions when you leave them). Add-ons themselves are defined, and their guides
@@ -36,25 +36,27 @@ export function AddonPicker({ assistant, addons, picked, instructions, onPick, o
 
   return (
     <>
-      <p className="word-list is-ovals" role="group" aria-label="add-ons">
-        <span className="quiet">add-ons</span>
-        {addons.map((addon) => (
-          <WordChoice
-            key={addon.name}
-            label={addon.name}
-            look="oval"
-            hint={summarizeAddon(addon.guide)}
-            active={picked.includes(addon.name)}
-            onPick={() => toggle(addon.name)}
-          />
-        ))}
-      </p>
-      {gone.length > 0 && (
-        <p className="quiet">Removed from the studio since, and dropped at the next save: {gone.join(", ")}.</p>
-      )}
+      <div className="fact">
+        <span className="fact-caption">add-ons</span>
+        <p className="word-list is-ovals" role="group" aria-label="add-ons">
+          {addons.map((addon) => (
+            <WordChoice
+              key={addon.name}
+              label={addon.name}
+              look="oval"
+              hint={summarizeAddon(addon.guide)}
+              active={picked.includes(addon.name)}
+              onPick={() => toggle(addon.name)}
+            />
+          ))}
+        </p>
+        {gone.length > 0 && (
+          <p className="fact-note">Removed from the studio since, and dropped at the next save: {gone.join(", ")}.</p>
+        )}
+      </div>
       {known.map((addon) => (
-        <div key={addon.name} className="addon-instructions">
-          <span className="quiet">
+        <div key={addon.name} className="fact">
+          <span className="fact-caption">
             {addon.name}: how {assistant || "this assistant"} should use it
           </span>
           <TextEditor

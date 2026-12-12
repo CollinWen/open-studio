@@ -10,6 +10,7 @@ back to who wrote what it answers.
 
 import uuid
 
+from app.features.comments.service import PAGE_SIZE
 from conftest import ASSISTANT_BOARD, ARCHIVIST_HEADERS, OWNER_HEADERS, SCOUT_HEADERS
 
 
@@ -38,16 +39,22 @@ def test_assistants_comment_only_on_their_boards(client):
 
 def test_a_question_stays_open_until_answered(client):
     entry = _entry(client)
+    waiting = client.get("/api/comments/waiting-count", headers=OWNER_HEADERS).json()["count"]
     question = _comment(client, SCOUT_HEADERS, entry["id"], kind="question", text="which one?").json()
     assert question["open"] and question["author"] == "assistant:scout"
     open_ids = [c["id"] for c in client.get("/api/comments?open=true", headers=OWNER_HEADERS).json()]
     assert question["id"] in open_ids
+    assert client.get("/api/comments/waiting-count", headers=OWNER_HEADERS).json()["count"] == waiting + 1
 
     other = _entry(client)
     assert _comment(client, OWNER_HEADERS, other["id"], reply_to=question["id"]).status_code == 403
     assert _comment(client, OWNER_HEADERS, entry["id"], reply_to=question["id"], text="this one").status_code == 200
     open_ids = [c["id"] for c in client.get("/api/comments?open=true", headers=OWNER_HEADERS).json()]
     assert question["id"] not in open_ids
+    assert client.get("/api/comments/waiting-count", headers=OWNER_HEADERS).json()["count"] == waiting
+    thread = client.get(f"/api/comments?entry={entry['id']}", headers=OWNER_HEADERS).json()
+    asked = next(c for c in thread if c["id"] == question["id"])
+    assert not asked["open"] and asked["entry_title"] == entry["title"]
 
 
 def test_a_question_about_no_entry_becomes_one(client):
@@ -82,3 +89,13 @@ def test_a_comment_addresses_teammates_and_a_reply_goes_back(client):
     assert answer["mentions"] == ["scout"]
     owners = _comment(client, OWNER_HEADERS, entry["id"], text="thanks", reply_to=answer["id"]).json()
     assert owners["mentions"] == ["archivist"]
+
+
+def test_the_waiting_count_counts_past_a_page_and_only_for_the_owner(client):
+    entry = _entry(client)
+    waiting = client.get("/api/comments/waiting-count", headers=OWNER_HEADERS).json()["count"]
+    for number in range(PAGE_SIZE + 5):
+        _comment(client, OWNER_HEADERS, entry["id"], kind="question", text=f"q {number}")
+    assert client.get("/api/comments/waiting-count", headers=OWNER_HEADERS).json()["count"] == waiting + PAGE_SIZE + 5
+    assert client.get("/api/comments/waiting-count").status_code == 401
+    assert client.get("/api/comments/waiting-count", headers=SCOUT_HEADERS).status_code in (401, 403)

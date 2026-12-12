@@ -3,7 +3,8 @@
  * only the owner and assistants see them). Assistants' thoughts, findings and
  * questions, and the owner's comments, oldest first; each reply sits under
  * what it answers, a step in. Each comment has a caption (who, what, when:
- * describeComment), its text, and "reply" and "delete". An open question
+ * describeComment), its text (each @mention a MentionTag: a link to that
+ * assistant's page, with who it is on hover), and "reply" and "delete". An open question
  * says it's waiting on you, in full ink. At the foot, a field to comment.
  *
  * Used by EntryPage, at #comments (the studio's comments list links here,
@@ -16,14 +17,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { deleteComment, fetchComments } from "../../api/commentsApi";
-import { MarkdownText } from "../../components/MarkdownText";
+import { PlainText } from "../../components/PlainText";
 import type { Comment } from "../../types/comment";
 import { CommentForm } from "./CommentForm";
 import { describeComment } from "./describeComment";
+import { MentionTag } from "./MentionTag";
+import { useAssistantDirectory } from "./useAssistantDirectory";
 
 export function EntryComments({ entryId }: { entryId: string }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const assistants = useAssistantDirectory();
+  const drawMention = (name: string) => <MentionTag name={name} assistants={assistants} />;
 
   const { hash } = useLocation();
 
@@ -45,7 +50,7 @@ export function EntryComments({ entryId }: { entryId: string }) {
   const drawThread = (comment: Comment) => (
     <li key={comment.id} className={comment.open ? "comment is-open" : "comment"}>
       <p className="comment-caption">{describeComment(comment)}</p>
-      <MarkdownText text={comment.text} className="comment-text" />
+      <PlainText text={comment.text} className="comment-text" renderMention={drawMention} />
       <p className="word-list comment-actions">
         <button type="button" className="quiet" onClick={() => setReplyingTo(comment.id)}>
           reply

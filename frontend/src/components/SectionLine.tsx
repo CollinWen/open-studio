@@ -1,9 +1,9 @@
 /**
  * SectionLine: the first line of a page's controls, naming what you're
- * looking at, as a line of larger words: the boards on a board page, the
- * studio's lists. The current one sits on a solid square of the accent, in
- * paper-colored type; a count (or a few words), when given, follows in
- * brackets. A section may be a mark instead of a word (the studio's
+ * looking at, as a small index like the section names of a printed grid:
+ * the boards on a board page, the studio's lists. The current one is in
+ * full ink, the rest soft. A count (or a few words), when given, follows
+ * in brackets. A section may be a mark instead of a word (the studio's
  * settings cog, last on its line), named for screen readers by `name`.
  * Each word is a link, so every section has its own address. `label` is not shown; screen readers hear it as the line's name.
  *

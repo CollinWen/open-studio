@@ -1,7 +1,8 @@
 /**
  * StudioPage ( /studio, /studio/<section>, /studio/<section>/<id> ): the
  * owner's studio, laid out like every page: a section line, controls,
- * then one list (an assistant's or a run's page has its name as an intro first). Asks the owner to sign in once (OwnerSignInForm).
+ * then one list (an assistant's or a run's page has its name as a title
+ * field under the section line, as a board does). Asks the owner to sign in once (OwnerSignInForm).
  * The sections, each with its count:
  *
  *   entries  ( /studio )          every entry, to edit or delete, as rows or
@@ -18,19 +19,23 @@
  *                                 now · what it's for · triggers · runs ·
  *                                 comments · AGENTS.md, each in a frame
  *   runs     ( /studio/runs )     every token issued (each is a run), named by
- *                                 its assistant and when it started; ?assistant=
- *                                 narrows to one assistant
+ *                                 its assistant and when it started, the newest
+ *                                 100 ("100+"); ?assistant= shows one assistant's
+ *                                 own newest (useAssistantRuns)
  *     one    ( /studio/runs/<id> )  its page: its summary, plans, entries,
  *                                 comments and the link to watch its session
+ *                                 (an older run is asked for by its id, useStudioRun)
  *   comments ( /studio/comments ) what assistants wrote on entries: the questions
  *                                 waiting on you (their count is the section's),
  *                                 or every comment
  *   settings ( /studio/settings ) the cog at the end of the line: signing out
  *
  * The lists are loaded by useStudioLists; the large studio mark holds the
- * section until its own list is in. On an assistant's or a run's page the
- * intro is its name, and its section stays picked. Every section's list
- * can be searched (?q=, plain words) and shown as rows or as framed cards
+ * section until its own list is in. On an assistant's or a run's page its
+ * name is set large in a title field under the section line (an
+ * assistant's beside its glyph), and its
+ * section stays picked. Every section's list
+ * can be searched (?q=, plain words) and shown as rows or as cards
  * (?view=grid); search keeps the view and the view keeps the search. Adding and
  * editing an entry happen in the form that opens over the page
  * (features/studio/EntryFormModal.tsx). Linked as "owner" ("studio" once
@@ -51,6 +56,7 @@ import { AssistantManager } from "../features/studio/AssistantManager";
 import { BoardManager } from "../features/studio/BoardManager";
 import { CommentIndex } from "../features/studio/CommentIndex";
 import { EntryIndex } from "../features/studio/EntryIndex";
+import { countRuns } from "../features/studio/countRuns";
 import { formatRunName } from "../features/studio/formatRunName";
 import { OwnerSignInForm } from "../features/studio/OwnerSignInForm";
 import { RunDetail } from "../features/studio/RunDetail";
@@ -58,7 +64,10 @@ import { RunList } from "../features/studio/RunList";
 import { StudioSettings } from "../features/studio/StudioSettings";
 import { TagNotesEditor } from "../features/studio/TagNotesEditor";
 import type { Entry } from "../types/entry";
+import { useAssistantRuns } from "../features/studio/useAssistantRuns";
+import { AssistantGlyph } from "../features/glyphs/AssistantGlyph";
 import { useEntryFormParam } from "../features/studio/useEntryFormParam";
+import { useStudioRun } from "../features/studio/useStudioRun";
 import { useStudioLists } from "../features/studio/useStudioLists";
 
 const SECTIONS = ["entries", "boards", "tags", "addons", "assistants", "runs", "comments", "settings"] as const;
@@ -74,13 +83,14 @@ export function StudioPage() {
   const runAssistant = params.get("assistant") ?? "";
   const [signedIn, setSignedIn] = useState(isOwnerSignedIn());
   const lists = useStudioLists(signedIn);
-  const { entries, boards, tags, addons, assistants, runs, openQuestions, reload } = lists;
+  const { entries, boards, tags, addons, assistants, runs, waiting, reload } = lists;
   const { openEntryEdit } = useEntryFormParam();
 
   const assistant = section === "assistants" && item ? assistants?.find((one) => one.id === item) : undefined;
-  const run = section === "runs" && item ? runs?.find((one) => one.id === item) : undefined;
-  // An assistant's or a run's page is titled by it; one that isn't there (yet) says so once its list is in.
-  const missing = (section === "assistants" && item && assistants && !assistant) || (section === "runs" && item && runs && !run);
+  const run = useStudioRun(section === "runs" ? item : undefined, runs);
+  const assistantRuns = useAssistantRuns(section === "runs" ? runAssistant : "", runs);
+  // An assistant's or a run's page is titled by it; one that isn't there (yet) says so once it's known.
+  const missing = (section === "assistants" && item && assistants && !assistant) || (section === "runs" && item && run === null);
   // Only an assistant's or a run's page has an intro (its name); a section starts with its line.
   const title = assistant ? assistant.name : run ? formatRunName(run) : null;
 
@@ -99,14 +109,13 @@ export function StudioPage() {
     signOwnerOut();
     setSignedIn(false);
   };
-  const waiting = openQuestions?.length;
   const counts: Record<Section, number | string | undefined> = {
     entries: entries?.length,
     boards: boards?.length,
     tags: tags?.length,
     addons: addons?.length,
     assistants: assistants?.length,
-    runs: runs?.length,
+    runs: runs ? countRuns(runs) : undefined,
     comments: waiting ? `${waiting} waiting` : undefined,
     settings: undefined,
   };
@@ -117,7 +126,9 @@ export function StudioPage() {
     to: key === "entries" ? "/studio" : `/studio/${key}`,
     count: counts[key],
   }));
-  const loaded = { entries, boards, tags, addons, assistants, runs, comments: [], settings: [] }[section] !== null;
+  // An older run's page waits for the run itself, asked for by its id.
+  const loaded =
+    { entries, boards, tags, addons, assistants, runs, comments: [], settings: [] }[section] !== null && run !== undefined;
 
   // Assistants were called agents until 2026-12-05; their old addresses still arrive.
   if (asked === "agents") return <Navigate replace to={`/studio/assistants${item ? `/${item}` : ""}`} />;
@@ -125,19 +136,27 @@ export function StudioPage() {
   return (
     <>
       <main>
-        {title && (
-          <LabelRow className="intro-row">
-            <p className="display">{title}</p>
-          </LabelRow>
-        )}
         {!signedIn && (
-          <LabelRow label="Owner token" className="intro-row">
-            <OwnerSignInForm onSignedIn={() => setSignedIn(true)} />
-          </LabelRow>
+          <header className="title-field">
+            <h1 className="display title-field-title">Studio</h1>
+            <div className="title-field-foot">
+              <OwnerSignInForm onSignedIn={() => setSignedIn(true)} />
+            </div>
+          </header>
         )}
         {signedIn && (
           <>
-            <SectionLine label="Studio" sections={sections} current={section} rule={title ? "single" : "none"} />
+            <SectionLine label="Studio" sections={sections} current={section} rule="none" />
+            {title && (
+              <header className="title-field">
+                <div className="title-field-title title-field-named">
+                  <h1 className="display">{title}</h1>
+                  {assistant && assistants && (
+                    <AssistantGlyph assistant={assistant} assistants={assistants} pixels={80} className="title-field-glyph" />
+                  )}
+                </div>
+              </header>
+            )}
             {!loaded && <LoadingMark />}
             {missing && (
               <LabelRow wide>
@@ -182,13 +201,13 @@ export function StudioPage() {
             )}
             {section === "runs" && !item && runs && (
               <RunList
-                runs={runAssistant ? runs.filter((one) => one.assistant === runAssistant) : runs}
+                runs={runAssistant ? (assistantRuns ?? []) : runs}
                 assistant={runAssistant || undefined}
                 query={query}
                 onSearch={search}
               />
             )}
-            {run && entries && <RunDetail run={run} entries={entries} />}
+            {run && entries && <RunDetail run={run} entries={entries} onDeleted={reload} />}
             {section === "comments" && <CommentIndex />}
             {section === "settings" && <StudioSettings onSignOut={signOut} />}
           </>

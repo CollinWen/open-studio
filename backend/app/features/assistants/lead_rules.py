@@ -13,6 +13,8 @@ its capabilities, stops it at once):
   - an assistant has one lead at most, and a lead is never led (one level for
     now, LEAD_LEVELS_MAX), so two leads can't touch each other
   - it touches boards only among those it leads, and gives only add-ons it has
+  - a run it starts for one gets only the add-ons both have, so it can't use,
+    through an assistant the owner handed it, an add-on it hasn't been given
 
 Used by lead_service.py (a lead acting) and service.py (the owner setting a
 grant or handing an assistant over). The changes themselves are in lead_service.py.
@@ -134,3 +136,8 @@ def check_addons_change(lead: Assistant, old: list[str], new: list[str]) -> None
     outside = sorted((set(old) ^ set(new)) - set(lead.addons))
     if outside:
         raise LeadNotAllowedError(f"You may only give or take away add-ons you have, not: {', '.join(outside)}")
+
+
+def addons_for_led_run(lead: Assistant, assistant: Assistant) -> list[str]:
+    """The add-ons a run a lead starts may use: the assistant's that the lead has too."""
+    return [name for name in assistant.addons if name in lead.addons]

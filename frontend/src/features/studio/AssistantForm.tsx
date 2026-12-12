@@ -81,20 +81,22 @@ export function AssistantForm({ boards, addons, onSaved, onCancel }: Props) {
         value={manifest}
         onChange={setManifest}
       />
-      <p className="word-list is-ovals" role="group" aria-label="boards it may add to">
-        <span className="quiet">boards</span>
-        {boards
-          .filter((board) => board.slug !== HOME_BOARD)
-          .map((board) => (
-            <WordChoice
-              key={board.slug}
-              label={board.slug}
-              look="oval"
-              active={onBoards.includes(board.slug)}
-              onPick={() => toggleBoard(board.slug)}
-            />
-          ))}
-      </p>
+      <div className="fact">
+        <span className="fact-caption">boards it may add to</span>
+        <p className="word-list is-ovals" role="group" aria-label="boards it may add to">
+          {boards
+            .filter((board) => board.slug !== HOME_BOARD)
+            .map((board) => (
+              <WordChoice
+                key={board.slug}
+                label={board.slug}
+                look="oval"
+                active={onBoards.includes(board.slug)}
+                onPick={() => toggleBoard(board.slug)}
+              />
+            ))}
+        </p>
+      </div>
       <SkillPicker picked={skills} onChange={setSkills} />
       <AddonPicker
         assistant={name.trim().toLowerCase()}

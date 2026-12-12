@@ -11,7 +11,7 @@
 
 import { useState } from "react";
 import { updateAssistant } from "../../api/assistantsApi";
-import { FramedSection } from "../../components/FramedSection";
+import { PageSection } from "../../components/PageSection";
 import { LoadingWord } from "../../components/LoadingWord";
 import { TextEditor } from "../../components/TextEditor";
 import type { Assistant } from "../../types/assistant";
@@ -36,7 +36,7 @@ export function AssistantManifest({ assistant, onChanged }: Props) {
   };
 
   return (
-    <FramedSection
+    <PageSection
       id="manifest"
       caption="Manifest: its standing job, in every run's prompt"
       actions={status === "saving" ? <LoadingWord>saving</LoadingWord> : status && <span className="quiet">{status}</span>}
@@ -49,6 +49,6 @@ export function AssistantManifest({ assistant, onChanged }: Props) {
         onChange={(text) => (setManifest(text), setStatus(""))}
         onBlur={save}
       />
-    </FramedSection>
+    </PageSection>
   );
 }
