@@ -73,12 +73,13 @@ class LeadChange(BaseModel):
     addon_instructions: dict[AddonName, Instructions] | None = None
 
 
-class AssistantOut(BaseModel):
+class AssistantListed(BaseModel):
+    """An assistant as a list shows it: everything but its manifest (long, and read only on its own page)."""
+
     name: str
     # Its own short id, shown beside its name; a later assistant given the same name gets another.
     id: str
     description: str
-    manifest: str
     active: bool
     # Skills it works with, by name.
     skills: list[str]
@@ -97,6 +98,12 @@ class AssistantOut(BaseModel):
     # The name of the lead that manages it ("" for none), and who made it ("owner" or a lead's name).
     led_by: str
     created_by: str
+
+
+class AssistantOut(AssistantListed):
+    """An assistant in full, its manifest included."""
+
+    manifest: str
 
 
 class LeadAssistant(AssistantOut):

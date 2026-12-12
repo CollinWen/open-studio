@@ -2,14 +2,17 @@
  * Assistant data shapes, matching backend/app/features/assistants/schemas.py.
  */
 
+/**
+ * An assistant as the studio's lists hold it: everything but its manifest
+ * (its standing job, written into every run's prompt), which is long and read
+ * only on its own page (api/assistantsApi.ts: fetchManifest).
+ */
 export interface Assistant {
   name: string;
   /** Its own short id, shown beside its name and never changed; a later assistant given the same name gets another. */
   id: string;
   /** One line on what it's for, for the assistant lists. */
   description: string;
-  /** Its standing job, written into every run's prompt: objective, focus, which tools for what, what it hands back. */
-  manifest: string;
   /** A paused assistant can read, but not add or log anything. */
   active: boolean;
   last_seen_at: string | null;
