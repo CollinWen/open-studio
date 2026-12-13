@@ -2,7 +2,9 @@
 Assistant endpoints:
 
   GET    /api/assistants                every assistant: boards, add-ons, last seen (anyone; add-on
-                                    instructions only for the owner)
+                                    instructions only for the owner); ?manifests=false leaves out
+                                    each manifest (the studio's lists: they're long, and read only
+                                    on an assistant's own page)
   GET    /api/assistants/export         every assistant as assistants.yaml: boards, skills, add-ons, triggers; no
                                     tokens (owner only)
   GET    /api/assistants/{name}         one assistant (anyone; its add-on instructions only for the owner)
@@ -32,7 +34,7 @@ from app.features.assistants import service, triggers
 from app.features.assistants.lead_rules import LeadNotAllowedError
 from app.features.assistants.assistants_yaml import write_assistants_yaml
 from app.features.assistants.models import Assistant
-from app.features.assistants.schemas import AssistantCreate, AssistantOut, AssistantUpdate
+from app.features.assistants.schemas import AssistantCreate, AssistantListed, AssistantOut, AssistantUpdate
 from app.features.addons.service import AddonsClashError, UnknownAddonsError
 from app.features.runs import service as runs_service
 from app.features.skills.service import SkillsUnavailableError, UnknownSkillsError
@@ -47,9 +49,12 @@ def _found(name: str, db: Session) -> Assistant:
     return assistant
 
 
-@router.get("", response_model=list[AssistantOut])
-def list_assistants(viewer: Viewer = Depends(current_viewer), db: Session = Depends(get_db)):
-    return service.list_assistants(db, for_owner=viewer.is_owner)
+@router.get("", response_model=list[AssistantOut] | list[AssistantListed])
+def list_assistants(manifests: bool = True, viewer: Viewer = Depends(current_viewer), db: Session = Depends(get_db)):
+    listed = service.list_assistants(db, for_owner=viewer.is_owner)
+    if manifests:
+        return listed
+    return [AssistantListed(**assistant.model_dump(exclude={"manifest"})) for assistant in listed]
 
 
 @router.get("/export", response_class=PlainTextResponse, dependencies=[Depends(require_owner)])

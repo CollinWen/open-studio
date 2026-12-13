@@ -3,14 +3,16 @@
  * standing job, in the owner's words, written into every run's prompt. The
  * one long text on the page, edited right here in a TextEditor and saved
  * when you leave it (a quiet "saving", then "saved", beside the caption).
- * While it's empty, the outline a manifest follows is offered.
+ * While it's empty, the outline a manifest follows is offered. The studio's
+ * lists hold assistants without their manifests, so this reads its own
+ * (a quiet "reading" until it's in; nothing can be saved before then).
  *
  * Used by AssistantDetail. Everything else it's set up with is in its setup
  * (AssistantSetup).
  */
 
-import { useState } from "react";
-import { updateAssistant } from "../../api/assistantsApi";
+import { useEffect, useState } from "react";
+import { fetchManifest, updateAssistant } from "../../api/assistantsApi";
 import { PageSection } from "../../components/PageSection";
 import { LoadingWord } from "../../components/LoadingWord";
 import { TextEditor } from "../../components/TextEditor";
@@ -23,14 +25,32 @@ interface Props {
 }
 
 export function AssistantManifest({ assistant, onChanged }: Props) {
-  const [manifest, setManifest] = useState(assistant.manifest);
+  // The manifest as last read or saved; null until it's been read.
+  const [kept, setKept] = useState<string | null>(null);
+  const [manifest, setManifest] = useState("");
   const [status, setStatus] = useState("");
 
+  useEffect(() => {
+    let current = true;
+    setKept(null);
+    fetchManifest(assistant.name)
+      .then((text) => {
+        if (!current) return;
+        setKept(text);
+        setManifest(text);
+      })
+      .catch((error) => current && setStatus(error instanceof Error ? error.message : String(error)));
+    return () => {
+      current = false;
+    };
+  }, [assistant.name]);
+
   const save = () => {
-    if (manifest.trim() === assistant.manifest) return;
+    const text = manifest.trim();
+    if (kept === null || text === kept) return;
     setStatus("saving");
-    updateAssistant(assistant.name, { manifest: manifest.trim() })
-      .then(() => setStatus("saved"))
+    updateAssistant(assistant.name, { manifest: text })
+      .then(() => (setKept(text), setStatus("saved")))
       .then(onChanged)
       .catch((error) => setStatus(error instanceof Error ? error.message : String(error)));
   };
@@ -41,14 +61,18 @@ export function AssistantManifest({ assistant, onChanged }: Props) {
       caption="Manifest: its standing job, in every run's prompt"
       actions={status === "saving" ? <LoadingWord>saving</LoadingWord> : status && <span className="quiet">{status}</span>}
     >
-      <TextEditor
-        rows={7}
-        label="manifest"
-        placeholder={MANIFEST_OUTLINE}
-        value={manifest}
-        onChange={(text) => (setManifest(text), setStatus(""))}
-        onBlur={save}
-      />
+      {kept === null ? (
+        !status && <LoadingWord>reading</LoadingWord>
+      ) : (
+        <TextEditor
+          rows={7}
+          label="manifest"
+          placeholder={MANIFEST_OUTLINE}
+          value={manifest}
+          onChange={(text) => (setManifest(text), setStatus(""))}
+          onBlur={save}
+        />
+      )}
     </PageSection>
   );
 }
