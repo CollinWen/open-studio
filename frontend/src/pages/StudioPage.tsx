@@ -30,8 +30,9 @@
  *                                 or every comment
  *   settings ( /studio/settings ) the cog at the end of the line: signing out
  *
- * The lists are loaded by useStudioLists; the large studio mark holds the
- * section until its own list is in. On an assistant's or a run's page its
+ * The lists are loaded by useStudioLists, the ones the open section shows
+ * first (SECTION_LISTS); the large studio mark holds the section until its
+ * own list is in. On an assistant's or a run's page its
  * name is set large in a title field under the section line (an
  * assistant's beside its glyph), and its
  * section stays picked. Every section's list
@@ -68,10 +69,24 @@ import { useAssistantRuns } from "../features/studio/useAssistantRuns";
 import { AssistantGlyph } from "../features/glyphs/AssistantGlyph";
 import { useEntryFormParam } from "../features/studio/useEntryFormParam";
 import { useStudioRun } from "../features/studio/useStudioRun";
-import { useStudioLists } from "../features/studio/useStudioLists";
+import { useStudioLists, type StudioList } from "../features/studio/useStudioLists";
 
 const SECTIONS = ["entries", "boards", "tags", "addons", "assistants", "runs", "comments", "settings"] as const;
 type Section = (typeof SECTIONS)[number];
+// The lists each section shows (an assistant's or a run's own page: ITEM_LISTS), asked for before the
+// others so a slow connection isn't shared with lists the section doesn't show (useStudioLists).
+const SECTION_LISTS: Record<Section, StudioList[]> = {
+  entries: ["entries"],
+  boards: ["boards", "entries"],
+  tags: ["tags"],
+  addons: ["addons", "assistants"],
+  assistants: ["assistants", "boards", "addons", "runs"],
+  runs: ["runs"],
+  comments: ["waiting"],
+  settings: [],
+};
+const ITEM_LISTS: Partial<Record<Section, StudioList[]>> = { runs: ["runs", "entries"] };
+
 // How a section is written, where it isn't its address.
 const SECTION_LABELS: Partial<Record<Section, string>> = { addons: "add-ons" };
 
@@ -82,7 +97,7 @@ export function StudioPage() {
   const query = params.get("q") ?? "";
   const runAssistant = params.get("assistant") ?? "";
   const [signedIn, setSignedIn] = useState(isOwnerSignedIn());
-  const lists = useStudioLists(signedIn);
+  const lists = useStudioLists(signedIn, (item && ITEM_LISTS[section]) || SECTION_LISTS[section]);
   const { entries, boards, tags, addons, assistants, runs, waiting, reload } = lists;
   const { openEntryEdit } = useEntryFormParam();
 

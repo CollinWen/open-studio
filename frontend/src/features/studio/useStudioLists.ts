@@ -12,10 +12,15 @@
  * out forgets them, and a list that arrives after signing out (asked for
  * before) is dropped, so the next sign-in never shows the old ones.
  *
+ * The lists the open section shows (`first`, from StudioPage) are asked for
+ * first, and the rest once those are in, so on a slow connection the section
+ * doesn't share its download with lists it doesn't show; the other counts
+ * in the section line fill in just after.
+ *
  * Used by StudioPage.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchAddons } from "../../api/addonsApi";
 import { fetchAssistants } from "../../api/assistantsApi";
 import { fetchBoards } from "../../api/boardsApi";
@@ -54,25 +59,40 @@ let kept: StudioLists = NOTHING_YET;
 // Bumped on signing out: a reply to a request made before then is dropped, not kept.
 let signIns = 0;
 
-export function useStudioLists(signedIn: boolean) {
+export type StudioList = keyof StudioLists;
+
+// How each list is asked for.
+const FETCHES: { [K in StudioList]: () => Promise<StudioLists[K]> } = {
+  entries: fetchEntries,
+  boards: fetchBoards,
+  tags: fetchTags,
+  addons: fetchAddons,
+  assistants: fetchAssistants,
+  runs: fetchRuns,
+  waiting: fetchWaitingCount,
+};
+const ALL_LISTS = Object.keys(FETCHES) as StudioList[];
+
+/** `first`: the lists the open section shows, asked for before the others. */
+export function useStudioLists(signedIn: boolean, first: StudioList[]) {
   const [lists, setLists] = useState<StudioLists>(kept);
+  // The latest section's needs, so `reload` stays the same function as the section changes.
+  const needed = useRef(first);
+  needed.current = first;
 
   const reload = useCallback(() => {
     const askedDuring = signIns;
-    const arrive =
-      <K extends keyof StudioLists>(key: K) =>
-      (list: StudioLists[K]) => {
-        if (askedDuring !== signIns) return;
-        kept = { ...kept, [key]: list };
-        setLists((current) => ({ ...current, [key]: list }));
-      };
-    fetchEntries().then(arrive("entries")).catch(console.error);
-    fetchBoards().then(arrive("boards")).catch(console.error);
-    fetchTags().then(arrive("tags")).catch(console.error);
-    fetchAddons().then(arrive("addons")).catch(console.error);
-    fetchAssistants().then(arrive("assistants")).catch(console.error);
-    fetchRuns().then(arrive("runs")).catch(console.error);
-    fetchWaitingCount().then(arrive("waiting")).catch(console.error);
+    const ask = (key: StudioList) =>
+      FETCHES[key]()
+        .then((list) => {
+          if (askedDuring !== signIns) return;
+          kept = { ...kept, [key]: list };
+          setLists((current) => ({ ...current, [key]: list }));
+        })
+        .catch(console.error);
+    const firstLists = needed.current;
+    const others = ALL_LISTS.filter((key) => !firstLists.includes(key));
+    Promise.all(firstLists.map(ask)).then(() => others.forEach(ask));
   }, []);
 
   useEffect(() => {
