@@ -5,7 +5,10 @@
  * field under the section line, as a board does). Asks the owner to sign in once (OwnerSignInForm).
  * The sections, each with its count:
  *
- *   entries  ( /studio )          every entry, to edit or delete, as rows or
+ *   now      ( /studio )          what needs you first: the questions waiting,
+ *                                 the runs working now, and this week's runs
+ *                                 that ended without a summary (StudioNow)
+ *   entries  ( /studio/entries )  every entry, to edit or delete, as rows or
  *                                 the picture grid; the plus opens the entry
  *                                 form (?add)
  *   boards   ( /studio/boards )   add a board, change its name or brief
@@ -62,6 +65,7 @@ import { formatRunName } from "../features/studio/formatRunName";
 import { OwnerSignInForm } from "../features/studio/OwnerSignInForm";
 import { RunDetail } from "../features/studio/RunDetail";
 import { RunList } from "../features/studio/RunList";
+import { StudioNow } from "../features/studio/StudioNow";
 import { StudioSettings } from "../features/studio/StudioSettings";
 import { TagNotesEditor } from "../features/studio/TagNotesEditor";
 import type { Entry } from "../types/entry";
@@ -71,11 +75,12 @@ import { useEntryFormParam } from "../features/studio/useEntryFormParam";
 import { useStudioRun } from "../features/studio/useStudioRun";
 import { useStudioLists, type StudioList } from "../features/studio/useStudioLists";
 
-const SECTIONS = ["entries", "boards", "tags", "addons", "assistants", "runs", "comments", "settings"] as const;
+const SECTIONS = ["now", "entries", "boards", "tags", "addons", "assistants", "runs", "comments", "settings"] as const;
 type Section = (typeof SECTIONS)[number];
 // The lists each section shows (an assistant's or a run's own page: ITEM_LISTS), asked for before the
 // others so a slow connection isn't shared with lists the section doesn't show (useStudioLists).
 const SECTION_LISTS: Record<Section, StudioList[]> = {
+  now: ["runs", "waiting"],
   entries: ["entries"],
   boards: ["boards", "entries"],
   tags: ["tags"],
@@ -92,7 +97,7 @@ const SECTION_LABELS: Partial<Record<Section, string>> = { addons: "add-ons" };
 
 export function StudioPage() {
   const { section: asked, item } = useParams();
-  const section: Section = asked && SECTIONS.includes(asked as Section) ? (asked as Section) : "entries";
+  const section: Section = asked && SECTIONS.includes(asked as Section) ? (asked as Section) : "now";
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
   const runAssistant = params.get("assistant") ?? "";
@@ -125,6 +130,7 @@ export function StudioPage() {
     setSignedIn(false);
   };
   const counts: Record<Section, number | string | undefined> = {
+    now: undefined,
     entries: entries?.length,
     boards: boards?.length,
     tags: tags?.length,
@@ -138,12 +144,12 @@ export function StudioPage() {
     key,
     label: key === "settings" ? <Icon name="settings" /> : (SECTION_LABELS[key] ?? key),
     name: key === "settings" ? "settings" : undefined,
-    to: key === "entries" ? "/studio" : `/studio/${key}`,
+    to: key === "now" ? "/studio" : `/studio/${key}`,
     count: counts[key],
   }));
   // An older run's page waits for the run itself, asked for by its id.
   const loaded =
-    { entries, boards, tags, addons, assistants, runs, comments: [], settings: [] }[section] !== null && run !== undefined;
+    { now: runs, entries, boards, tags, addons, assistants, runs, comments: [], settings: [] }[section] !== null && run !== undefined;
 
   // Assistants were called agents until 2026-12-05; their old addresses still arrive.
   if (asked === "agents") return <Navigate replace to={`/studio/assistants${item ? `/${item}` : ""}`} />;
@@ -178,6 +184,7 @@ export function StudioPage() {
                 <p className="quiet">Nothing here: it may have been removed.</p>
               </LabelRow>
             )}
+            {section === "now" && runs && <StudioNow runs={runs} waiting={waiting} />}
             {section === "entries" && entries && (
               <EntryIndex
                 entries={entries}

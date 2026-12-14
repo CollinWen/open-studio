@@ -66,7 +66,7 @@ export function TagNotesEditor({ tags, query, onSearch }: Props) {
             {shown.map((tag) => (
               <StudioCard
                 key={tag.name}
-                to={`/studio?q=${encodeURIComponent(tag.name)}&view=grid`}
+                to={`/studio/entries?q=${encodeURIComponent(tag.name)}&view=grid`}
                 faded={tag.importance === -1}
                 title={tag.name}
               >

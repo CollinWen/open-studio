@@ -168,6 +168,14 @@ button.studio-card {
   box-shadow: var(--underline);
 }
 
+/* ---- The studio's "now" (StudioNow): its three sections a line apart ---- */
+
+.studio-now {
+  display: flex;
+  flex-direction: column;
+  gap: var(--line);
+}
+
 /* ---- An assistant's page and a run's page (AssistantDetail, RunDetail) ---- */
 
 /* An assistant's page, on the page's 12 columns: its setup on columns 1–4
