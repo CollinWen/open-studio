@@ -4,8 +4,10 @@
  * one long text on the page, edited right here in a TextEditor and saved
  * when you leave it (a quiet "saving", then "saved", beside the caption).
  * While it's empty, the outline a manifest follows is offered. The studio's
- * lists hold assistants without their manifests, so this reads its own
- * (a quiet "reading" until it's in; nothing can be saved before then).
+ * lists hold assistants without their manifests, so this reads its own:
+ * until it's in, the editor keeps its size, empty and not typed in, with a
+ * quiet "reading" beside the caption, so nothing under it moves when the
+ * manifest arrives; nothing can be saved before then.
  *
  * Used by AssistantDetail. Everything else it's set up with is in its setup
  * (AssistantSetup).
@@ -33,6 +35,7 @@ export function AssistantManifest({ assistant, onChanged }: Props) {
   useEffect(() => {
     let current = true;
     setKept(null);
+    setManifest("");
     fetchManifest(assistant.name)
       .then((text) => {
         if (!current) return;
@@ -59,20 +62,26 @@ export function AssistantManifest({ assistant, onChanged }: Props) {
     <PageSection
       id="manifest"
       caption="Manifest: its standing job, in every run's prompt"
-      actions={status === "saving" ? <LoadingWord>saving</LoadingWord> : status && <span className="quiet">{status}</span>}
+      actions={
+        status === "saving" ? (
+          <LoadingWord>saving</LoadingWord>
+        ) : status ? (
+          <span className="quiet">{status}</span>
+        ) : (
+          kept === null && <LoadingWord>reading</LoadingWord>
+        )
+      }
     >
-      {kept === null ? (
-        !status && <LoadingWord>reading</LoadingWord>
-      ) : (
-        <TextEditor
-          rows={7}
-          label="manifest"
-          placeholder={MANIFEST_OUTLINE}
-          value={manifest}
-          onChange={(text) => (setManifest(text), setStatus(""))}
-          onBlur={save}
-        />
-      )}
+      <TextEditor
+        rows={7}
+        label="manifest"
+        // No outline while reading, so an empty field never looks like an empty manifest.
+        placeholder={kept === null ? undefined : MANIFEST_OUTLINE}
+        readOnly={kept === null}
+        value={manifest}
+        onChange={(text) => (setManifest(text), setStatus(""))}
+        onBlur={save}
+      />
     </PageSection>
   );
 }

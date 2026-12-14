@@ -9,7 +9,8 @@
  * ⌘/Ctrl Enter saves the form. A compact editor (inside a ledger row) is an
  * underline rather than a framed box. Given `mentions` (names, each with a
  * note on who it is), typing "@" offers the ones that fit under the field
- * (useMentionCompletion, MentionList).
+ * (useMentionCompletion, MentionList). A `readOnly` editor keeps its place
+ * and size but takes no typing (while its text is still loading).
  *
  * Looks: .text-editor in styles/controls.css. Shown text: PlainText.
  */
@@ -33,9 +34,22 @@ interface Props {
   compact?: boolean;
   /** Names that can follow an "@": typing one offers those that fit, with their notes. */
   mentions?: MentionOption[];
+  /** Shown at its size but not typed in, e.g. while what it edits is still loading. */
+  readOnly?: boolean;
 }
 
-export function TextEditor({ value, onChange, placeholder, label, rows = 3, onBlur, autoFocus, compact, mentions = [] }: Props) {
+export function TextEditor({
+  value,
+  onChange,
+  placeholder,
+  label,
+  rows = 3,
+  onBlur,
+  autoFocus,
+  compact,
+  mentions = [],
+  readOnly,
+}: Props) {
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const mention = useMentionCompletion(
     fieldRef,
@@ -78,6 +92,7 @@ export function TextEditor({ value, onChange, placeholder, label, rows = 3, onBl
         placeholder={placeholder}
         aria-label={label ?? placeholder}
         autoFocus={autoFocus}
+        readOnly={readOnly}
         onChange={(event) => {
           onChange(event.target.value);
           mention.noteCaret();
