@@ -223,7 +223,7 @@ export function StudioPage() {
               />
             )}
             {run && entries && <RunDetail run={run} entries={entries} onDeleted={reload} />}
-            {section === "comments" && <CommentIndex />}
+            {section === "comments" && <CommentIndex onAnswered={reload} />}
             {section === "settings" && <StudioSettings onSignOut={signOut} />}
           </>
         )}
