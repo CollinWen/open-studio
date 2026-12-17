@@ -3,8 +3,8 @@
  * the run's page names them. Taken from the studio's entries when those are
  * already loaded; otherwise each is asked for by its id, so a run's page
  * never waits on every entry in the studio to name a few. Until one
- * arrives its title is empty (the page shows a quiet "reading"); one that
- * can't be read (removed since) is named by its id.
+ * arrives it's marked `reading` (the page shows a quiet "reading"); one
+ * that can't be read (removed since), or has no title, is named by its id.
  *
  * Used by RunDetail.
  */
@@ -15,8 +15,11 @@ import type { Entry } from "../../types/entry";
 
 export interface AddedEntry {
   id: string;
+  /** Its title, or its id when it has none or can't be read. */
   title: string;
   kind: string;
+  /** True until it has been read. */
+  reading?: boolean;
 }
 
 export function useRunEntries(ids: string[], studioEntries: Entry[] | null): AddedEntry[] {
@@ -29,7 +32,7 @@ export function useRunEntries(ids: string[], studioEntries: Entry[] | null): Add
     for (const id of ids) {
       if (fetched[id]) continue;
       fetchEntry(id)
-        .then((entry) => current && setFetched((known) => ({ ...known, [id]: entry })))
+        .then((entry) => current && setFetched((known) => ({ ...known, [id]: named(entry) })))
         .catch(() => current && setFetched((known) => ({ ...known, [id]: { id, title: id, kind: "" } })));
     }
     return () => {
@@ -39,9 +42,15 @@ export function useRunEntries(ids: string[], studioEntries: Entry[] | null): Add
   }, [key, studioEntries === null]);
 
   return ids.map((id) => {
-    const known = studioEntries?.find((entry) => entry.id === id) ?? fetched[id];
-    if (known) return known;
-    // Not read yet; once the studio's entries are in, one missing from them has gone.
-    return { id, title: studioEntries ? id : "", kind: "" };
+    const listed = studioEntries?.find((entry) => entry.id === id);
+    if (listed) return named(listed);
+    if (fetched[id]) return fetched[id];
+    // Once the studio's entries are in, one missing from them has gone; before that, it's being read.
+    return studioEntries ? { id, title: id, kind: "" } : { id, title: "", kind: "", reading: true };
   });
+}
+
+/** An entry as a row names it: by its title, or by its id when it has no title. */
+function named(entry: Entry): AddedEntry {
+  return { id: entry.id, title: entry.title.trim() || entry.id, kind: entry.kind };
 }

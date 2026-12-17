@@ -164,7 +164,7 @@ export function RunDetail({ run, entries, onDeleted }: Props) {
         <div className="related-list">
           {added.map((entry) => (
             <Link key={entry.id} to={`/entry/${entry.id}`} className="related-line">
-              <span className="related-title">{entry.title || <LoadingWord>reading</LoadingWord>}</span>
+              <span className="related-title">{entry.reading ? <LoadingWord>reading</LoadingWord> : entry.title}</span>
               <span className="quiet">{entry.kind}</span>
             </Link>
           ))}
