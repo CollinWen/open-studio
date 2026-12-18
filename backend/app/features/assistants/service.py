@@ -14,6 +14,8 @@ no token of their own: the owner issues each session's token as a run
 Every assistant can see the others (as visitors do, without the owner's
 instructions), so they know whom to hand work to (assistant_server/team_tools.py,
 and the teammates in each run's AGENTS.md).
+Besides the skills the owner gives it, the studio chooses some for it from
+its setup (skill_choice.py), again after each change to what it's for.
 The owner also makes an assistant a lead (its lead grant) and hands assistants
 to a lead (`led_by`), checked by lead_rules.py; turning a lead off, or removing
 it, gives its assistants back to the owner. A lead acting is in lead_service.py.
@@ -25,13 +27,17 @@ import threading
 from sqlmodel import Session, col, select
 
 from app.features.addons import service as addons_service
-from app.features.assistants import lead_rules, triggers
+from app.features.assistants import lead_rules, skill_choice, triggers
 from app.features.assistants.models import Assistant
 from app.features.assistants.schemas import AssistantCreate, AssistantOut, AssistantUpdate
 from app.features.boards import service as boards_service
 from app.features.boards.models import Board
 from app.features.boards.schemas import BoardUpdate
 from app.features.skills import service as skills_service
+
+
+# A change to any of these changes what the assistant does, so its skills are chosen again.
+SETUP_FIELDS = {"description", "manifest", "boards", "addons", "addon_instructions", "lead"}
 
 
 class AssistantExistsError(Exception):
@@ -80,6 +86,7 @@ def _describe(assistant: Assistant, for_owner: bool, names: dict[str, str], boar
         fields["addon_instructions"] = {}
     fields["led_by"] = names.get(assistant.led_by, "")
     fields["created_by"] = "owner" if assistant.created_by == "owner" else names.get(assistant.created_by) or "a removed lead"
+    fields["skills_choosing"] = skill_choice.is_choosing(assistant.name)
     return AssistantOut(**fields, boards=_boards_of(assistant, boards))
 
 
@@ -109,6 +116,8 @@ def create_assistant(db: Session, data: AssistantCreate) -> Assistant:
     db.commit()
     _sign_on_to_boards(db, assistant.name, data.boards)
     db.refresh(assistant)
+    skill_choice.queue_skill_choice(assistant.name)
+    db.refresh(assistant)
     return assistant
 
 
@@ -116,6 +125,9 @@ def update_assistant(db: Session, assistant: Assistant, changes: AssistantUpdate
     fields = changes.model_dump(exclude_unset=True)
     if fields.get("skills"):
         skills_service.check_skill_names(fields["skills"])
+    if "skills_left_out" in fields:
+        fields["skills_left_out"] = list(dict.fromkeys(fields["skills_left_out"]))
+    choose_again = bool(SETUP_FIELDS & set(fields))
     if "addons" in fields:
         addons_service.check_addon_names(db, fields["addons"])
         fields["addons"] = list(dict.fromkeys(fields["addons"]))
@@ -132,6 +144,8 @@ def update_assistant(db: Session, assistant: Assistant, changes: AssistantUpdate
         setattr(assistant, field, value)
     db.add(assistant)
     db.commit()
+    if choose_again:
+        skill_choice.queue_skill_choice(assistant.name)
     db.refresh(assistant)
     return assistant
 

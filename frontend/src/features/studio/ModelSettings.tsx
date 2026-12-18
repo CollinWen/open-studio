@@ -1,6 +1,6 @@
 /**
  * ModelSettings: the settings page's models, one fact per job that uses a
- * model on OpenRouter (tags, pictures, embeddings, runs): a caption, what the
+ * model on OpenRouter (tags, skills, pictures, embeddings, runs): a caption, what the
  * job does, and a field to pick its model from OpenRouter's list (common ones
  * first), saved when you pick one, press enter or click away. Emptying the
  * field puts the job back on its default.

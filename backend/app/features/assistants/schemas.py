@@ -50,6 +50,8 @@ class AssistantUpdate(BaseModel):
     boards: list[str] | None = None
     active: bool | None = None
     skills: list[SkillName] | None = None
+    # Skills the studio must not choose for it (the owner took them off); all at once.
+    skills_left_out: list[SkillName] | None = None
     # All its add-ons at once; instructions for add-ons it no longer has are dropped.
     addons: list[AddonName] | None = None
     addon_instructions: dict[AddonName, Instructions] | None = None
@@ -73,6 +75,12 @@ class LeadChange(BaseModel):
     addon_instructions: dict[AddonName, Instructions] | None = None
 
 
+class ChosenSkillOut(BaseModel):
+    name: str
+    # One short sentence on why it suits this assistant, from the model that chose it.
+    reason: str
+
+
 class AssistantListed(BaseModel):
     """An assistant as a list shows it: everything but its manifest (long, and read only on its own page)."""
 
@@ -81,8 +89,14 @@ class AssistantListed(BaseModel):
     id: str
     description: str
     active: bool
-    # Skills it works with, by name.
+    # Skills the owner gave it by hand, by name.
     skills: list[str]
+    # Skills the studio chose for it from its setup (assistants/skill_choice.py), each with why;
+    # when they were chosen, whether a new choice is under way, and what the owner left out.
+    chosen_skills: list[ChosenSkillOut]
+    skills_chosen_at: datetime | None
+    skills_choosing: bool = False
+    skills_left_out: list[str]
     # The add-ons it uses, by name.
     addons: list[str]
     # The owner's instructions for its add-ons. Only the owner sees them; everyone else gets {}.

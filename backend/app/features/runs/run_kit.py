@@ -18,14 +18,11 @@ import shlex
 
 from app.config import settings
 from app.features.assistants.models import Assistant
+from app.features.assistants.skill_choice import assistant_skill_names
 from app.features.runs.models import Run
 from app.features.runs.sandbox_setup import HARNESSES, TOKEN_VARIABLE
 from app.features.runs.schemas import ALL_BOARDS, HarnessSetup, RunKit, RunOut
-
-# Every assistant loads these, beside the skills its owner picked for it.
-BASE_SKILLS = ("open-studio", "studio-collaborator", "reporting-run-status", "navigating-boards", "standard-technical-english")
-# Every lead's run gets this one too (assistants/lead_rules.py).
-LEAD_SKILL = "leading-assistants"
+from app.features.skills.service import BASE_SKILLS, LEAD_SKILL, keep_known
 
 
 def build_kit(
@@ -57,9 +54,12 @@ def run_addon_names(run: Run, assistant: Assistant) -> list[str]:
 
 
 def run_skill_names(assistant: Assistant) -> list[str]:
-    """The skills a run works with: the base ones, a lead's, then its assistant's own."""
+    """The skills a run works with: the base ones, a lead's, then its assistant's own (the owner's,
+    then the studio's choice). A chosen skill that has left the catalog since is dropped quietly;
+    one the owner gave by hand still has to be there (sandbox_setup.py says so)."""
     lead = [LEAD_SKILL] if assistant.lead else []
-    return list(dict.fromkeys([*BASE_SKILLS, *lead, *assistant.skills]))
+    chosen = keep_known([name for name in assistant_skill_names(assistant) if name not in assistant.skills])
+    return list(dict.fromkeys([*BASE_SKILLS, *lead, *assistant.skills, *chosen]))
 
 
 def _sandbox_line(token: str, script_url: str) -> str:

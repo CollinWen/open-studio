@@ -1,13 +1,13 @@
 """
 Current models: the studio's jobs that use a model on OpenRouter, and which
 model each uses now: the owner's pick (model_settings table) or, without
-one, its default from config.py (TAG_MODEL, PICTURE_MODEL, EMBEDDING_MODEL,
-SANDBOX_MODEL).
+one, its default from config.py (TAG_MODEL, SKILL_MODEL, PICTURE_MODEL,
+EMBEDDING_MODEL, SANDBOX_MODEL).
 
 Read on every use, so a new pick applies to the next tag, picture, search or
 run without a restart. Used by tags/tag_suggester.py, media/picture_reader.py,
 entries/enrichment.py, entries/service.py, search/service.py and
-runs/service.py. Listing the choices and saving a pick is service.py.
+runs/service.py and skills/skill_chooser.py. Listing the choices and saving a pick is service.py.
 """
 
 from collections.abc import Callable
@@ -34,6 +34,12 @@ JOBS: dict[str, ModelJob] = {
     job.name: job
     for job in (
         ModelJob("tags", "Suggests each entry's tags from its words.", "text", lambda: settings.tag_model),
+        ModelJob(
+            "skills",
+            "Chooses each assistant's skills from the catalog, from its manifest, boards and add-ons.",
+            "text",
+            lambda: settings.skill_model,
+        ),
         ModelJob(
             "pictures",
             "Describes each picture in words, so search and Related can use it.",

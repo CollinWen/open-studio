@@ -6,17 +6,24 @@ asked on every call. If a source can't be read, the last good catalog is
 kept; with none, the catalog is unavailable rather than quietly empty.
 
 Used by skills/routes.py (the list the assistant window picks from),
-assistants/service.py (checking an assistant's picks) and runs/sandbox_setup.py
-(writing a run's skills into its sandbox). Reading one source is in
-skill_sources.py.
+assistants/service.py (checking an assistant's picks), assistants/skill_choice.py
+(the catalog the studio chooses from) and runs/sandbox_setup.py (writing a
+run's skills into its sandbox). Reading one source is in skill_sources.py;
+asking a model which skills suit an assistant in skill_chooser.py.
 """
 
+import hashlib
 import threading
 import time
 
 from app.config import settings
 from app.features.skills.schemas import SkillOut
 from app.features.skills.skill_sources import Skill, SkillSourceError, read_source
+
+# Every run gets these, beside its assistant's own (runs/run_kit.py), so they're never offered or chosen.
+BASE_SKILLS = ("open-studio", "studio-collaborator", "reporting-run-status", "navigating-boards", "standard-technical-english")
+# Every lead's run gets this one too (assistants/lead_rules.py).
+LEAD_SKILL = "leading-assistants"
 
 # After a failed read, try again this soon rather than waiting out the whole cache time.
 RETRY_SECONDS = 60
@@ -52,6 +59,27 @@ def check_skill_names(names: list[str]) -> None:
     unknown = [name for name in dict.fromkeys(names) if name not in catalog]
     if unknown:
         raise UnknownSkillsError(unknown)
+
+
+def keep_known(names: list[str]) -> list[str]:
+    """Only the names still in the catalog, in order: a skill the studio chose earlier may have
+    left the assistant resources since. If the catalog can't be read, all of them."""
+    try:
+        catalog = _read_catalog()
+    except SkillsUnavailableError:
+        return list(dict.fromkeys(names))
+    return [name for name in dict.fromkeys(names) if name in catalog]
+
+
+def catalog_fingerprint() -> str:
+    """A short mark of the whole catalog (names and what each is for), so a choice made from an
+    older catalog can be told apart. Empty if it can't be read."""
+    try:
+        skills = list_skills()
+    except SkillsUnavailableError:
+        return ""
+    text = "\n".join(f"{skill.name}:{skill.description}" for skill in skills)
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def find_skills(names: list[str]) -> list[Skill]:

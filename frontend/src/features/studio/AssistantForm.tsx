@@ -3,8 +3,8 @@
  * change later), one line on what it's for, its
  * manifest (its standing job, written into every run's prompt, in a
  * TextEditor; a starting outline is offered while it's empty), the boards it
- * may add to, the skills it works with, picked from the assistant resources
- * (SkillPicker), and the add-ons it uses, each with the owner's instructions
+ * may add to, any skills it must have, found in the assistant resources
+ * (SkillPicker; the studio chooses the rest once it's added), and the add-ons it uses, each with the owner's instructions
  * for it (AddonPicker). Boards, skills and add-ons are ovals, filled when
  * on. The last line holds "add", a solid ink square, and "cancel".
  *

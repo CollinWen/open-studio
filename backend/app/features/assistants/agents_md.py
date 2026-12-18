@@ -98,7 +98,9 @@ def _teammate_line(assistant: AssistantOut) -> str:
     uses = ", ".join(assistant.addons) or "the studio only"
     paused = " Paused: it reads only." if not assistant.active else ""
     what = assistant.description.strip() or _first_line(assistant.manifest) or "No description yet."
-    return f"- **@{assistant.name}** ({', '.join(assistant.boards)}): {what} Uses: {uses}. Skills: {', '.join(assistant.skills) or 'the base ones'}.{paused}"
+    chosen = [skill.name for skill in assistant.chosen_skills if skill.name not in assistant.skills_left_out]
+    skills = ", ".join(dict.fromkeys([*assistant.skills, *chosen])) or "the base ones"
+    return f"- **@{assistant.name}** ({', '.join(assistant.boards)}): {what} Uses: {uses}. Skills: {skills}.{paused}"
 
 
 def _first_line(text: str) -> str:
