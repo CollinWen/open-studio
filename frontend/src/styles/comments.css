@@ -84,6 +84,13 @@
   max-width: 34em;
 }
 
+/* A question being answered in the studio's list is read whole (CommentList). */
+.comment-said + .comment-text.is-whole {
+  display: block;
+  -webkit-line-clamp: none;
+  overflow: visible;
+}
+
 /* An @mention in a comment, a run's plan or its task (MentionTag): in the
    accent, so you see at once who a line is addressed to; a link to that
    assistant's page. */

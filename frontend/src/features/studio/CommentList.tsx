@@ -11,7 +11,8 @@
  * Given `onAnswered`, an open question in the rows can be answered where it
  * stands: "reply" opens the thread's own reply field (CommentForm) under it;
  * once sent, the row says so ("answered just now") and is no longer set as
- * waiting, and onAnswered lets the page update its count.
+ * waiting, and onAnswered lets the page update its count. While it's being
+ * answered, the question is shown whole, not cut to its first lines.
  *
  * Used by CommentIndex (the studio's comments), AssistantActivity and RunDetail.
  * Looks: .comment-said in styles/comments.css.
@@ -79,7 +80,9 @@ export function CommentList({ comments, empty, view = "rows", onAnswered }: Prop
                   {justAnswered ? `${describeComment({ ...comment, open: false })} · answered just now` : describeComment(comment)}
                 </span>
                 {!repeatsTitle(comment) && (
-                  <span className="comment-text ledger-note">{comment.text}</span>
+                  <span className={`comment-text ledger-note${replying === comment.id ? " is-whole" : ""}`}>
+                    {comment.text}
+                  </span>
                 )}
                 {waiting && onAnswered && replying !== comment.id && (
                   <span className="ledger-note word-list">
