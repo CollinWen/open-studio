@@ -8,6 +8,9 @@
  * (StudioViewChoice). A list of comments (CommentList), each linking to its entry's thread, where the
  * owner answers; more load a page at a time.
  *
+ * An open question can be answered right in the rows (CommentList's
+ * "reply"), and StudioPage's count goes down with it (onAnswered).
+ *
  * Used by StudioPage. Comments are private: only the owner and assistants see them.
  */
 
@@ -26,7 +29,12 @@ import { StudioViewChoice, useStudioView } from "./StudioViewChoice";
 
 const PAGE_SIZE = 50;
 
-export function CommentIndex() {
+interface Props {
+  /** Called after a question is answered in the list, so the page can update its count. */
+  onAnswered: () => void;
+}
+
+export function CommentIndex({ onAnswered }: Props) {
   const [params, setParams] = useSearchParams();
   const view = useStudioView();
   const showAll = params.get("show") === "all";
@@ -106,6 +114,7 @@ export function CommentIndex() {
           <CommentList
             comments={comments}
             view={view}
+            onAnswered={onAnswered}
             empty={showAll ? "No comments match that." : "Nothing is waiting on you: every question has an answer."}
           />
         )}

@@ -15,7 +15,8 @@
  * The lists the open section shows (`first`, from StudioPage) are asked for
  * first, and the rest once those are in, so on a slow connection the section
  * doesn't share its download with lists it doesn't show; the other counts
- * in the section line fill in just after.
+ * in the section line fill in just after. `refresh` asks again for one list
+ * alone (answering a question changes only the waiting count).
  *
  * Used by StudioPage.
  */
@@ -73,6 +74,18 @@ const FETCHES: { [K in StudioList]: () => Promise<StudioLists[K]> } = {
 };
 const ALL_LISTS = Object.keys(FETCHES) as StudioList[];
 
+/** Asks for one list and keeps it, unless the owner signed out while it was on its way. */
+function askFor(key: StudioList, setLists: (update: (current: StudioLists) => StudioLists) => void) {
+  const askedDuring = signIns;
+  return FETCHES[key]()
+    .then((list) => {
+      if (askedDuring !== signIns) return;
+      kept = { ...kept, [key]: list };
+      setLists((current) => ({ ...current, [key]: list }));
+    })
+    .catch(console.error);
+}
+
 /** `first`: the lists the open section shows, asked for before the others. */
 export function useStudioLists(signedIn: boolean, first: StudioList[]) {
   const [lists, setLists] = useState<StudioLists>(kept);
@@ -81,18 +94,16 @@ export function useStudioLists(signedIn: boolean, first: StudioList[]) {
   needed.current = first;
 
   const reload = useCallback(() => {
-    const askedDuring = signIns;
-    const ask = (key: StudioList) =>
-      FETCHES[key]()
-        .then((list) => {
-          if (askedDuring !== signIns) return;
-          kept = { ...kept, [key]: list };
-          setLists((current) => ({ ...current, [key]: list }));
-        })
-        .catch(console.error);
     const firstLists = needed.current;
     const others = ALL_LISTS.filter((key) => !firstLists.includes(key));
-    Promise.all(firstLists.map(ask)).then(() => others.forEach(ask));
+    Promise.all(firstLists.map((key) => askFor(key, setLists))).then(() =>
+      others.forEach((key) => askFor(key, setLists)),
+    );
+  }, []);
+
+  // Asks again for one list only, when nothing else could have changed (answering a question: the waiting count).
+  const refresh = useCallback((key: StudioList) => {
+    askFor(key, setLists);
   }, []);
 
   useEffect(() => {
@@ -106,5 +117,5 @@ export function useStudioLists(signedIn: boolean, first: StudioList[]) {
   }, [signedIn, reload]);
   useOnEntrySaved(reload);
 
-  return { ...lists, reload };
+  return { ...lists, reload, refresh };
 }
