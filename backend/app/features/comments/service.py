@@ -58,6 +58,8 @@ class CommentFilters:
     # Only comments addressed to this assistant (or "owner"): its inbox.
     mentioning: str | None = None
     before: datetime | None = None
+    # At most this many (a page at most): the studio's "now" shows only the newest few.
+    limit: int = PAGE_SIZE
 
 
 def add_comment(db: Session, viewer: Viewer, data: CommentCreate) -> CommentOut:
@@ -107,7 +109,7 @@ def list_comments(db: Session, viewer: Viewer, filters: CommentFilters) -> list[
     comment's created_at as `before` for the next page."""
     if viewer.role == "visitor":
         raise CommentNotAllowedError("Comments are private: owner token or an assistant's run token required")
-    query = select(Comment).limit(PAGE_SIZE)
+    query = select(Comment).limit(min(filters.limit, PAGE_SIZE))
     if filters.entry_id:
         query = query.where(Comment.entry_id == filters.entry_id).order_by(Comment.created_at)
     else:

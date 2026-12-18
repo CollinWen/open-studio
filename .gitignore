@@ -2,7 +2,7 @@
 .env
 
 # Python
-.venv/
+.venv
 __pycache__/
 .pytest_cache/
 
@@ -10,7 +10,7 @@ __pycache__/
 backend/data/
 
 # Frontend
-node_modules/
+node_modules
 frontend/dist/
 frontend/*.tsbuildinfo
 
