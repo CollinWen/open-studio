@@ -85,7 +85,7 @@ const SECTION_LISTS: Record<Section, StudioList[]> = {
   comments: ["waiting"],
   settings: [],
 };
-const ITEM_LISTS: Partial<Record<Section, StudioList[]>> = { runs: ["runs", "entries"] };
+const ITEM_LISTS: Partial<Record<Section, StudioList[]>> = { runs: ["runs"] };
 
 // How a section is written, where it isn't its address.
 const SECTION_LABELS: Partial<Record<Section, string>> = { addons: "add-ons" };
@@ -222,7 +222,7 @@ export function StudioPage() {
                 onSearch={search}
               />
             )}
-            {run && entries && <RunDetail run={run} entries={entries} onDeleted={reload} />}
+            {run && <RunDetail run={run} entries={entries} onDeleted={reload} />}
             {section === "comments" && <CommentIndex onAnswered={reload} />}
             {section === "settings" && <StudioSettings onSignOut={signOut} />}
           </>

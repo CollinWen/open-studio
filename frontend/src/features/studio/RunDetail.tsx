@@ -13,8 +13,9 @@
  * oldest first, each @mention in them a MentionTag. Under them, the entries it added and its comments
  * (CommentList).
  *
- * Used by StudioPage, which loads the runs and the entries (for the titles
- * of what it added); this loads its plans and comments.
+ * Used by StudioPage, which loads the runs; this loads its plans and
+ * comments, and names the entries it added (useRunEntries: from the studio's
+ * entries if they're in, else one by one).
  */
 
 import { useEffect, useState, type ReactNode } from "react";
@@ -23,6 +24,7 @@ import { fetchComments } from "../../api/commentsApi";
 import { deleteRun, fetchRunNotes } from "../../api/runsApi";
 import { ControlBand } from "../../components/ControlBand";
 import { LabelRow } from "../../components/LabelRow";
+import { LoadingWord } from "../../components/LoadingWord";
 import { PlainText } from "../../components/PlainText";
 import type { Comment } from "../../types/comment";
 import type { Entry } from "../../types/entry";
@@ -35,6 +37,7 @@ import { formatMoment } from "./formatRunName";
 import { linkSite } from "./linkSite";
 import { CommentList } from "./CommentList";
 import { DeleteChoice } from "./DeleteChoice";
+import { useRunEntries } from "./useRunEntries";
 
 /** "you", or the trigger that started it and how many hand-offs deep it is. */
 function describeStarter(run: Run) {
@@ -45,7 +48,8 @@ function describeStarter(run: Run) {
 
 interface Props {
   run: Run;
-  entries: Entry[];
+  /** The studio's entries, if they've arrived: the run's added ones are named from them. */
+  entries: Entry[] | null;
   /** Called once the run has been deleted, before going back to the runs. */
   onDeleted: () => void;
 }
@@ -56,7 +60,7 @@ export function RunDetail({ run, entries, onDeleted }: Props) {
   const [comments, setComments] = useState<Comment[] | null>(null);
   const assistants = useAssistantDirectory();
   const drawMention = (name: string) => <MentionTag name={name} assistants={assistants} />;
-  const added = run.added.map((id) => entries.find((entry) => entry.id === id) ?? { id, title: id, kind: "" });
+  const added = useRunEntries(run.added, entries);
 
   useEffect(() => {
     fetchRunNotes({ run: run.id }).then(setNotes).catch(console.error);
@@ -160,7 +164,7 @@ export function RunDetail({ run, entries, onDeleted }: Props) {
         <div className="related-list">
           {added.map((entry) => (
             <Link key={entry.id} to={`/entry/${entry.id}`} className="related-line">
-              <span className="related-title">{entry.title}</span>
+              <span className="related-title">{entry.reading ? <LoadingWord>reading</LoadingWord> : entry.title}</span>
               <span className="quiet">{entry.kind}</span>
             </Link>
           ))}
