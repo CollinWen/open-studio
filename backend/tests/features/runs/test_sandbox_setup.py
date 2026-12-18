@@ -76,8 +76,8 @@ def test_a_pi_setup_holds_the_prompt_the_skills_and_the_studio(client):
     assert "Prefer primary sources; quote the passage you rely on." in agents_md
     assert f"You may add to and comment on: {ASSISTANT_BOARD}." in agents_md
     assert "## Your teammates" in agents_md and "**@archivist**" in agents_md
-    assert setup["exports"] == {"OPEN_STUDIO_API_URL": kit["api_url"], "OPEN_STUDIO_MCP_URL": kit["mcp_url"],
-                                "OPEN_STUDIO_RUN": kit["run"]["id"]}
+    studio = {"OPEN_STUDIO_API_URL": kit["api_url"], "OPEN_STUDIO_MCP_URL": kit["mcp_url"], "OPEN_STUDIO_RUN": kit["run"]["id"]}
+    assert studio.items() <= setup["exports"].items()
     assert ".pi/skills/studio-writeup/example.html" in files
     assert files[".pi/skills/open-studio/SKILL.md"].startswith(b"---\nname: open-studio\n")
     mcp = files[".pi/mcp.json"].decode()
@@ -105,6 +105,9 @@ def test_code_gives_pi_a_shell_and_claude_code_gets_its_own_folders(client):
     # (Bash for every run, limited to studio-upload unless an add-on gives more).
     assert "--tools Skill,Read,Glob,Grep,Bash,WebSearch,WebFetch,Edit,Write " in claude["command"]
     assert "Bash(studio-upload:*)" in claude["allowed_tools"]
+    # git can commit, and each commit says which assistant made it.
+    assert claude["exports"]["GIT_AUTHOR_NAME"].endswith("(Open Studio)")
+    assert claude["exports"]["GIT_COMMITTER_EMAIL"].endswith("@open-studio.invalid")
     assert "no web tool" not in files["CLAUDE.md"].decode()
     assert kit["token"] not in str(claude)
 

@@ -3,9 +3,9 @@ Tests for GitHub access, with a stand-in for the studio's GitHub App: only
 a github add-on of the sandbox names repositories, set when it's defined
 and changed later; a run whose assistant has such an add-on gets a token for
 exactly its repositories (and AGENTS.md names them), with the permissions
-the studio allows; a run without one, a visitor, or a run whose
-repositories span owners without saying which, is refused; and the app not
-being set up says so.
+the studio allows; a run that names none is told so apart (404), and a
+visitor, or a run whose repositories span owners without saying which, is
+refused; and the app not being set up says so.
 """
 
 import base64
@@ -78,8 +78,9 @@ def test_a_run_gets_a_token_for_exactly_its_repositories(client, app_tokens):
 
 
 def test_no_repositories_another_owner_or_no_run_is_refused(client, app_tokens):
+    # Naming none is its own answer: only then may the sandbox use credentials of its own.
     plain = _run_with(client, ["github"])
-    assert _token(client, plain).status_code == 403
+    assert _token(client, plain).status_code == 404
     assert client.post("/api/addon-tools/github-token").status_code == 403
 
     two_owners = _run_with(client, [_github_addon(client, ["CollinWen/lamps", "someone/else"])])

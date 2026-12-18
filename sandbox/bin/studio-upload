@@ -11,7 +11,9 @@ studio="${OPEN_STUDIO_API_URL:-${OPEN_STUDIO_URL:?no OPEN_STUDIO_API_URL}}"
 [ "$#" -gt 0 ] || { echo "usage: studio-upload <file> [file ...]" >&2; exit 2; }
 for file in "$@"; do
   [ -f "$file" ] || { echo "studio-upload: no such file: $file" >&2; exit 1; }
-  reply=$(curl -sS -H "Authorization: Bearer $OPEN_STUDIO_TOKEN" -F "file=@$file" "${studio%/}/api/media")
+  # Quoted inside the form value, so "," and ";" in a name are only part of it.
+  quoted=$(printf '%s' "$file" | sed 's/[\\"]/\\&/g')
+  reply=$(curl -sS -H "Authorization: Bearer $OPEN_STUDIO_TOKEN" -F "file=@\"$quoted\"" "${studio%/}/api/media")
   printf '%s' "$reply" | python3 -c '
 import json, sys
 reply = json.load(sys.stdin)

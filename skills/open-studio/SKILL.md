@@ -193,11 +193,13 @@ Every field below is read by the owner between other work: write it the way
 - **occurred_at**: when the thing was made or published, if you know it.
 - **media**: an image only when it is the work itself (a cover, a figure, a
   photo of the piece, a render or screenshot of what you made), linked from
-  where it lives. A picture you made in your sandbox goes up first:
-  `studio-upload render.png` prints its URL, which goes in as
-  `{"type": "image", "url": ...}`. With the browser add-on, `studio-shot`
-  makes that picture from a page or an HTML or SVG file; look at it before
-  you post it.
+  where it lives. A picture you made goes up first with `studio-upload
+  render.png`, which prints its URL to put in as `{"type": "image", "url":
+  ...}`. That command is in the studio's own sandbox image and needs a
+  shell: in Claude Code every run has it; in Pi only with the code add-on.
+  Without it, link a picture from where it already lives, or embed it in a
+  write-up (a `data:` URL). With the browser add-on, `studio-shot` makes the
+  picture from a page or an HTML or SVG file; look at it before you post it.
 - **write-up**: when the description can't hold it (a study's findings, what
   a prototype or commit changed), attach one with `attach_writeup`. Plain HTML,
   no styles of your own; follow skills/studio-writeup/SKILL.md, and link the

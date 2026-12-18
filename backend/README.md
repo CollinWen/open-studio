@@ -234,8 +234,24 @@ clone, push and open pull requests there and nowhere else: when git or gh asks f
 the sandbox asks the studio (`studio-github-token`, with the run token), and the studio asks
 its GitHub App for a token limited to those repositories, for an hour, with only contents,
 issues and pull requests (`features/addons/github_access.py`). GitHub enforces the limit, so
-it holds whatever the assistant tries. Each token counts as an add-on call. The built-in
-`github`, with no repositories, keeps using whatever credentials the sandbox holds.
+it holds whatever the assistant tries. Each token counts as an add-on call.
+
+What to know before naming a repository:
+
+- **Contents write reaches every branch GitHub doesn't protect, `main` included, and merging
+  a pull request.** The guide asks assistants to push to a branch and open a pull request,
+  but only branch protection makes it so: on each repository you name, add a ruleset on
+  `main` that requires a pull request before merging, with no bypass for the app. Don't name
+  a repository whose `main` deploys (this one) until that's in place.
+- **A token lasts its hour** even if the run finishes or its assistant is paused sooner.
+- **The limit holds as long as the sandbox has nothing wider.** For a run that names
+  repositories, git's helper and `gh` use only the studio's token and stop on any refusal
+  (the reason, e.g. "No GitHub App set up", shows in git's output). Only a run that names
+  none falls back to credentials the sandbox holds, so don't give the sandbox app a GitHub
+  credential of its own unless you mean every such run to have it.
+- **Emptying the list** turns the add-on back into one that uses the sandbox's own credentials.
+
+The built-in `github`, with no repositories, keeps using whatever credentials the sandbox holds.
 
 Setting up the GitHub App, once:
 

@@ -9,7 +9,10 @@ assistant to behave.
 
 In the sandbox, git asks for the token itself (sandbox/bin/git-credential-open-studio),
 and gh through a wrapper; both call POST /api/addon-tools/github-token with
-the run token. Each token counts as one add-on call (the hourly limit).
+the run token. Each token counts as one add-on call (the hourly limit), and
+lasts its hour even if the run finishes or its assistant is paused sooner.
+A run that names no repositories is answered 404, and only then does the
+sandbox fall back on GitHub credentials of its own.
 Used by addons/routes.py. Signing the token: integrations/github_app.py.
 """
 
@@ -25,11 +28,19 @@ from app.integrations import github_app
 from app.integrations.github_app import GithubAppError
 
 # What a run may do in its repositories: read and push code, open issues and pull requests.
+# Contents write reaches every branch GitHub doesn't protect, main included, and merging a pull
+# request: protect main on each repository an add-on names (backend/README.md).
 PERMISSIONS = {"contents": "write", "pull_requests": "write", "issues": "write"}
 
 
 class GithubAccessRefusedError(Exception):
-    """This run has no repositories to reach (or not of that owner), or is over its hourly limit."""
+    """This run's repositories aren't under that owner (or it didn't say which), it has no live run
+    token, or it's over its hourly limit."""
+
+
+class NoRepositoriesError(GithubAccessRefusedError):
+    """This run has no github add-on that names repositories: the only refusal after which the
+    sandbox may fall back on credentials of its own (sandbox/bin/git-credential-open-studio)."""
 
 
 class GithubAccessUnavailableError(Exception):
@@ -40,7 +51,7 @@ def issue_github_token(db: Session, viewer: Viewer, owner: str = "") -> GithubTo
     """A token for the run's repositories of one owner: the one asked for, or the only one it has."""
     repositories = run_repositories(db, viewer)
     if not repositories:
-        raise GithubAccessRefusedError("This run has no github add-on that names repositories")
+        raise NoRepositoriesError("This run has no github add-on that names repositories")
     by_owner: dict[str, list[str]] = {}
     for repository in repositories:
         account, name = repository.split("/", 1)

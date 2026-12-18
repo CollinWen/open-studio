@@ -85,8 +85,8 @@ fly tokens create deploy -a open-studio-sandbox-cw
 After that, every deploy pushes the image for you (`deploy.py`, with the `[sandbox]` token),
 so a change to this folder reaches new runs once it's on `main`; `python deploy.py sandbox`
 pushes it by hand. The `fly deploy` line above is only for the very first image, before
-`[sandbox]` is in `deploy.toml`. Chromium wants memory: give the sandbox app's machines 2 GB (`SANDBOX_MEMORY_MB=2048`) if
-assistants use the browser add-on. If a launched run fails, the run's page
+`[sandbox]` is in `deploy.toml`. Chromium wants memory: if assistants use the browser add-on, set `memory_mb = 2048` under
+`[sandbox]` in deploy.toml (the backend starts the machines, so it reads `SANDBOX_MEMORY_MB`). If a launched run fails, the run's page
 says why: its "Sandbox" line if the machine couldn't start, its status if the harness
 stopped with an error (`fly logs -a open-studio-sandbox-cw` has the whole output).
 

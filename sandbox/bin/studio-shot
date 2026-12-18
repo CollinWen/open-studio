@@ -48,7 +48,8 @@ async function shoot({ url, out, width, height, full, wait, scale }) {
   for (const error of errors.slice(0, 10)) console.log(`page error: ${error}`);
 }
 
-shoot(readArguments(process.argv.slice(2))).catch((error) => {
+// Inside one async function, so a bad argument ends in the usage line, not a stack trace.
+(async () => shoot(readArguments(process.argv.slice(2))))().catch((error) => {
   console.error(`studio-shot: ${error.message}`);
   process.exit(1);
 });

@@ -14,7 +14,8 @@ Add-on endpoints:
   POST   /api/addon-tools/{tool}        run one, body {"arguments": {...}} (a run token)
   POST   /api/addon-tools/github-token?owner=
                                         a one-hour GitHub token reaching only the repositories the
-                                        run's github add-ons name (a run token; github_access.py)
+                                        run's github add-ons name (a run token; github_access.py);
+                                        404 when the run names none
 
 Which assistants use an add-on, and the owner's instructions for each, are on
 the assistant (assistants/routes.py). Assistants with MCP use list_addon_tools and
@@ -119,6 +120,8 @@ def save_connection(name: str, data: ConnectionSave, db: Session = Depends(get_d
 def issue_github_token(owner: str = "", viewer: Viewer = Depends(current_viewer), db: Session = Depends(get_db)):
     try:
         return github_access.issue_github_token(db, viewer, owner)
+    except github_access.NoRepositoriesError as error:
+        raise HTTPException(status_code=404, detail=str(error))
     except github_access.GithubAccessRefusedError as error:
         raise HTTPException(status_code=403, detail=str(error))
     except github_access.GithubAccessUnavailableError as error:

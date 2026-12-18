@@ -3,8 +3,10 @@ Tests for the GitHub App client, against a stand-in transport (never the
 network): the app's own token is signed with its private key (a PEM written
 with \\n works too) and lasts under GitHub's ten minutes; a repository token
 asks GitHub once which installation an owner's repositories are under, then
-asks for exactly those repositories and permissions; an app not installed
-there, a refusal, or no app at all are GithubAppErrors.
+asks for exactly those repositories and permissions, and asks again once
+when the app was installed anew; an app not installed there, an error page
+that isn't JSON, a key that can't be read, or no app at all are
+GithubAppErrors that say why.
 """
 
 import json
@@ -66,4 +68,27 @@ def test_an_app_not_installed_there_or_not_set_up_says_so(github, monkeypatch):
         github_app.make_repository_token("someone", ["thing"], {"contents": "write"})
     monkeypatch.setattr(github_app, "settings", replace(github_app.settings, github_app_private_key=""))
     with pytest.raises(github_app.GithubAppError, match="No GitHub App"):
+        github_app.make_repository_token("collinwen", ["lamps"], {"contents": "write"})
+
+
+def test_a_reinstalled_app_is_found_again(github):
+    seen, replies = github
+    replies["/repos/collinwen/lamps/installation"] = httpx.Response(200, json={"id": 77})
+    replies["/app/installations/77/access_tokens"] = httpx.Response(201, json={"token": "old", "expires_at": "2026-12-18T12:00:00Z"})
+    github_app.make_repository_token("collinwen", ["lamps"], {"contents": "write"})
+
+    # Removed and installed again: the old installation is gone, the new one has another id.
+    replies["/app/installations/77/access_tokens"] = httpx.Response(404, json={"message": "Not Found"})
+    replies["/repos/collinwen/lamps/installation"] = httpx.Response(200, json={"id": 78})
+    replies["/app/installations/78/access_tokens"] = httpx.Response(201, json={"token": "new", "expires_at": "2026-12-18T12:00:00Z"})
+    assert github_app.make_repository_token("collinwen", ["lamps"], {"contents": "write"})[0] == "new"
+
+
+def test_an_error_page_or_an_unreadable_key_says_so(github, monkeypatch):
+    _, replies = github
+    replies["/repos/collinwen/lamps/installation"] = httpx.Response(502, text="<html>Bad gateway</html>")
+    with pytest.raises(github_app.GithubAppError, match="502"):
+        github_app.make_repository_token("collinwen", ["lamps"], {"contents": "write"})
+    monkeypatch.setattr(github_app, "settings", replace(github_app.settings, github_app_private_key="not a key"))
+    with pytest.raises(github_app.GithubAppError, match="can't be read"):
         github_app.make_repository_token("collinwen", ["lamps"], {"contents": "write"})
