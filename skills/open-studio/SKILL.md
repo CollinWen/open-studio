@@ -192,7 +192,12 @@ Every field below is read by the owner between other work: write it the way
   plain). Leave empty to have them suggested.
 - **occurred_at**: when the thing was made or published, if you know it.
 - **media**: an image only when it is the work itself (a cover, a figure, a
-  photo of the piece), linked from where it lives.
+  photo of the piece, a render or screenshot of what you made), linked from
+  where it lives. A picture you made in your sandbox goes up first:
+  `studio-upload render.png` prints its URL, which goes in as
+  `{"type": "image", "url": ...}`. With the browser add-on, `studio-shot`
+  makes that picture from a page or an HTML or SVG file; look at it before
+  you post it.
 - **write-up**: when the description can't hold it (a study's findings, what
   a prototype or commit changed), attach one with `attach_writeup`. Plain HTML,
   no styles of your own; follow skills/studio-writeup/SKILL.md, and link the

@@ -1,8 +1,8 @@
 """
 Add-on service: the owner defining, changing and removing add-ons (each
 starts with a guide written from its kind's template) and looking through a
-Composio add-on's tools, the three built-in ones every studio has (web,
-code and github: the sandbox's own tools), and checking the add-on names
+Composio add-on's tools, the built-in ones every studio has (the
+sandbox's own tools: web, code, github, browser; sandbox_addons.py), and checking the add-on names
 an assistant is given (each defined, at most one per Composio service).
 Removing an add-on takes it off every assistant (assistants/service.py).
 
@@ -15,7 +15,8 @@ from sqlmodel import Session, select
 
 from app.features.addons.guide_templates import write_default_guide
 from app.features.addons.models import Addon
-from app.features.addons.schemas import SANDBOX_SERVICES, AddonCreate, AddonOut, CatalogTool
+from app.features.addons.sandbox_addons import SANDBOX_SERVICES
+from app.features.addons.schemas import AddonCreate, AddonOut, AddonUpdate, CatalogTool
 from app.features.assistants import service as assistants_service
 from app.integrations import composio_client
 from app.integrations.composio_client import ComposioError
@@ -88,12 +89,18 @@ def create_addon(db: Session, data: AddonCreate) -> Addon:
     if db.get(Addon, data.name) is not None:
         raise AddonExistsError(f"Add-on {data.name} already exists")
     guide = data.guide if data.guide is not None else write_default_guide(data.kind, data.service)
-    addon = Addon(name=data.name, kind=data.kind, service=data.service, guide=guide)
+    addon = Addon(name=data.name, kind=data.kind, service=data.service, guide=guide, repositories=list(dict.fromkeys(data.repositories)))
     return _save(db, addon)
 
 
-def update_guide(db: Session, addon: Addon, guide: str) -> Addon:
-    addon.guide = guide
+def update_addon(db: Session, addon: Addon, changes: AddonUpdate) -> Addon:
+    """Its guide and, for a github add-on, its repositories: only those sent."""
+    if changes.guide is not None:
+        addon.guide = changes.guide
+    if changes.repositories is not None:
+        if (addon.kind, addon.service) != ("sandbox", "github"):
+            raise AddonNotAllowedError("Only a github add-on of the sandbox names repositories")
+        addon.repositories = list(dict.fromkeys(changes.repositories))
     return _save(db, addon)
 
 
@@ -127,7 +134,7 @@ def list_catalog(addon: Addon, query: str = "") -> list[CatalogTool]:
 
 
 def ensure_builtin_addons(db: Session) -> None:
-    """Make web, code and github if they're missing (on startup)."""
+    """Make the sandbox's own add-ons (web, code, github, browser) if they're missing (on startup)."""
     for service in BUILT_IN:
         if db.get(Addon, service) is None:
             db.add(Addon(name=service, kind="sandbox", service=service, guide=write_default_guide("sandbox", service)))

@@ -1,8 +1,9 @@
 # Sandbox
 
 The harness image: what every assistant sandbox has before a run starts. Pi
-(the pi coding agent), git, curl and python, and a start script. Nothing in
-it knows about a particular run, and it holds no keys.
+(the pi coding agent), git, gh, curl, python, Chromium with Playwright, the
+studio's own commands (`bin/`) and a start script. Nothing in it knows about
+a particular run, and it holds no keys.
 
 An assistant's sandbox has three layers, each set by a different hand:
 
@@ -27,7 +28,7 @@ and `OPEN_STUDIO_RUN` for the harness, and starts Pi there.
 | The studio | The run token, in `OPEN_STUDIO_TOKEN`; it stops working when the run ends |
 | Outside services' APIs (email, Exa, ...) | Composio, never the sandbox: the assistant calls them as add-ons through the studio (`backend/README.md`, Add-ons) |
 | A program in the sandbox that reads a key itself (a CLI) | The harness layer too, kept apart per assistant: run each assistant's sandboxes from its own Fly app (or image) holding only that assistant's keys. The studio never stores them |
-| `git push` | Planned: one-hour GitHub App tokens limited to a grant's repositories, which a git credential helper asks the studio for with the run token. Until then, Composio's GitHub tools (new repositories, files, issues), or a harness-layer key for a bot account that can reach only those repositories |
+| `git push`, `gh` | A github add-on that names repositories: git's credential helper and the gh wrapper (`bin/`) ask the studio, with the run token, for a one-hour token from the studio's GitHub App reaching only those (`backend/README.md`, "GitHub, one repository at a time"). The built-in `github`, with none named, uses whatever the sandbox holds |
 
 ## Files
 
@@ -36,7 +37,11 @@ keeps them with Unix line endings in every checkout, Windows included.
 
 | File | What it does |
 |---|---|
-| `Dockerfile` | The image: Debian with Node 24, Pi 1.6.1, git, curl, ripgrep, python3 |
+| `Dockerfile` | The image: Debian with Node 24, Pi 1.6.1, git, gh, curl, ripgrep, python3, Playwright 1.66 with Chromium |
+| `bin/studio-upload` | Puts pictures or videos in the studio's media with the run token and prints each URL, for an entry's media. Every run may use it |
+| `bin/studio-shot` | A screenshot of a page or a file in the sandbox (HTML, SVG, WebGL in software), with the page's errors. The browser add-on |
+| `bin/studio-github-token` | Prints the run's one-hour GitHub token for its repositories (kept 50 minutes) |
+| `bin/git-credential-open-studio`, `bin/gh` | git's credential helper for github.com and a wrapper around gh, both using that token. The github add-on |
 | `start-run.sh` | The entrypoint: fetch the run's setup with its token alone, run it; if the harness stops with an error, put its last line of output on the run's page as its status |
 | `fly.toml` | The sandbox app's name for `fly deploy --build-only` (the image push, which `deploy.py` runs on every deploy); no machines run from it, the launcher starts one per run |
 
@@ -80,7 +85,8 @@ fly tokens create deploy -a open-studio-sandbox-cw
 After that, every deploy pushes the image for you (`deploy.py`, with the `[sandbox]` token),
 so a change to this folder reaches new runs once it's on `main`; `python deploy.py sandbox`
 pushes it by hand. The `fly deploy` line above is only for the very first image, before
-`[sandbox]` is in `deploy.toml`. If a launched run fails, the run's page
+`[sandbox]` is in `deploy.toml`. Chromium wants memory: give the sandbox app's machines 2 GB (`SANDBOX_MEMORY_MB=2048`) if
+assistants use the browser add-on. If a launched run fails, the run's page
 says why: its "Sandbox" line if the machine couldn't start, its status if the harness
 stopped with an error (`fly logs -a open-studio-sandbox-cw` has the whole output).
 

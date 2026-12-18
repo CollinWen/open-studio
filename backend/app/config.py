@@ -75,6 +75,12 @@ class Settings:
     # the sandboxes of runs that ran out. Off in tests. Fires only while the backend is awake.
     run_clock: bool = os.environ.get("RUN_CLOCK", "true").lower() != "false"
 
+    # The studio's GitHub App (integrations/github_app.py): a github add-on that names repositories
+    # gives its runs one-hour tokens reaching only those (addons/github_access.py). Leave either
+    # empty for none; such add-ons then refuse, and git uses whatever the sandbox holds.
+    github_app_id: str = os.environ.get("GITHUB_APP_ID", "")
+    github_app_private_key: str = os.environ.get("GITHUB_APP_PRIVATE_KEY", "")
+
     # The launcher (runs/launcher.py): where a triggered run, or one the owner starts now, gets a
     # sandbox. A Fly machine in its own app (SANDBOX_FLY_APP) from the sandbox/ image, which
     # destroys itself when the harness exits. The harness's model key is a Fly secret on that
@@ -159,6 +165,8 @@ class Settings:
     media_public_url: str = os.environ.get("MEDIA_PUBLIC_URL", "")
     # The largest write-up (HTML, embedded pictures included) the studio will store.
     writeup_max_bytes: int = int(os.environ.get("WRITEUP_MAX_BYTES", 5_000_000))
+    # The largest picture or video an assistant may upload (media/upload_check.py).
+    assistant_upload_max_bytes: int = int(os.environ.get("ASSISTANT_UPLOAD_MAX_BYTES", 20_000_000))
     # How much of an entry's write-up text goes into its tags and embedding (the start of it).
     writeup_text_for_meaning: int = int(os.environ.get("WRITEUP_TEXT_FOR_MEANING", 6000))
 

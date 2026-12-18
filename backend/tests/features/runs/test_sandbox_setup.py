@@ -101,8 +101,10 @@ def test_code_gives_pi_a_shell_and_claude_code_gets_its_own_folders(client):
     assert "### code" in files["CLAUDE.md"].decode() and "AGENTS.md" not in files
     assert {"WebFetch", "Bash", "mcp__open-studio", "Skill"} <= set(claude["allowed_tools"])
     assert "--strict-mcp-config" in claude["command"] and '"$OPEN_STUDIO_TOKEN"' in claude["command"]
-    # Only the run's built-in tools exist, whatever the machine's own Claude settings allow.
-    assert "--tools Skill,Read,Glob,Grep,WebSearch,WebFetch,Bash,Edit,Write " in claude["command"]
+    # Only the run's built-in tools exist, whatever the machine's own Claude settings allow
+    # (Bash for every run, limited to studio-upload unless an add-on gives more).
+    assert "--tools Skill,Read,Glob,Grep,Bash,WebSearch,WebFetch,Edit,Write " in claude["command"]
+    assert "Bash(studio-upload:*)" in claude["allowed_tools"]
     assert "no web tool" not in files["CLAUDE.md"].decode()
     assert kit["token"] not in str(claude)
 

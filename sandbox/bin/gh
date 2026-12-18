@@ -1,0 +1,9 @@
+#!/bin/sh
+# gh: GitHub's CLI with the run's token. Without GH_TOKEN already set, it asks the studio
+# for the run's token (studio-github-token) for the owner of this folder's origin remote,
+# then runs the real gh. With no token from the studio, gh runs as it would anyway.
+if [ -z "${GH_TOKEN:-}" ] && [ -n "${OPEN_STUDIO_TOKEN:-}" ]; then
+  owner=$(git remote get-url origin 2>/dev/null | sed -n 's#.*github\.com[:/]\([^/]*\)/.*#\1#p')
+  GH_TOKEN=$(studio-github-token "$owner" 2>/dev/null) && export GH_TOKEN
+fi
+exec /usr/bin/gh "$@"

@@ -12,6 +12,9 @@ Add-on endpoints:
 
   GET    /api/addon-tools?q=            the tools of the caller's run's Composio add-ons (a run token)
   POST   /api/addon-tools/{tool}        run one, body {"arguments": {...}} (a run token)
+  POST   /api/addon-tools/github-token?owner=
+                                        a one-hour GitHub token reaching only the repositories the
+                                        run's github add-ons name (a run token; github_access.py)
 
 Which assistants use an add-on, and the owner's instructions for each, are on
 the assistant (assistants/routes.py). Assistants with MCP use list_addon_tools and
@@ -24,7 +27,7 @@ from sqlmodel import Session
 from app.auth.owner_auth import require_owner
 from app.auth.viewer import Viewer, current_viewer
 from app.database import get_db
-from app.features.addons import connections, relay, service
+from app.features.addons import connections, github_access, relay, service
 from app.features.addons.models import Addon
 from app.features.addons.schemas import (
     AddonCall,
@@ -35,6 +38,7 @@ from app.features.addons.schemas import (
     AddonUpdate,
     CatalogTool,
     ConnectionSave,
+    GithubToken,
     ConnectLink,
     ConnectRequest,
 )
@@ -65,7 +69,10 @@ def create_addon(data: AddonCreate, db: Session = Depends(get_db)):
 
 @router.patch("/{name}", response_model=AddonOut)
 def update_addon(name: str, changes: AddonUpdate, db: Session = Depends(get_db)):
-    return service.describe_addon(service.update_guide(db, _found(name, db), changes.guide))
+    try:
+        return service.describe_addon(service.update_addon(db, _found(name, db), changes))
+    except service.AddonNotAllowedError as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.delete("/{name}", status_code=204)
@@ -105,6 +112,17 @@ def save_connection(name: str, data: ConnectionSave, db: Session = Depends(get_d
     except connections.ConnectionUnavailableError as error:
         raise HTTPException(status_code=503, detail=str(error))
     return service.describe_addon(addon)
+
+
+# Before /{tool}, which would take "github-token" for a tool's name.
+@tools_router.post("/github-token", response_model=GithubToken)
+def issue_github_token(owner: str = "", viewer: Viewer = Depends(current_viewer), db: Session = Depends(get_db)):
+    try:
+        return github_access.issue_github_token(db, viewer, owner)
+    except github_access.GithubAccessRefusedError as error:
+        raise HTTPException(status_code=403, detail=str(error))
+    except github_access.GithubAccessUnavailableError as error:
+        raise HTTPException(status_code=503, detail=str(error))
 
 
 @tools_router.get("", response_model=list[AddonTool])
