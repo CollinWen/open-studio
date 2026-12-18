@@ -98,7 +98,7 @@ export function StudioPage() {
   const runAssistant = params.get("assistant") ?? "";
   const [signedIn, setSignedIn] = useState(isOwnerSignedIn());
   const lists = useStudioLists(signedIn, (item && ITEM_LISTS[section]) || SECTION_LISTS[section]);
-  const { entries, boards, tags, addons, assistants, runs, waiting, reload } = lists;
+  const { entries, boards, tags, addons, assistants, runs, waiting, reload, refresh } = lists;
   const { openEntryEdit } = useEntryFormParam();
 
   const assistant = section === "assistants" && item ? assistants?.find((one) => one.id === item) : undefined;
@@ -223,7 +223,7 @@ export function StudioPage() {
               />
             )}
             {run && <RunDetail run={run} entries={entries} onDeleted={reload} />}
-            {section === "comments" && <CommentIndex />}
+            {section === "comments" && <CommentIndex onAnswered={() => refresh("waiting")} />}
             {section === "settings" && <StudioSettings onSignOut={signOut} />}
           </>
         )}
