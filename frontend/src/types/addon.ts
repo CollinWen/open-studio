@@ -13,19 +13,24 @@ export interface Addon {
   name: string;
   /** "sandbox": a tool of the sandbox itself; "composio": an outside service's tools, run on Composio. */
   kind: AddonKind;
-  /** web, code or github for a sandbox add-on; Composio's toolkit name ("gmail") otherwise. */
+  /** web, code, github or browser for a sandbox add-on; Composio's toolkit name ("gmail") otherwise. */
   service: string;
   /** The Composio connected account it acts as ("ca_…"); "" until it's connected, and always for the sandbox's own. */
   account: string;
   /** What it is, what it's for, how it works, what to watch. Goes into the AGENTS.md of every run that has it, as written. */
   guide: string;
+  /** A github add-on's repositories ("owner/name"): its runs get a one-hour token reaching only these. Empty: the sandbox's own credentials. */
+  repositories: string[];
   created_at: string;
-  /** web, code and github: always there, can't be removed. */
+  /** The sandbox's own (web, code, github, browser): always there, can't be removed. */
   built_in: boolean;
 }
 
-/** The sandbox's own tools a sandbox add-on can stand for. */
-export const SANDBOX_SERVICES = ["web", "code", "github"] as const;
+/** The sandbox's own tools a sandbox add-on can stand for (backend/app/features/addons/sandbox_addons.py). */
+export const SANDBOX_SERVICES = ["web", "code", "github", "browser"] as const;
+
+/** A GitHub repository as GitHub writes it: "owner/name". */
+export const REPOSITORY_NAME = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 
 /** An add-on's name, as the backend takes it. */
 export const ADDON_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;

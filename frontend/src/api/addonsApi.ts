@@ -1,7 +1,7 @@
 /**
  * Calls to the backend's add-on endpoints (backend/app/features/addons/routes.py),
  * all for the owner: every add-on, defining one (its guide starts from a
- * template), changing its guide, removing one, a Composio add-on's tools,
+ * template), changing its guide or a github add-on's repositories, removing one, a Composio add-on's tools,
  * and connecting one to its account on Composio's own sign-in page. Which
  * assistants use an add-on, and how, is saved with the assistant (assistantsApi.ts).
  */
@@ -13,11 +13,12 @@ const addonPath = (name: string) => `/api/addons/${encodeURIComponent(name)}`;
 
 export const fetchAddons = () => backendRequest<Addon[]>("/api/addons");
 
-export const addAddon = (addon: { name: string; kind: AddonKind; service: string }) =>
+export const addAddon = (addon: { name: string; kind: AddonKind; service: string; repositories?: string[] }) =>
   backendRequest<Addon>("/api/addons", { method: "POST", body: JSON.stringify(addon) });
 
-export const updateAddonGuide = (name: string, guide: string) =>
-  backendRequest<Addon>(addonPath(name), { method: "PATCH", body: JSON.stringify({ guide }) });
+/** Change its guide and, for a github add-on, its repositories: only what's given. */
+export const updateAddon = (name: string, changes: { guide?: string; repositories?: string[] }) =>
+  backendRequest<Addon>(addonPath(name), { method: "PATCH", body: JSON.stringify(changes) });
 
 export const removeAddon = (name: string) => backendRequest<void>(addonPath(name), { method: "DELETE" });
 

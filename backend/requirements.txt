@@ -8,3 +8,4 @@ numpy
 boto3
 pytest
 mcp>=2.3,<3
+pyjwt[crypto]

@@ -7,7 +7,8 @@ the token read from OPEN_STUDIO_TOKEN only when it starts, then one
 headless pass (-p) that may use only the run's tools: --tools makes only
 those of Claude Code's built-in tools exist at all, so nothing in the
 machine's own Claude settings can add one, and --allowedTools lets them
-(and the studio's tools) run without asking.
+(and the studio's tools) run without asking. Which tools each add-on turns
+on is in addons/sandbox_addons.py, shared with Pi.
 
 Claude Code's own sign-in or API key stays where the sandbox keeps it. What
 the github add-on can reach is decided by the GitHub credentials the sandbox
@@ -18,6 +19,8 @@ Used by sandbox_setup.py; pi_setup.py is the same for Pi.
 import json
 import shlex
 
+from app.features.addons.sandbox_addons import harness_tools
+
 PROGRAM = "claude"
 SKILLS_FOLDER = ".claude/skills"
 # Claude Code reads this from the folder it starts in, as context.
@@ -25,12 +28,6 @@ CONTEXT_FILE = "CLAUDE.md"
 MCP_SERVER_NAME = "open-studio"
 # Reading the run's own folder and loading its skills, and the studio's tools.
 TOOLS_ALWAYS = (f"mcp__{MCP_SERVER_NAME}", "Skill", "Read", "Glob", "Grep")
-# The Claude Code tools (permission rules) that give a run each of the sandbox's own add-ons.
-TOOLS_FOR_SERVICE: dict[str, tuple[str, ...]] = {
-    "web": ("WebSearch", "WebFetch"),
-    "code": ("Bash", "Edit", "Write"),
-    "github": ("Bash(gh repo create:*)", "Bash(git:*)"),
-}
 _TOKEN_PLACE = "TOKEN_GOES_HERE"
 
 
@@ -40,11 +37,9 @@ def config_files(mcp_url: str) -> dict[str, str]:
 
 
 def allowed_tools(services: list[str]) -> list[str]:
-    """Claude Code's tools for a run whose add-ons allow these of the sandbox's own (web, code, github)."""
-    tools = list(TOOLS_ALWAYS)
-    for service in services:
-        tools += [tool for tool in TOOLS_FOR_SERVICE[service] if tool not in tools]
-    return tools
+    """Claude Code's tools for a run whose add-ons allow these of the sandbox's own
+    (sandbox_addons.py), with the studio's commands every run has."""
+    return [*TOOLS_ALWAYS, *harness_tools("claude_code", services)]
 
 
 def built_in_tools(services: list[str]) -> list[str]:

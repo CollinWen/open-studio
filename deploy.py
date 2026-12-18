@@ -102,13 +102,19 @@ def send_fly_secrets(config: dict, stage: bool) -> None:
         settings["COMPOSIO_USER_ID"] = composio["user_id"]
     if composio.get("policy"):
         settings["COMPOSIO_POLICY"] = composio["policy"]
+    # Optional: the GitHub App that signs runs' repository tokens. A secret is one line, so the
+    # key's line breaks go in written as \n (integrations/github_app.py turns them back).
+    github = config.get("github_app", {})
+    if github.get("app_id") and github.get("private_key", "").strip():
+        settings["GITHUB_APP_ID"] = str(github["app_id"])
+        settings["GITHUB_APP_PRIVATE_KEY"] = github["private_key"].strip().replace("\n", "\\n")
     # Optional: the launcher, which starts sandboxes on Fly for triggered runs and "start a run"
     # (a Fly machine per run, in its own app holding the harness's model key as a Fly secret).
     sandbox = config.get("sandbox", {})
     if sandbox.get("fly_app") and sandbox.get("fly_api_token"):
         settings["SANDBOX_FLY_APP"] = sandbox["fly_app"]
         settings["FLY_API_TOKEN"] = sandbox["fly_api_token"]
-        for key in ("harness", "image", "region", "model"):
+        for key in ("harness", "image", "region", "model", "memory_mb"):
             if sandbox.get(key):
                 settings[f"SANDBOX_{key.upper()}"] = sandbox[key]
     # Optional: the key run tokens are signed with. Without it one is made from owner_token.

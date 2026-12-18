@@ -29,6 +29,14 @@ api_key = ""                     # Composio project → Settings → API key
 # user_id = "open-studio"        # the Composio user your connected accounts belong to
 # policy = "sc_..."              # a saved session policy: which tools runs may call, which ask first
 
+[github_app]
+# Optional: the studio's GitHub App, so a github add-on that names repositories gives its runs
+# one-hour tokens reaching only those (backend/README.md, "GitHub, one repository at a time").
+app_id = ""                      # the app's page on GitHub → App ID
+# The private key GitHub generated for it: the whole .pem, pasted between the triple quotes.
+private_key = """
+"""
+
 [sandbox]
 # Optional: the launcher. A trigger (a mention, a new entry, a schedule) or "start a run" on
 # the studio page, starts a Fly machine from the sandbox/ image in this app (see sandbox/README.md).
@@ -38,6 +46,7 @@ fly_api_token = ""               # fly tokens create deploy -a <fly_app>: reache
                                  # deploy.py also pushes the sandbox/ image with it, on every deploy
 # harness = "pi"                 # pi (the image's) or claude_code
 # region = "iad"
+# memory_mb = 2048               # each sandbox machine's memory; Chromium (the browser add-on) wants 2048
 # model = "anthropic/claude-haiku-5.5"  # the default OpenRouter model for runs in Pi; the settings page can change it
 
 [secrets]

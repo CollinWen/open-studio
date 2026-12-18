@@ -1,0 +1,36 @@
+#!/bin/sh
+# studio-github-token: prints a one-hour GitHub token from the studio that reaches only the
+# repositories this run's github add-ons name, for one owner (the only one, or the one
+# given). Kept for 50 minutes so git and gh don't ask the studio every time. git and gh
+# fetch it on their own (git-credential-open-studio, and the gh wrapper); use it by hand
+# for GitHub's API: GH_TOKEN=$(studio-github-token) ...
+# Without a token it says why on stderr, and exits 2 when the run names no repositories
+# (so credentials of the sandbox's own may be used) or 1 for any other reason.
+#   studio-github-token [owner]
+set -eu
+: "${OPEN_STUDIO_TOKEN:?no OPEN_STUDIO_TOKEN: run this inside a run's sandbox}"
+studio="${OPEN_STUDIO_API_URL:-${OPEN_STUDIO_URL:?no OPEN_STUDIO_API_URL}}"
+owner=$(printf '%s' "${1:-}" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/open-studio/github-${owner:-default}"
+now=$(date +%s)
+if [ -f "$cache" ] && [ "$(sed -n 2p "$cache")" -gt "$now" ] 2>/dev/null; then
+  sed -n 1p "$cache"
+  exit 0
+fi
+reply=$(curl -sS -X POST -w '\n%{http_code}' -H "Authorization: Bearer $OPEN_STUDIO_TOKEN" \
+  "${studio%/}/api/addon-tools/github-token?owner=$owner") || { echo "studio-github-token: couldn't reach the studio" >&2; exit 1; }
+status=$(printf '%s' "$reply" | tail -n 1)
+token=$(printf '%s' "$reply" | sed '$d' | python3 -c '
+import json, sys
+try:
+    reply = json.load(sys.stdin)
+except ValueError:
+    reply = {}
+if "token" not in reply:
+    sys.exit("studio-github-token: " + str(reply.get("detail", "no token")))
+print(reply["token"])
+') || { [ "$status" = 404 ] && exit 2; exit 1; }
+mkdir -p "$(dirname "$cache")"
+umask 077
+printf '%s\n%s\n' "$token" "$((now + 3000))" > "$cache"
+printf '%s\n' "$token"
