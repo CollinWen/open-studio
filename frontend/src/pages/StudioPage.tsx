@@ -7,7 +7,9 @@
  *
  *   now      ( /studio )          what needs you first: the questions waiting,
  *                                 the runs working now, and this week's runs
- *                                 that ended without a summary (StudioNow)
+ *                                 that ended without a summary (StudioNow);
+ *                                 an old /studio?q= or ?view= link (from when
+ *                                 /studio was entries) goes to entries
  *   entries  ( /studio/entries )  every entry, to edit or delete, as rows or
  *                                 the picture grid; the plus opens the entry
  *                                 form (?add)
@@ -152,6 +154,8 @@ export function StudioPage() {
     { now: runs, entries, boards, tags, addons, assistants, runs, comments: [], settings: [] }[section] !== null && run !== undefined;
 
   // Assistants were called agents until 2026-12-05; their old addresses still arrive.
+  // Before "now", /studio was the entries list: an old link that searches or picks a view still goes there.
+  if (!asked && (params.has("q") || params.has("view"))) return <Navigate replace to={`/studio/entries?${params}`} />;
   if (asked === "agents") return <Navigate replace to={`/studio/assistants${item ? `/${item}` : ""}`} />;
 
   return (
@@ -184,7 +188,7 @@ export function StudioPage() {
                 <p className="quiet">Nothing here: it may have been removed.</p>
               </LabelRow>
             )}
-            {section === "now" && runs && <StudioNow runs={runs} waiting={waiting} />}
+            {section === "now" && runs && <StudioNow runs={runs} waiting={waiting} onAnswered={() => refresh("waiting")} />}
             {section === "entries" && entries && (
               <EntryIndex
                 entries={entries}

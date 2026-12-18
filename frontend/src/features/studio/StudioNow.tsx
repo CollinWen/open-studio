@@ -2,13 +2,15 @@
  * StudioNow: the studio's "now" ( /studio ): what needs the owner, first,
  * in three sections a line apart, each counted and linking to its full list:
  *
- *   waiting on you   the newest questions nobody has answered (all: comments)
+ *   waiting on you   the newest questions nobody has answered, each
+ *                    answerable right here (all: comments)
  *   working now      the runs still live, with what each says it's doing
- *   ended quietly    runs of the last week that stopped without a summary
+ *   ended quietly    runs that ended in the last week without a summary
  *                    (ran out, or finished saying nothing): worth a look
  *
  * Built from what the studio already loads (the runs, the waiting count)
- * plus the newest few open questions. Used by StudioPage.
+ * plus the newest few open questions, asked for alone. Used by StudioPage,
+ * which updates the waiting count when a question is answered (onAnswered).
  */
 
 import { useEffect, useState } from "react";
@@ -30,20 +32,22 @@ const QUIET_DAYS = 7;
 interface Props {
   runs: Run[];
   waiting: number | null;
+  /** Called after a question is answered here. */
+  onAnswered: () => void;
 }
 
-export function StudioNow({ runs, waiting }: Props) {
+export function StudioNow({ runs, waiting, onAnswered }: Props) {
   const [questions, setQuestions] = useState<Comment[] | null>(null);
 
   useEffect(() => {
-    fetchComments({ open: true })
-      .then((open) => setQuestions(open.slice(0, SHOWN)))
+    fetchComments({ open: true, limit: SHOWN })
+      .then(setQuestions)
       .catch(() => setQuestions([]));
   }, []);
 
   const live = runs.filter(isLive);
   const since = Date.now() - QUIET_DAYS * 24 * 60 * 60 * 1000;
-  const quiet = runs.filter((run) => !isLive(run) && !run.summary.trim() && Date.parse(run.created_at) >= since);
+  const quiet = runs.filter((run) => !isLive(run) && !run.summary.trim() && Date.parse(endedAt(run)) >= since);
 
   return (
     <LabelRow wide>
@@ -57,7 +61,7 @@ export function StudioNow({ runs, waiting }: Props) {
             </Link>
           }
         >
-          {questions && <CommentList comments={questions} empty="Nothing is waiting on you." />}
+          {questions && <CommentList comments={questions} empty="Nothing is waiting on you." onAnswered={onAnswered} />}
         </PageSection>
         <PageSection
           id="working"
@@ -68,7 +72,7 @@ export function StudioNow({ runs, waiting }: Props) {
             </Link>
           }
         >
-          {live.length ? <RunList runs={live.slice(0, SHOWN)} compact /> : <p className="quiet">No run is working.</p>}
+          {live.length ? <RunList runs={live.slice(0, SHOWN)} compact middle="status" /> : <p className="quiet">No run is working.</p>}
         </PageSection>
         <PageSection id="quiet" caption={`Ended without a summary this week (${quiet.length})`}>
           {quiet.length ? (
@@ -80,4 +84,9 @@ export function StudioNow({ runs, waiting }: Props) {
       </div>
     </LabelRow>
   );
+}
+
+/** When a run that isn't live ended: when it finished, or else when its token ran out. */
+function endedAt(run: Run): string {
+  return run.finished_at ?? run.expires_at;
 }
