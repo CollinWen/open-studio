@@ -1,7 +1,7 @@
 /**
  * Model settings data shapes, matching backend/app/features/model_settings/schemas.py:
  * one of the studio's jobs that uses a model on OpenRouter (tags, pictures,
- * embeddings, runs), the model it uses now and the ones it could use.
+ * embeddings, runs, texting, voice), the model it uses now and the ones it could use.
  */
 
 export interface ModelChoice {

@@ -1,8 +1,8 @@
 """
 Test setup: points the app at a throwaway data folder, sets a known owner
 token, adds two assistants (scout, archivist) on a board they may add to and
-issues each a token for all its boards (a run), and turns OpenRouter and the Fly launcher off so tests never make network calls
-or cost money, and reads entries and starts sandboxes right away instead of in
+issues each a token for all its boards (a run), and turns OpenRouter, Linq and the Fly launcher off so tests never make network calls
+or cost money, and reads entries and starts sandboxes and answers texts right away instead of in
 the background.
 Must run before the app is imported, which is why it sets environment variables at the top.
 """
@@ -18,6 +18,8 @@ os.environ["READ_IN_BACKGROUND"] = "false"
 os.environ["LAUNCH_IN_BACKGROUND"] = "false"
 os.environ["FLY_API_TOKEN"] = ""
 os.environ["RUN_CLOCK"] = "false"
+os.environ["TEXT_IN_BACKGROUND"] = "false"
+os.environ["LINQ_API_KEY"] = ""
 os.environ["ASSISTANT_WRITES_PER_HOUR"] = "5"
 
 import pytest  # noqa: E402

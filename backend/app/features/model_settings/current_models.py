@@ -2,12 +2,12 @@
 Current models: the studio's jobs that use a model on OpenRouter, and which
 model each uses now: the owner's pick (model_settings table) or, without
 one, its default from config.py (TAG_MODEL, PICTURE_MODEL, EMBEDDING_MODEL,
-SANDBOX_MODEL).
+SANDBOX_MODEL, TEXTING_MODEL, VOICE_MODEL).
 
 Read on every use, so a new pick applies to the next tag, picture, search or
 run without a restart. Used by tags/tag_suggester.py, media/picture_reader.py,
-entries/enrichment.py, entries/service.py, search/service.py and
-runs/service.py. Listing the choices and saving a pick is service.py.
+entries/enrichment.py, entries/service.py, search/service.py,
+runs/service.py and texting/ (conversation.py, message_parts.py). Listing the choices and saving a pick is service.py.
 """
 
 from collections.abc import Callable
@@ -25,7 +25,7 @@ class ModelJob:
     name: str
     # What the job does, for the settings page.
     explains: str
-    # Which of OpenRouter's models can do it (model_catalog.py): text, vision, embedding or tools.
+    # Which of OpenRouter's models can do it (model_catalog.py): text, vision, audio, embedding or tools.
     needs: str
     default: Callable[[], str]
 
@@ -51,6 +51,18 @@ JOBS: dict[str, ModelJob] = {
             "The model an assistant's run uses in Pi, on OpenRouter. Empty: the sandbox's own default.",
             "tools",
             lambda: settings.sandbox_model,
+        ),
+        ModelJob(
+            "texting",
+            "Talks with you when you text the studio, and does what you ask with the studio's tools.",
+            "tools",
+            lambda: settings.texting_model,
+        ),
+        ModelJob(
+            "voice",
+            "Writes down a voice memo you text the studio, so it can act on what you said.",
+            "audio",
+            lambda: settings.voice_model,
         ),
     )
 }

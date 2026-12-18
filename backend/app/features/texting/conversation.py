@@ -1,0 +1,123 @@
+"""
+Conversation: how the studio answers one text from the owner. It reads the
+message (message_parts.py), remembers the last texts between them, lets the
+"texting" model (model_settings) look things up and act with the owner's tools
+(studio_tools.py) for a few steps, then texts back its answer and keeps both.
+
+One text is answered at a time, in order, so two quick texts don't cross.
+Used by texting/service.py, which decides whether a text is the owner's.
+"""
+
+import logging
+import threading
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from sqlmodel import Session, col, select
+
+from app.database import engine
+from app.features.model_settings.current_models import model_for
+from app.features.texting.message_parts import ReadMessage, read_parts
+from app.features.texting.models import TextMessage
+from app.features.texting.studio_tools import run_tool, tool_specs
+from app.integrations import linq_client
+from app.integrations.llm_client import ask_llm_with_tools
+from app.integrations.openrouter_http import is_configured as openrouter_is_configured
+
+log = logging.getLogger(__name__)
+
+# How much of the conversation the model sees: the last texts, from the last few hours.
+HISTORY_TEXTS = 20
+HISTORY_HOURS = 12
+# The most rounds of tool calls before it must answer.
+TOOL_STEPS_MAX = 8
+ANSWER_MAX_CHARACTERS = 1500
+
+SYSTEM_PROMPT = """\
+You are Open Studio, answering the owner by text. Open Studio is the owner's
+collection of their work and interests (projects, sketches, books, links,
+notes), split into boards; assistants (other AI programs) work on boards in
+runs and leave entries, comments and questions. The owner has full access, and
+so do you on their behalf: use the tools to look things up and to do what they
+ask. Today is {today}.
+
+How to work:
+- Do what they ask, then say in a line or two what you did, with the entry's link.
+- When a request is unclear (which board? which entry?), ask one short question
+  instead of guessing. Before something hard to take back (publishing, starting
+  a run), make sure that's what they meant unless they said it plainly.
+- New entries go on the home board and stay private unless they say otherwise.
+  Write a description as "why it's here" in plain sentences, in their words.
+- Pictures or videos they sent are listed with the message; add them to an
+  entry with media_urls. A voice memo arrives already written down.
+- Search before adding a link, so the studio doesn't get it twice.
+- This is a text conversation: answer briefly, in plain text, no markdown, no
+  headings, no bullet symbols beyond a simple dash.
+"""
+
+_one_at_a_time = threading.Lock()
+
+
+def answer_text(phone: str, chat_id: str, parts: list[dict[str, Any]], linq_message_id: str) -> None:
+    """Read one text from the owner's phone and text back the studio's answer."""
+    with _one_at_a_time:
+        linq_client.show_typing(chat_id)
+        read = read_parts(parts)
+        said = _as_said(read)
+        with Session(engine) as db:
+            history = _recent_texts(db, phone)
+            db.add(TextMessage(phone=phone, direction="in", text=said, linq_message_id=linq_message_id))
+            db.commit()
+        try:
+            answer = _converse(history, said)
+        except Exception as error:
+            log.exception("Couldn't answer a text")
+            answer = f"Sorry, something went wrong on my side ({error.__class__.__name__}). Try again in a moment."
+        answer = answer.strip()[:ANSWER_MAX_CHARACTERS] or "Done."
+        linq_client.send_text(phone, answer, chat_id)
+        with Session(engine) as db:
+            db.add(TextMessage(phone=phone, direction="out", text=answer))
+            db.commit()
+
+
+def _converse(history: list[tuple[str, str]], said: str) -> str:
+    if not openrouter_is_configured():
+        return "I can't think right now: the studio has no OpenRouter key."
+    today = datetime.now(timezone.utc).date().isoformat()
+    messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT.format(today=today)}]
+    messages += [{"role": "user" if direction == "in" else "assistant", "content": words} for direction, words in history]
+    messages.append({"role": "user", "content": said})
+    model, tools = model_for("texting"), tool_specs()
+    for _ in range(TOOL_STEPS_MAX):
+        reply = ask_llm_with_tools(messages, tools, model)
+        calls = reply.get("tool_calls") or []
+        if not calls:
+            return reply.get("content") or ""
+        messages.append({"role": "assistant", "content": reply.get("content") or "", "tool_calls": calls})
+        for call in calls:
+            function = call.get("function") or {}
+            result = run_tool(function.get("name", ""), function.get("arguments", "{}"))
+            messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": result})
+    return "That took more steps than I'm allowed in one go. Tell me what's left and I'll carry on."
+
+
+def _as_said(read: ReadMessage) -> str:
+    """The message as the model reads it: the words, then what came with it."""
+    lines = [read.text] if read.text else []
+    if read.media:
+        lines.append("Sent with it (use as media_urls): " + ", ".join(url for url, _ in read.media))
+    if read.problems:
+        lines.append("Couldn't read: " + "; ".join(read.problems))
+    return "\n".join(lines) or "(an empty message)"
+
+
+def _recent_texts(db: Session, phone: str) -> list[tuple[str, str]]:
+    """The last texts with this phone, oldest first, as (direction, words)."""
+    since = datetime.now(timezone.utc) - timedelta(hours=HISTORY_HOURS)
+    query = (
+        select(TextMessage)
+        .where(TextMessage.phone == phone, col(TextMessage.created_at) >= since)
+        .order_by(col(TextMessage.created_at).desc())
+        .limit(HISTORY_TEXTS)
+    )
+    return [(text.direction, text.text) for text in reversed(list(db.exec(query)))]

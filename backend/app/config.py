@@ -122,6 +122,20 @@ class Settings:
     composio_policy: str = os.environ.get("COMPOSIO_POLICY", "")
     composio_base_url: str = os.environ.get("COMPOSIO_BASE_URL", "https://backend.composio.dev")
 
+    # Linq (integrations/linq_client.py): the studio's own phone line, so the owner can text the
+    # studio (features/texting/). The key and the line come from Linq's dashboard; the webhook
+    # secret is the one Linq gives the subscription that posts to /api/texting/webhook.
+    # Leave the key empty to turn texting off.
+    linq_api_key: str = os.environ.get("LINQ_API_KEY", "")
+    linq_webhook_secret: str = os.environ.get("LINQ_WEBHOOK_SECRET", "")
+    # The studio's line, in E.164 (+15551234567): what the owner texts, and what codes come from.
+    linq_phone_number: str = os.environ.get("LINQ_PHONE_NUMBER", "")
+    # The model the studio talks with over text (it needs tools), and the one that hears voice memos.
+    texting_model: str = os.environ.get("TEXTING_MODEL", "anthropic/claude-haiku-5.5")
+    voice_model: str = os.environ.get("VOICE_MODEL", "google/gemini-2.5-flash")
+    # Answer texts in a background thread (tests turn it off to answer before the webhook returns).
+    text_in_background: bool = os.environ.get("TEXT_IN_BACKGROUND", "true").lower() != "false"
+
     # OpenRouter: one key covers every model below. These are the defaults: the owner can pick
     # others on the studio's settings page (features/model_settings/), kept in the database.
     openrouter_api_key: str = os.environ.get("OPENROUTER_API_KEY", "")

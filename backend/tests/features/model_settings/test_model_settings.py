@@ -23,7 +23,7 @@ def test_only_the_owner_sees_and_picks_models(client):
     assert client.get("/api/model-settings", headers=SCOUT_HEADERS).status_code in (401, 403)
     assert client.put("/api/model-settings/tags", json={"model": "x/y"}, headers=SCOUT_HEADERS).status_code in (401, 403)
     names = [job["job"] for job in client.get("/api/model-settings", headers=OWNER_HEADERS).json()]
-    assert names == ["tags", "pictures", "embeddings", "runs"]
+    assert names == ["tags", "pictures", "embeddings", "runs", "texting", "voice"]
 
 
 def test_a_pick_is_used_and_empty_goes_back_to_the_default(client):

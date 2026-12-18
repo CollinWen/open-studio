@@ -1,0 +1,28 @@
+"""
+Texting API shapes: the owner's phone link as the settings page shows it,
+and what the page sends to link a number and confirm its code.
+"""
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class PhoneLinkOut(BaseModel):
+    # False when the studio has no Linq line set up (LINQ_API_KEY, LINQ_PHONE_NUMBER): nothing can be linked.
+    texting_on: bool
+    # The studio's own line: the number to text once linked.
+    studio_number: str
+    # "none": no phone. "waiting": a code was texted to `phone`. "linked": texts from `phone` reach the studio.
+    state: Literal["none", "waiting", "linked"]
+    phone: str
+    linked_at: datetime | None
+
+
+class PhoneLinkStart(BaseModel):
+    phone: str = Field(min_length=7, max_length=24)
+
+
+class PhoneLinkConfirm(BaseModel):
+    code: str = Field(min_length=4, max_length=12)
