@@ -125,6 +125,11 @@ MIGRATIONS: list[str] = [
     "ALTER TABLE assistant ADD COLUMN led_by VARCHAR NOT NULL DEFAULT ''",
     "ALTER TABLE assistant ADD COLUMN created_by VARCHAR NOT NULL DEFAULT 'owner'",
     "ALTER TABLE run ADD COLUMN lead BOOLEAN NOT NULL DEFAULT 0",
+    # 2026-12-18: the studio chooses an assistant's skills from the catalog (assistants/skill_choice.py).
+    "ALTER TABLE assistant ADD COLUMN chosen_skills JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE assistant ADD COLUMN skills_chosen_for VARCHAR NOT NULL DEFAULT ''",
+    "ALTER TABLE assistant ADD COLUMN skills_chosen_at DATETIME",
+    "ALTER TABLE assistant ADD COLUMN skills_left_out JSON NOT NULL DEFAULT '[]'",
 ]
 
 

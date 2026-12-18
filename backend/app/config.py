@@ -127,6 +127,10 @@ class Settings:
     openrouter_api_key: str = os.environ.get("OPENROUTER_API_KEY", "")
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     tag_model: str = os.environ.get("TAG_MODEL", "z-ai/glm-5.3-flash")
+    # Chooses each assistant's skills from the catalog (assistants/skill_choice.py), at most
+    # SKILLS_CHOSEN_MAX of them, beside the ones every run gets and the owner's own.
+    skill_model: str = os.environ.get("SKILL_MODEL", "z-ai/glm-5.3-flash")
+    skills_chosen_max: int = int(os.environ.get("SKILLS_CHOSEN_MAX", "8"))
     embedding_model: str = os.environ.get("EMBEDDING_MODEL", "openai/text-embedding-3-small")
     # A model that can look at pictures, used to describe each picture in words before embedding.
     picture_model: str = os.environ.get("PICTURE_MODEL", "google/gemini-2.5-flash-lite")

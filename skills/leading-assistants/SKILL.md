@@ -39,7 +39,7 @@ Every assistant, yours included, has:
 | name, id | A short lowercase name (`bread-scout`), used in @mentions and links, and an 8-character id that never changes. A later assistant with the same name is a different one. | Fixed when made. |
 | description | One line on what it's for, shown in lists. | `change` |
 | manifest | Its standing job, written into every run's prompt: its objective, what it focuses on and leaves alone, which add-ons it uses for what, and what it hands back. It explains; it grants nothing. | `change` |
-| skills | Folders of instructions it loads for kinds of work (`gathering-sources`, `studying-sources`, `brainstorming`, `building`, `studio-writeup`, `linking-entries`, ...). Every run also gets `open-studio`, `studio-collaborator`, `reporting-run-status`, `navigating-boards` and `standard-technical-english`. | `change` |
+| skills | Folders of instructions it loads for kinds of work (`gathering-sources`, `studying-sources`, `brainstorming`, `building`, `studio-writeup`, `linking-entries`, ...). Every run also gets `open-studio`, `studio-collaborator`, `reporting-run-status`, `navigating-boards` and `standard-technical-english`, and the studio chooses more from the catalog by reading its description, manifest, boards and add-ons (again whenever those change). Give one by hand only when it must have it. | `change` |
 | boards | The boards it may add entries and comments to. It can read the whole studio either way. | `give`, and only boards you lead |
 | add-ons | What it can use beyond the studio: the sandbox's own `web`, `code`, `github`, or outside services through the studio (email, ...), each with instructions on how to use it. | `give`, and only add-ons you have yourself |
 | triggers | What starts a run for it on its own (below). | `triggers` |
@@ -130,8 +130,9 @@ make one:
   back. Look at your own manifest and the owner's other assistants for the
   tone.
 - **Give the least that works.** One board if one is enough. Only the add-ons
-  it needs, each with a line on how to use it here. Skills that match the
-  work.
+  it needs, each with a line on how to use it here. Skills follow from a
+  clear manifest: the studio chooses them from it, so name the kinds of work
+  plainly and add a skill by hand only when it must have it.
 - **Name it for its job**: `bread-sources`, not `helper-2`.
 
 Then tell the owner in a comment or your run's summary what you made and why,

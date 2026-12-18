@@ -38,6 +38,7 @@ from app.features.assistants import lead_rules
 from app.features.assistants import service as assistants_service
 from app.features.assistants.agents_md import write_agents_md
 from app.features.assistants.models import Assistant
+from app.features.assistants.skill_choice import choose_again_if_stale
 from app.features.boards import service as boards_service
 from app.features.comments import service as comments_service
 from app.features.entries import service as entries_service
@@ -118,6 +119,8 @@ def issue_run(
     db.add(run)
     db.commit()
     db.refresh(run)
+    # This run works with the choice as it is; a stale one is chosen again for the next.
+    choose_again_if_stale(db, assistant)
     claims = RunClaims(run_id=run.id, assistant=run.assistant, scopes=frozenset(scopes_of(run)), expires_at=_aware(run.expires_at))
     return run, make_run_token(claims)
 

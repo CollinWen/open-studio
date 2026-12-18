@@ -1,7 +1,7 @@
 /**
  * StudioSettings: the studio's settings ( /studio/settings, the cog at the
  * end of the section line): signing out, then the model each job uses
- * (ModelSettings: tags, pictures, embeddings, runs). The paper, light or
+ * (ModelSettings: tags, skills, pictures, embeddings, runs). The paper, light or
  * dark, is picked in the footer. A caption over each, like the facts on an
  * entry page. More settings go here as they come.
  *
