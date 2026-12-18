@@ -2,9 +2,9 @@
 Entry point for the backend. Creates the app (and the home board and the
 built-in add-ons, if missing), registers every feature's routes under /api, serves the assistant
 server (MCP) at /mcp, keeps the run clock going (schedule triggers), and serves uploaded images under /media when they are
-stored on disk (local development; production uses R2). Replies are sent
-gzipped to any client that accepts it (the studio's lists shrink about six
-times); streamed ones, such as the assistant server's, are left as they are.
+stored on disk (local development; production uses R2). Replies, the
+assistant server's included, are sent gzipped to any client that accepts it
+(the studio's lists shrink about six times).
 
 Run with:  uvicorn app.main:app --reload   (from the backend/ folder)
 """
@@ -53,7 +53,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Open Studio", lifespan=lifespan)
 
-# Starlette leaves small replies, streamed ones (text/event-stream) and partial ones (media ranges) uncompressed.
+# Starlette leaves small replies, streamed ones (text/event-stream), partial ones (media ranges),
+# and pictures and video uncompressed.
 app.add_middleware(GZipMiddleware)
 
 app.add_middleware(
