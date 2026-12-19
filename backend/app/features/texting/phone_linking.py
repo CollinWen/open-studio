@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from sqlmodel import Session, delete
 
 from app.config import settings
-from app.features.texting.models import OWNER_PHONE, PENDING_PHONE, PhoneLink, TextMessage
+from app.features.texting.models import OWNER_PHONE, PENDING_PHONE, HeldAction, PhoneLink, TextMessage
 from app.features.texting.schemas import PhoneLinkOut
 from app.integrations import linq_client
 
@@ -66,7 +66,7 @@ def start_link(db: Session, phone: str) -> PhoneLinkOut:
         )
     phone = normalize_phone(phone)
     code = f"{secrets.randbelow(1_000_000):06d}"
-    chat_id = linq_client.send_text(phone, CODE_TEXT.format(code=code))
+    chat_id = linq_client.send_text(phone, CODE_TEXT.format(code=code)).chat_id
     _forget_pending(db)
     db.add(
         PhoneLink(
@@ -98,7 +98,7 @@ def confirm_link(db: Session, code: str) -> PhoneLinkOut:
         raise WrongCodeError("That isn't the code")
     in_use = linked_phone(db)
     if in_use is not None and in_use.phone != link.phone:
-        db.exec(delete(TextMessage))  # type: ignore[call-overload]
+        _forget_conversation(db)
     if in_use is not None:
         db.delete(in_use)
     db.delete(link)
@@ -120,7 +120,7 @@ def unlink(db: Session) -> PhoneLinkOut:
     if db.get(PhoneLink, PENDING_PHONE) is not None:
         _forget_pending(db)
     else:
-        db.exec(delete(TextMessage))  # type: ignore[call-overload]
+        _forget_conversation(db)
         db.exec(delete(PhoneLink))  # type: ignore[call-overload]
     db.commit()
     return describe_link(db)
@@ -140,6 +140,12 @@ def normalize_phone(phone: str) -> str:
     if not re.fullmatch(r"\+[1-9]\d{7,14}", digits):
         raise BadPhoneNumberError(f"{phone!r} isn't a phone number (try +15551234567)")
     return digits
+
+
+def _forget_conversation(db: Session) -> None:
+    """What was said with the phone, and what it hadn't yet approved."""
+    db.exec(delete(TextMessage))  # type: ignore[call-overload]
+    db.exec(delete(HeldAction))  # type: ignore[call-overload]
 
 
 def _forget_pending(db: Session) -> None:

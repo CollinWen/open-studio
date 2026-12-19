@@ -1,7 +1,7 @@
 """
 Tests for the Linq client, through Linq's own SDK against a stand-in
 transport (never the network): a first text starts a chat from the studio's
-line and later ones go into it; a failed send is a LinqError; a webhook is
+line and later ones go into it, each returning the text's own id; a failed send is a LinqError; a webhook is
 read only when its Standard Webhooks signature matches the secret; and with
 no key, texting is off.
 """
@@ -49,10 +49,10 @@ def test_a_first_text_starts_a_chat_and_later_ones_go_into_it(linq):
     seen, replies = linq
     replies.append(httpx.Response(200, json={"chat": {"id": "chat_1", "handles": [], "is_group": False,
                                                        "health_status": {"doc_url": "", "status": "HEALTHY", "updated_at": "2026-12-18T00:00:00Z"},
-                                                       "message": {}, "service": "iMessage"}}))
-    replies.append(httpx.Response(200, json={}))
-    assert linq_client.send_text("+15551234567", "hello") == "chat_1"
-    assert linq_client.send_text("+15551234567", "again", "chat_1") == "chat_1"
+                                                       "message": {"id": "msg_1"}, "service": "iMessage"}}))
+    replies.append(httpx.Response(200, json={"chat_id": "chat_1", "message": {"id": "msg_2"}}))
+    assert linq_client.send_text("+15551234567", "hello") == linq_client.SentText("chat_1", "msg_1")
+    assert linq_client.send_text("+15551234567", "again", "chat_1") == linq_client.SentText("chat_1", "msg_2")
     first, second = json.loads(seen[0].content), json.loads(seen[1].content)
     assert seen[0].url.path.endswith("/v3/chats") and seen[0].headers["authorization"] == "Bearer test-key"
     assert first["from"] == "+15550000000" and first["to"] == ["+15551234567"]

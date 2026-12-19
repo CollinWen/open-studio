@@ -7,8 +7,10 @@ message (message_parts.py), remembers the last texts between them, lets the
 One text is answered at a time, in order, so two quick texts don't cross.
 Unlinking stops it at once: before it starts, before each tool, and before it
 texts back, it checks the phone is still the linked one, and if not it drops
-the text without a word. Used by texting/service.py, which decides whether a
-text is the owner's and claims it.
+the text without a word. Publishing and starting a run wait for the owner's OK
+(owner_approval.py): a "yes" text, or a 👍 on the studio's question
+(answer_reaction), runs them without asking the model again. Used by
+texting/service.py, which decides whether a text or reaction is the owner's.
 """
 
 import logging
@@ -21,6 +23,7 @@ from sqlmodel import Session, col, select
 from app.database import engine
 from app.features.model_settings.current_models import model_for
 from app.features.texting.message_parts import ReadMessage, read_parts
+from app.features.texting import owner_approval
 from app.features.texting.models import TextMessage
 from app.features.texting.phone_linking import linked_phone
 from app.features.texting.studio_tools import run_tool, tool_specs
@@ -48,8 +51,10 @@ ask. Today is {today}.
 How to work:
 - Do what they ask, then say in a line or two what you did, with the entry's link.
 - When a request is unclear (which board? which entry?), ask one short question
-  instead of guessing. Before something hard to take back (publishing, starting
-  a run), make sure that's what they meant unless they said it plainly.
+  instead of guessing.
+- Publishing (an entry unlisted or public) and starting a run wait for the
+  owner's OK: the tool holds it and tells you. Then ask in one short line what
+  will happen, and that a thumbs-up on your text or a yes goes ahead.
 - New entries go on the home board and stay private unless they say otherwise.
   Write a description as "why it's here" in plain sentences, in their words.
 - Pictures or videos they sent are listed with the message; add them to an
@@ -88,6 +93,11 @@ def _answer(phone: str, chat_id: str, parts: list[dict[str, Any]], text_id: str)
         incoming.text = said
         db.add(incoming)
         db.commit()
+    waiting = owner_approval.held_actions(phone)
+    if waiting and owner_approval.is_yes(said):
+        _reply(phone, chat_id, owner_approval.run_approved(waiting))
+        return
+    owner_approval.drop_held(phone)
     try:
         answer = _converse(history, said, phone)
     except _Unlinked:
@@ -95,9 +105,31 @@ def _answer(phone: str, chat_id: str, parts: list[dict[str, Any]], text_id: str)
     except Exception as error:
         log.exception("Couldn't answer a text")
         answer = f"Sorry, something went wrong on my side ({error.__class__.__name__}). Try again in a moment."
+    _reply(phone, chat_id, answer)
+
+
+def answer_reaction(phone: str, chat_id: str, message_id: str) -> None:
+    """A 👍 from the owner's phone on one of the studio's texts: run what that text asked about, if anything."""
+    with _one_at_a_time:
+        try:
+            _check_still_linked(phone)
+            waiting = owner_approval.held_actions(phone, asked_in=message_id)
+            if not waiting:
+                return
+            with Session(engine) as db:
+                db.add(TextMessage(phone=phone, direction="in", text="👍"))
+                db.commit()
+            _reply(phone, chat_id, owner_approval.run_approved(waiting))
+        except _Unlinked:
+            log.info("Dropped a reaction: its phone was unlinked")
+
+
+def _reply(phone: str, chat_id: str, answer: str) -> None:
+    """Text the answer back and keep it; a question it asks for an OK is remembered by its id."""
     answer = answer.strip()[:ANSWER_MAX_CHARACTERS] or "Done."
     _check_still_linked(phone)
-    linq_client.send_text(phone, answer, chat_id)
+    sent = linq_client.send_text(phone, answer, chat_id)
+    owner_approval.mark_asked(phone, sent.message_id)
     with Session(engine) as db:
         _check_still_linked(phone, db)
         db.add(TextMessage(phone=phone, direction="out", text=answer))
@@ -130,7 +162,11 @@ def _converse(history: list[tuple[str, str]], said: str, phone: str) -> str:
         for call in calls:
             _check_still_linked(phone)
             function = call.get("function") or {}
-            result = run_tool(function.get("name", ""), function.get("arguments", "{}"))
+            name, arguments = function.get("name", ""), function.get("arguments", "{}")
+            if owner_approval.needs_approval(name, arguments):
+                result = owner_approval.hold(phone, name, arguments)
+            else:
+                result = run_tool(name, arguments)
             messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": result})
     return "That took more steps than I'm allowed in one go. Tell me what's left and I'll carry on."
 

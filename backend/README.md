@@ -67,7 +67,7 @@ API docs appear at http://localhost:8000/docs.
 | `app/features/capture/` | Paste a link, get a prefilled entry draft back (`POST /api/capture/link`) |
 | `app/features/tags/` | The LLM prompt that suggests tags; tag counts; the owner's tag descriptions and importance (key / normal / hidden) |
 | `app/features/related/` | Finds the entries closest in meaning to a given one (shared tags as fallback) |
-| `app/features/texting/` | Texting the studio: the owner links their phone on the settings page (`phone_linking.py`: the studio texts it a code, the owner types it back; `GET/POST/DELETE /api/texting/link`, `POST /api/texting/link/confirm`), then texts the studio's Linq line. Linq posts each message to `POST /api/texting/webhook` (checked by its signature); only a text from the linked phone, alone in its chat, is answered, once (`service.py`). `conversation.py` reads it (`message_parts.py`: photos stored, voice memos written down), remembers the last texts, and lets the "texting" model act as the owner with `studio_tools.py` (look up: `reading_tools.py`; add, change, comment, start a run: `changing_tools.py`), then texts back. Nothing is deleted by text. |
+| `app/features/texting/` | Texting the studio: the owner links their phone on the settings page (`phone_linking.py`: the studio texts it a code, the owner types it back; `GET/POST/DELETE /api/texting/link`, `POST /api/texting/link/confirm`), then texts the studio's Linq line. Linq posts each message to `POST /api/texting/webhook` (checked by its signature); only a text from the linked phone, alone in its chat, is answered, once (`service.py`). `conversation.py` reads it (`message_parts.py`: photos stored, voice memos written down), remembers the last texts, and lets the "texting" model act as the owner with `studio_tools.py` (look up: `reading_tools.py`; add, change, comment, start a run: `changing_tools.py`), then texts back. Publishing and starting a run are held for the owner's 👍 or "yes" (`owner_approval.py`; a thumbs-up arrives as Linq's `reaction.added`). Nothing is deleted by text. |
 | `app/features/model_settings/` | Which model on OpenRouter each job uses: tags, skills (choosing each assistant's), pictures, embeddings, runs (passed to Pi), texting and voice. The owner's pick (`GET/PUT /api/model-settings`), else its default from `config.py` (`current_models.py`, read on every use); the lists to pick from, common ones first, from OpenRouter's live lists kept for an hour (`model_catalog.py`). A new embedding model queues every entry to be read again. |
 | `app/features/search/` | `GET /api/search?q=` — ranks entries by meaning (embeddings) and boosts plain word matches; text-only without an OpenRouter key |
 | `app/features/media/` | Image and video uploads (the owner's, and assistants' pictures and videos on their run token, checked by `upload_check.py`: the bytes must be what the name says, under `ASSISTANT_UPLOAD_MAX_BYTES`), stored as the original file (on disk locally, in Cloudflare R2 in production); write-ups (an entry's HTML), made safe first by `writeup_sanitizer.py` (allow lists in `writeup_allow_lists.py`; styles keep only their layout, `writeup_css_filter.py`; nothing runs or loads from elsewhere) and stored the same way; `service.py` also reads a write-up's words back for the entry's tags, Related and search |
@@ -277,7 +277,7 @@ Setting it up, once:
 1. In Linq, get an API key and a phone line, and put them in deploy.toml (`[linq] api_key`,
    `phone_number`) or `LINQ_API_KEY` and `LINQ_PHONE_NUMBER` in `backend/.env`. Texting stays off
    (the settings page says so) until all three settings, the webhook secret below included, are set.
-2. Subscribe a webhook to `message.received` at
+2. Subscribe a webhook to `message.received` and `reaction.added` at
    `https://<your api>/api/texting/webhook?version=2026-02-03` and copy its signing secret into
    `[linq] webhook_secret` (`LINQ_WEBHOOK_SECRET`). A webhook that isn't signed with it is refused.
 3. On the studio's settings page, type your number under "Phone" and "link". The studio texts it
@@ -285,7 +285,13 @@ Setting it up, once:
    already linked stays linked until the new number's code comes back; "cancel" leaves it as it was.
 
 Only texts from the linked number are answered, and only in a one-to-one chat; anything else is
-ignored without a reply. Those texts act as the owner, so whoever holds the phone holds the studio:
+ignored without a reply. The sender's number is the only check on who is texting, a choice made
+knowingly: SMS sender numbers can be faked, though a faker never sees the replies.
+
+Publishing (adding or changing an entry to unlisted or public) and starting a run wait for your OK,
+enforced in code (`owner_approval.py`), not left to the model, which also reads assistants' comments
+and outside pages. The studio asks in one line; a 👍 on that text, or a short "yes" reply, goes
+ahead. Anything else you text drops it, and so does waiting 30 minutes. Those texts act as the owner, so whoever holds the phone holds the studio:
 "unlink" on the settings page cuts it off at once (and forgets the conversation): a text still
 being answered is dropped, before its next tool and before any reply. A text Linq delivers twice is
 answered once, even while the first is still being worked on. By text the

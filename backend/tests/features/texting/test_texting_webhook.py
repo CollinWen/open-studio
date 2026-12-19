@@ -12,13 +12,11 @@ unsigned one; earlier texts are remembered.
 """
 
 import json
-from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
-from standardwebhooks import Webhook
 
 from app.database import engine
 from app.features.entries.models import Entry
@@ -27,49 +25,9 @@ from app.features.texting.models import TextMessage
 from app.integrations import linq_client
 from app.main import app
 
-from .conftest import OWNER_PHONE, SECRET, link_owner_phone
+from .conftest import OWNER_PHONE, SECRET, StandInModel, link_owner_phone, post_webhook, text_message, tool_call
 
 client = TestClient(app)
-
-
-def text_message(words: str = "", handle: str = OWNER_PHONE, message_id: str = "m1", **extra) -> dict:
-    parts = [{"type": "text", "value": words}] if words else []
-    data = {"id": message_id, "direction": "inbound", "chat": {"id": "chat_1", "is_group": False},
-            "sender_handle": {"handle": handle}, "parts": parts + extra.pop("more_parts", [])}
-    return {"event_type": "message.received", "event_id": f"e_{message_id}", "data": data | extra}
-
-
-def post_webhook(payload: dict, secret: str = SECRET):
-    body = json.dumps(payload)
-    when = datetime.now(timezone.utc)
-    headers = {"webhook-id": payload.get("event_id", "e"), "webhook-timestamp": str(int(when.timestamp())),
-               "webhook-signature": Webhook(secret).sign(payload.get("event_id", "e"), when, body)}
-    return client.post("/api/texting/webhook", content=body, headers=headers)
-
-
-@dataclass
-class StandInModel:
-    # What it answers, turn by turn ("ok" once they run out), and the messages it was shown each turn.
-    replies: list[dict] = field(default_factory=list)
-    shown: list[list[dict]] = field(default_factory=list)
-
-
-@pytest.fixture
-def model(monkeypatch) -> StandInModel:
-    stand_in = StandInModel()
-
-    def ask(messages, tools, model_id):
-        stand_in.shown.append([dict(message) for message in messages])
-        return stand_in.replies.pop(0) if stand_in.replies else {"content": "ok"}
-
-    monkeypatch.setattr(conversation, "openrouter_is_configured", lambda: True)
-    monkeypatch.setattr(conversation, "ask_llm_with_tools", ask)
-    return stand_in
-
-
-def tool_call(name: str, **arguments) -> dict:
-    return {"content": "", "tool_calls": [{"id": "call_1", "type": "function",
-                                            "function": {"name": name, "arguments": json.dumps(arguments)}}]}
 
 
 def test_an_unsigned_webhook_is_refused(sent_texts):

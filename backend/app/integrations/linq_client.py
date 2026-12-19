@@ -11,6 +11,7 @@ Sending is never retried: a silent retry could send a text twice.
 
 import json
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -21,6 +22,13 @@ from app.config import settings
 TIMEOUT_SECONDS = 30
 # The largest attachment fetched (a long voice memo or a big photo).
 ATTACHMENT_MAX_BYTES = 25_000_000
+
+
+@dataclass(frozen=True)
+class SentText:
+    # The chat it went into (reuse it to stay in one thread), and the text's own id (a reaction names it).
+    chat_id: str
+    message_id: str
 
 
 class LinqError(Exception):
@@ -36,17 +44,17 @@ def is_configured() -> bool:
     return bool(settings.linq_api_key and settings.linq_phone_number and settings.linq_webhook_secret)
 
 
-def send_text(to: str, text: str, chat_id: str = "") -> str:
-    """Text one number from the studio's line; returns the chat's id (reuse it to stay in one thread).
-    With a chat_id the text goes into that chat; without one, Linq starts (or finds) the chat."""
+def send_text(to: str, text: str, chat_id: str = "") -> SentText:
+    """Text one number from the studio's line. With a chat_id the text goes into that chat; without
+    one, Linq starts (or finds) the chat."""
     message = {"parts": [{"type": "text", "value": text}]}
     try:
         client = _client()
         if chat_id:
-            client.chats.messages.send(chat_id, message=message)  # type: ignore[arg-type]
-            return chat_id
+            sent = client.chats.messages.send(chat_id, message=message)  # type: ignore[arg-type]
+            return SentText(chat_id=chat_id, message_id=sent.message.id)
         created = client.chats.create(from_=settings.linq_phone_number, to=[to], message=message)  # type: ignore[arg-type]
-        return created.chat.id
+        return SentText(chat_id=created.chat.id, message_id=created.chat.message.id)
     except LinqError:
         raise
     except Exception as error:

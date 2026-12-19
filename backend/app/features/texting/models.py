@@ -1,6 +1,7 @@
 """
-Texting tables: the owner's phone linked to the studio (one at most), and the
-texts between them, kept so the studio remembers what was said a moment ago.
+Texting tables: the owner's phone linked to the studio (and one waiting for its
+code), the texts between them, kept so the studio remembers what was said a
+moment ago, and the actions waiting on the owner's OK.
 """
 
 from datetime import datetime, timezone
@@ -45,3 +46,17 @@ class TextMessage(SQLModel, table=True):
     # work, so a delivery repeated while the first is still being answered finds it and stops.
     linq_message_id: str | None = Field(default=None, unique=True)
     created_at: datetime = Field(default_factory=_now, index=True)
+
+
+class HeldAction(SQLModel, table=True):
+    """A tool call the texting model asked for that waits on the owner's OK (owner_approval.py):
+    publishing or starting a run. It runs only on a 👍 on the studio's question, or a "yes" reply."""
+
+    id: str = Field(default_factory=lambda: uuid4().hex, primary_key=True)
+    phone: str = Field(index=True)
+    tool: str
+    # The tool's arguments, as the model sent them (JSON).
+    arguments: str
+    # The studio's text that asked for the OK (Linq's message id), once sent; a 👍 on it approves.
+    asked_in: str = Field(default="", index=True)
+    created_at: datetime = Field(default_factory=_now)
