@@ -6,11 +6,12 @@
  *
  * The studio and sketch pages are loaded only when opened (React.lazy), with
  * the studio mark while they arrive, so visitors never download the owner's
- * pages. For a signed-in owner they're fetched in the background as soon as
- * the site is up, so opening the studio doesn't wait on them.
+ * pages. For a signed-in owner the studio's are fetched from the moment this
+ * file runs, alongside the sign-in check (main.tsx), not after it
+ * (studioCodeLoaded), so opening the studio doesn't wait on them in turn.
  */
 
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { isOwnerSignedIn } from "./api/ownerSignIn";
 import { LoadingMark } from "./components/LoadingMark";
@@ -22,15 +23,34 @@ import { EntryPage } from "./pages/EntryPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { BoardPage } from "./pages/BoardPage";
 
-const loadStudioPage = () => import("./pages/StudioPage");
-const StudioPage = lazy(() => loadStudioPage().then((page) => ({ default: page.StudioPage })));
+type StudioModule = typeof import("./pages/StudioPage");
+// The studio's code once it has arrived, so the route can show it without suspending.
+let loadedStudio: StudioModule | null = null;
+const loadStudioPage = () =>
+  import("./pages/StudioPage").then((page) => {
+    loadedStudio = page;
+    return page;
+  });
+// Code already in is handed over at once (a thenable that answers straight away), so React doesn't
+// suspend and hold the studio mark on screen for its minimum time; otherwise it's loaded as usual.
+const StudioPage = lazy(() => {
+  const loaded = loadedStudio;
+  if (!loaded) return loadStudioPage().then((page) => ({ default: page.StudioPage }));
+  const answeredAtOnce = { then: (settle: (page: { default: StudioModule["StudioPage"] }) => void) => settle({ default: loaded.StudioPage }) };
+  return answeredAtOnce as unknown as Promise<{ default: StudioModule["StudioPage"] }>;
+});
 const SketchPage = lazy(() => import("./pages/SketchPage").then((page) => ({ default: page.SketchPage })));
 
-export function App() {
-  useEffect(() => {
-    if (isOwnerSignedIn()) loadStudioPage().catch(() => undefined);
-  }, []);
+/**
+ * For a signed-in owner, the studio's code, loading from the moment this file runs (while main.tsx
+ * checks the password); settled at once for a visitor. main.tsx waits for it before showing a
+ * studio address, so the page never flashes the studio mark while its own code arrives.
+ */
+export const studioCodeLoaded: Promise<unknown> = isOwnerSignedIn()
+  ? loadStudioPage().catch(() => undefined)
+  : Promise.resolve();
 
+export function App() {
   return (
     <BrowserRouter>
       <ScrollToTopOnNewPage />
