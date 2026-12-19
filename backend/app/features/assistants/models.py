@@ -6,7 +6,8 @@ it's doing.
 An assistant has no token of its own: it works on run tokens the owner issues,
 one per session (features/runs/). Which boards an assistant
 may add to is kept on the board (boards/models.py, Board.assistants); its own
-short id, its manifest (its standing job), its skills, the add-ons it uses
+short id, its manifest (its standing job), its skills (the owner's and the
+studio's choice), the add-ons it uses
 (defined once for the studio, addons/models.py) and the owner's
 instructions for each are kept here, and its triggers (what starts a run for it on its
 own) in their own table below. What it's doing now is its runs' status, not its own.
@@ -45,9 +46,18 @@ class Assistant(SQLModel, table=True):
     # add-ons do). What to do in one session is told to it by its harness instead.
     manifest: str = ""
 
-    # The skills it works with, by name (folders in the assistant resources, e.g.
+    # The skills the owner gave it by hand, by name (folders in the assistant resources, e.g.
     # "gathering-sources"); every run's sandbox gets them.
     skills: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+
+    # The skills the studio chose for it from the catalog (assistants/skill_choice.py), each
+    # {"name", "reason"}: every run gets these too, beside the owner's. Chosen again when its
+    # setup or the catalog changes; `skills_chosen_for` marks what this choice was made from.
+    chosen_skills: list[dict] = Field(default_factory=list, sa_column=Column(JSON))
+    skills_chosen_for: str = ""
+    skills_chosen_at: datetime | None = None
+    # Skills the owner took off it: never chosen for it again until the owner gives them back.
+    skills_left_out: list[str] = Field(default_factory=list, sa_column=Column(JSON))
 
     # The add-ons it uses, by name ("email", "web"); a run gets these or fewer.
     addons: list[str] = Field(default_factory=list, sa_column=Column(JSON))

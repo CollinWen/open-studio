@@ -1,7 +1,7 @@
 /**
  * ModelSettings: the settings page's "Models" section, one row per job that
- * uses a model on OpenRouter (tags, pictures, embeddings, runs, texting,
- * voice): its name, a field to pick its model from OpenRouter's list (common
+ * uses a model on OpenRouter (tags, skills, pictures, embeddings, runs,
+ * texting, voice): its name, a field to pick its model from OpenRouter's list (common
  * ones first), and what the job does. A pick is saved when you choose one,
  * press enter or click away; emptying the field puts the job back on its
  * default. When OpenRouter's list can't be read, the section says so once.

@@ -2,6 +2,8 @@
  * Assistant data shapes, matching backend/app/features/assistants/schemas.py.
  */
 
+import type { ChosenSkill } from "./skill";
+
 /**
  * An assistant as the studio's lists hold it: everything but its manifest
  * (its standing job, written into every run's prompt), which is long and read
@@ -19,8 +21,15 @@ export interface Assistant {
   created_at: string;
   /** Boards it's signed on to. */
   boards: string[];
-  /** Skills it works with, by name (folders in the assistant resources). */
+  /** Skills the owner gave it by hand, by name (folders in the assistant resources). */
   skills: string[];
+  /** Skills the studio chose for it from its setup, each with why; every run gets them too. */
+  chosen_skills: ChosenSkill[];
+  /** When they were chosen; whether a new choice is under way now. */
+  skills_chosen_at: string | null;
+  skills_choosing: boolean;
+  /** Skills the owner took off the studio's choice: never chosen for it again until given back. */
+  skills_left_out: string[];
   /** The add-ons it uses, by name (types/addon.ts). */
   addons: string[];
   /** The owner's instructions for any of its add-ons, by add-on. Only the owner sees them; others get {}. */

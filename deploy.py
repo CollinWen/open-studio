@@ -102,6 +102,12 @@ def send_fly_secrets(config: dict, stage: bool) -> None:
         settings["COMPOSIO_USER_ID"] = composio["user_id"]
     if composio.get("policy"):
         settings["COMPOSIO_POLICY"] = composio["policy"]
+    # Optional: the GitHub App that signs runs' repository tokens. A secret is one line, so the
+    # key's line breaks go in written as \n (integrations/github_app.py turns them back).
+    github = config.get("github_app", {})
+    if github.get("app_id") and github.get("private_key", "").strip():
+        settings["GITHUB_APP_ID"] = str(github["app_id"])
+        settings["GITHUB_APP_PRIVATE_KEY"] = github["private_key"].strip().replace("\n", "\\n")
     # Optional: Linq, the studio's phone line, so the owner can text the studio.
     linq = config.get("linq", {})
     for key, setting in (("api_key", "LINQ_API_KEY"), ("phone_number", "LINQ_PHONE_NUMBER"),
@@ -114,7 +120,7 @@ def send_fly_secrets(config: dict, stage: bool) -> None:
     if sandbox.get("fly_app") and sandbox.get("fly_api_token"):
         settings["SANDBOX_FLY_APP"] = sandbox["fly_app"]
         settings["FLY_API_TOKEN"] = sandbox["fly_api_token"]
-        for key in ("harness", "image", "region", "model"):
+        for key in ("harness", "image", "region", "model", "memory_mb"):
             if sandbox.get(key):
                 settings[f"SANDBOX_{key.upper()}"] = sandbox[key]
     # Optional: the key run tokens are signed with. Without it one is made from owner_token.

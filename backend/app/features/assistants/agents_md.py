@@ -14,16 +14,12 @@ to that run's boards and add-ons (runs/sandbox_setup.py); the assistant window
 shows the same text as a preview.
 """
 
+from app.features.addons.sandbox_addons import SANDBOX_ADDONS
 from app.features.addons.schemas import AddonOut
 from app.features.assistants.lead_rules import LEAD_CAPABILITIES, LeadSummary
 from app.features.assistants.schemas import AssistantOut
 from app.features.runs.schemas import ALL_BOARDS
 
-# Pi reaches these only through its shell, which only the code add-on gives; Claude Code has its own.
-NEEDS_A_SHELL_IN_PI = {
-    "web": "This run has no code add-on, so in Pi there is no web tool; Claude Code has WebSearch and WebFetch.",
-    "github": "This run has no code add-on, so in Pi there is no git; Claude Code may run git and gh repo create.",
-}
 
 
 def write_agents_md(
@@ -72,10 +68,14 @@ def _addon_section(addon: AddonOut, instructions: str, addons: list[AddonOut]) -
 
 def _where_it_comes_from(addon: AddonOut, addons: list[AddonOut]) -> str:
     if addon.kind == "sandbox":
+        what = f"Your sandbox's own {addon.service} tools."
+        if addon.repositories:
+            what = f"Your sandbox's own git and gh, with a one-hour token from the studio that reaches only: {', '.join(addon.repositories)}."
         has_shell = any(other.kind == "sandbox" and other.service == "code" for other in addons)
-        if addon.service in NEEDS_A_SHELL_IN_PI and not has_shell:
-            return f"*Your sandbox's own {addon.service} tools. {NEEDS_A_SHELL_IN_PI[addon.service]}*"
-        return f"*Your sandbox's own {addon.service} tools.*"
+        missing = SANDBOX_ADDONS[addon.service].without_a_shell_in_pi if addon.service in SANDBOX_ADDONS else ""
+        if missing and not has_shell:
+            return f"*{what} This run has no code add-on, so {missing}.*"
+        return f"*{what}*"
     if addon.account:
         return f"*{addon.service}, through the studio (Composio), as the account the owner connected.*"
     return f"*{addon.service}, through the studio (Composio). Not connected yet: its tools won't work until the owner connects it.*"
@@ -98,7 +98,9 @@ def _teammate_line(assistant: AssistantOut) -> str:
     uses = ", ".join(assistant.addons) or "the studio only"
     paused = " Paused: it reads only." if not assistant.active else ""
     what = assistant.description.strip() or _first_line(assistant.manifest) or "No description yet."
-    return f"- **@{assistant.name}** ({', '.join(assistant.boards)}): {what} Uses: {uses}. Skills: {', '.join(assistant.skills) or 'the base ones'}.{paused}"
+    chosen = [skill.name for skill in assistant.chosen_skills if skill.name not in assistant.skills_left_out]
+    skills = ", ".join(dict.fromkeys([*assistant.skills, *chosen])) or "the base ones"
+    return f"- **@{assistant.name}** ({', '.join(assistant.boards)}): {what} Uses: {uses}. Skills: {skills}.{paused}"
 
 
 def _first_line(text: str) -> str:

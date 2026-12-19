@@ -13,11 +13,14 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
+from app.features.addons.sandbox_addons import SANDBOX_SERVICES
+
 # Lowercase letters, digits and dashes, like an assistant's name.
 AddonName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")]
-# The sandbox's own tools an add-on of kind "sandbox" can stand for.
-SANDBOX_SERVICES = ("web", "code", "github")
 TOOLKIT_SLUG = r"^[a-z0-9][a-z0-9_]{0,59}$"
+# A GitHub repository as "owner/name", the way GitHub writes it.
+RepositoryName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")]
+REPOSITORIES_MAX = 20
 GUIDE_MAX_LENGTH = 20_000
 
 AddonKind = Literal["sandbox", "composio"]
@@ -26,10 +29,12 @@ AddonKind = Literal["sandbox", "composio"]
 class AddonCreate(BaseModel):
     name: AddonName
     kind: AddonKind
-    # "web", "code" or "github" for a sandbox add-on; a Composio toolkit slug otherwise.
+    # "web", "code", "github" or "browser" for a sandbox add-on (sandbox_addons.py); a Composio toolkit slug otherwise.
     service: str
     # Left out: a guide written from its kind's template, to edit later.
     guide: str | None = Field(default=None, max_length=GUIDE_MAX_LENGTH)
+    # Only for a github add-on: the repositories its runs get a token for (empty: the sandbox's own).
+    repositories: list[RepositoryName] = Field(default=[], max_length=REPOSITORIES_MAX)
 
     @model_validator(mode="after")
     def _service_fits_kind(self) -> "AddonCreate":
@@ -37,14 +42,17 @@ class AddonCreate(BaseModel):
             raise ValueError(f"A sandbox add-on's service is one of: {', '.join(SANDBOX_SERVICES)}")
         if self.kind == "composio" and not re.match(TOOLKIT_SLUG, self.service):
             raise ValueError("A Composio add-on's service is a toolkit slug, e.g. gmail")
+        if self.repositories and (self.kind, self.service) != ("sandbox", "github"):
+            raise ValueError("Only a github add-on of the sandbox names repositories")
         return self
 
 
 class AddonUpdate(BaseModel):
-    """Only the guide changes here. Its kind and service stay (assistants know it by them);
-    its account changes by connecting it again."""
+    """Only the fields sent change: its guide, and a github add-on's repositories. Its kind and
+    service stay (assistants know it by them); its account changes by connecting it again."""
 
-    guide: str = Field(max_length=GUIDE_MAX_LENGTH)
+    guide: str | None = Field(default=None, max_length=GUIDE_MAX_LENGTH)
+    repositories: list[RepositoryName] | None = Field(default=None, max_length=REPOSITORIES_MAX)
 
 
 class AddonOut(BaseModel):
@@ -53,8 +61,9 @@ class AddonOut(BaseModel):
     service: str
     account: str
     guide: str
+    repositories: list[str]
     created_at: datetime
-    # Built in (web, code, github): can't be removed.
+    # Built in (the sandbox's own, sandbox_addons.py): can't be removed.
     built_in: bool
 
 
@@ -94,6 +103,14 @@ class AddonTool(BaseModel):
 
 class AddonCall(BaseModel):
     arguments: dict[str, Any] = {}
+
+
+class GithubToken(BaseModel):
+    """A short-lived GitHub token for a run, reaching only its github add-ons' repositories of one owner."""
+
+    token: str
+    expires_at: datetime
+    repositories: list[str]
 
 
 class AddonCallResult(BaseModel):

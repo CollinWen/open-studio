@@ -1,0 +1,17 @@
+#!/bin/sh
+# gh: GitHub's CLI with the run's token. It asks the studio first (studio-github-token) for
+# the owner of this folder's origin remote, and that token wins over any GH_TOKEN the sandbox
+# holds. Only when the run names no repositories does gh keep the sandbox's own token; on any
+# other refusal it says why and runs with no token at all, so a limited run never gets wider access.
+owner=$(git remote get-url origin 2>/dev/null | sed -n 's#.*github\.com[:/]\([^/]*\)/.*#\1#p')
+if [ -n "${OPEN_STUDIO_TOKEN:-}" ]; then
+  reason=$(mktemp)
+  if token=$(studio-github-token "$owner" 2>"$reason"); then
+    export GH_TOKEN="$token"
+  elif [ $? != 2 ]; then
+    cat "$reason" >&2
+    unset GH_TOKEN GITHUB_TOKEN
+  fi
+  rm -f "$reason"
+fi
+exec /usr/bin/gh "$@"

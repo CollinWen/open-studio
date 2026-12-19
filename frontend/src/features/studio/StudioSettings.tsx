@@ -3,7 +3,7 @@
  * end of the section line), in three sections, each opened by a hairline:
  * the owner (signing out), the phone linked for texting the studio
  * (PhoneLinkSetting), and the model each job uses (ModelSettings: tags,
- * pictures, embeddings, runs, texting, voice). Each setting is one row on the
+ * skills, pictures, embeddings, runs, texting, voice). Each setting is one row on the
  * page's columns (.setting-row): its name, its field, what it does. The paper,
  * light or dark, is picked in the footer. More settings go here as they come.
  *

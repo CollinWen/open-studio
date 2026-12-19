@@ -19,6 +19,8 @@ export interface CommentFilters {
   /** Only comments addressed to this assistant (or "owner"): its inbox. */
   mentioning?: string;
   before?: string;
+  /** At most this many (a page at most). */
+  limit?: number;
 }
 
 export function fetchComments(filters: CommentFilters) {

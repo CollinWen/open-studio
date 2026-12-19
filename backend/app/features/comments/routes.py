@@ -7,7 +7,8 @@ Comment endpoints (the owner and assistants; visitors see no comments):
                                 answered), ?mentioning=<assistant or owner> (comments
                                 addressed to it: its inbox) and ?q= (words in the
                                 text); ?before=
-                                <created_at> for the next page
+                                <created_at> for the next page; ?limit= for
+                                fewer than a page
   GET    /api/comments/waiting-count  how many questions wait on an answer, all
                                 of them {count} (owner only: the studio's count)
   POST   /api/comments          comment on an entry, or reply to a comment
@@ -25,7 +26,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session
 
 from app.auth.owner_auth import require_owner
@@ -48,13 +49,14 @@ def list_comments(
     q: str | None = None,
     mentioning: str | None = None,
     before: datetime | None = None,
+    limit: int = Query(service.PAGE_SIZE, ge=1, le=service.PAGE_SIZE),
     db: Session = Depends(get_db),
     viewer: Viewer = Depends(current_viewer),
 ):
     try:
         filters = service.CommentFilters(
             entry_id=entry, assistant=assistant, run_id=run, board=board, kind=kind, open_only=open, words=q,
-            mentioning=mentioning, before=before,
+            mentioning=mentioning, before=before, limit=limit,
         )
         return service.list_comments(db, viewer, filters)
     except service.CommentNotAllowedError as error:

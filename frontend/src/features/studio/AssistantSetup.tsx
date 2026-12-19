@@ -2,7 +2,8 @@
  * AssistantSetup: the "setup" frame of an assistant's page, the one place
  * where everything it's set up with is shown and changed, each change saved
  * at once: one line on what it's for (saved when you leave the field), the
- * boards it may add to, its skills (SkillPicker), its add-ons with how it
+ * boards it may add to, its skills (SkillPicker: the owner's and the ones
+ * the studio chose from its setup), its add-ons with how it
  * should use each (AddonPicker; instructions saved when you leave them),
  * whether it leads others or who leads it (AssistantLead), and what starts a
  * run for it on its own (TriggerList, with a plus). Its id and when it was
@@ -14,7 +15,7 @@
  */
 
 import { useState } from "react";
-import { updateAssistant, type AssistantSettings } from "../../api/assistantsApi";
+import { chooseSkillsAgain, updateAssistant, type AssistantSettings, type SkillsLeftOut } from "../../api/assistantsApi";
 import { PageSection } from "../../components/PageSection";
 import { Icon } from "../../components/Icon";
 import { WordChoice } from "../../components/WordChoice";
@@ -46,11 +47,12 @@ export function AssistantSetup({ assistant, assistants, boards, addons, triggers
   const [instructions, setInstructions] = useState(assistant.addon_instructions);
   const [problem, setProblem] = useState("");
 
-  const save = (changes: Partial<AssistantSettings>) =>
+  const report = (error: unknown) => setProblem(error instanceof Error ? error.message : String(error));
+  const save = (changes: Partial<AssistantSettings & SkillsLeftOut>) =>
     updateAssistant(assistant.name, changes)
       .then(() => setProblem(""))
       .then(onChanged)
-      .catch((error) => setProblem(error instanceof Error ? error.message : String(error)));
+      .catch(report);
 
   const toggled = (list: string[], one: string) => (list.includes(one) ? list.filter((item) => item !== one) : [...list, one]);
   const instructionsFor = (picked: string[]) =>
@@ -89,7 +91,14 @@ export function AssistantSetup({ assistant, assistants, boards, addons, triggers
               ))}
           </p>
         </div>
-        <SkillPicker picked={assistant.skills} onChange={(skills) => save({ skills })} />
+        <SkillPicker
+          picked={assistant.skills}
+          onChange={(skills) => save({ skills })}
+          assistant={assistant}
+          onLeaveOut={(skills_left_out) => save({ skills_left_out })}
+          onChooseAgain={() => chooseSkillsAgain(assistant.name).then(onChanged).catch(report)}
+          onCheckBack={onChanged}
+        />
         <AddonPicker
           assistant={assistant.name}
           addons={addons}

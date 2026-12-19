@@ -12,5 +12,18 @@ export interface Skill {
   source: string;
 }
 
-/** Every run gets these before its assistant's own (backend runs/run_kit.py). */
-export const CORE_SKILLS = ["open-studio", "studio-collaborator"];
+/** Every run gets these before its assistant's own (backend skills/service.py BASE_SKILLS). */
+export const CORE_SKILLS = [
+  "open-studio",
+  "studio-collaborator",
+  "reporting-run-status",
+  "navigating-boards",
+  "standard-technical-english",
+];
+
+/** A skill the studio chose for an assistant from its setup (backend assistants/skill_choice.py). */
+export interface ChosenSkill {
+  name: string;
+  /** One short sentence on why it suits the assistant, from the model that chose it. */
+  reason: string;
+}

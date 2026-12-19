@@ -78,7 +78,7 @@ def register_lead_tools(server: MCPServer) -> None:
         """For a lead ("create"): add an assistant you will lead. name: short, lowercase, with dashes.
         description: one line on what it's for. manifest: its standing job (objective, focus, which
         add-ons for what, what it hands back). boards: some of the boards you lead. skills: from the
-        skill catalog; addons: some of your own, with how it should use each. It arrives paused:
+        skill catalog, only ones it must have (the studio chooses more from its manifest); addons: some of your own, with how it should use each. It arrives paused:
         resume it (set_assistant_paused) when it's ready, if your grant allows."""
         with Session(engine) as db, _as_tool_errors():
             data = AssistantCreate(

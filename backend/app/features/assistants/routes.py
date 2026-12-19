@@ -11,11 +11,14 @@ Assistant endpoints:
   GET    /api/assistants/{name}/agents-md  the AGENTS.md a run of it would get: its add-ons, skills,
                                     boards (owner only)
   POST   /api/assistants                add an assistant (owner only)
-  PATCH  /api/assistants/{name}         change its description, boards, skills, add-ons or instructions, pause it,
+  POST   /api/assistants/{name}/choose-skills  choose its skills from the catalog again, now (owner only)
+  PATCH  /api/assistants/{name}         change its description, boards, skills (and the ones left out of
+                                    the studio's choice), add-ons or instructions, pause it,
                                     make it a lead (its lead grant) or hand it to one (led_by) (owner only)
   DELETE /api/assistants/{name}         remove it; its tokens stop working (owner only)
 
-Skills must be in the assistant resources (GET /api/skills) and add-ons defined
+Besides the skills the owner gives, the studio chooses an assistant's skills from its setup
+(skill_choice.py). Skills must be in the assistant resources (GET /api/skills) and add-ons defined
 (GET /api/addons); an unknown name is refused. Assistants have no token of their own: the owner issues one per
 session with POST /api/runs (runs/routes.py). A board's assistants can also be changed on the
 board (PATCH /api/boards/{slug}).
@@ -30,7 +33,7 @@ from sqlmodel import Session
 from app.auth.owner_auth import require_owner
 from app.auth.viewer import Viewer, current_viewer
 from app.database import get_db
-from app.features.assistants import service, triggers
+from app.features.assistants import service, skill_choice, triggers
 from app.features.assistants.lead_rules import LeadNotAllowedError
 from app.features.assistants.assistants_yaml import write_assistants_yaml
 from app.features.assistants.models import Assistant
@@ -69,7 +72,21 @@ def export_assistants(db: Session = Depends(get_db)):
 
 @router.get("/{name}", response_model=AssistantOut)
 def get_assistant(name: str, viewer: Viewer = Depends(current_viewer), db: Session = Depends(get_db)):
-    return service.describe_assistant(db, _found(name, db), for_owner=viewer.is_owner)
+    assistant = _found(name, db)
+    if viewer.is_owner:
+        skill_choice.choose_again_if_stale(db, assistant)
+        db.refresh(assistant)
+    return service.describe_assistant(db, assistant, for_owner=viewer.is_owner)
+
+
+@router.post("/{name}/choose-skills", response_model=AssistantOut, dependencies=[Depends(require_owner)])
+def choose_skills_again(name: str, db: Session = Depends(get_db)):
+    assistant = _found(name, db)
+    if not skill_choice.can_choose():
+        raise HTTPException(status_code=409, detail="Set OPENROUTER_API_KEY for the studio to choose skills")
+    skill_choice.queue_skill_choice(assistant.name)
+    db.refresh(assistant)
+    return service.describe_assistant(db, assistant, for_owner=True)
 
 
 @router.get("/{name}/agents-md", response_class=PlainTextResponse, dependencies=[Depends(require_owner)])

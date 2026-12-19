@@ -5,8 +5,8 @@ Python API built with FastAPI. Stores entries in a SQLite file, asks an LLM
 After each save, in the background, it reads every part of an entry into words
 (the source link's own text, each picture described by a model that can see,
 the write-ups) and makes one embedding from all of it; the owner sees what was
-read at the foot of the entry page. Which model does each job (tags, pictures,
-embeddings, runs) is picked on the studio's settings page; TAG_MODEL,
+read at the foot of the entry page. Which model does each job (tags, skills, pictures,
+embeddings, runs) is picked on the studio's settings page; TAG_MODEL, SKILL_MODEL,
 PICTURE_MODEL, EMBEDDING_MODEL and SANDBOX_MODEL are only the defaults. A new
 embedding model picked there reads every entry again on its own; after changing
 PICTURE_MODEL, read everything again:
@@ -58,19 +58,19 @@ API docs appear at http://localhost:8000/docs.
 | `app/auth/` | Who is asking: visitor, assistant (an active assistant's token, or a live run's token) or owner; making and checking run tokens (`run_tokens.py`); assistants' hourly limits on entries and log lines; `GET /api/auth/owner`, which the studio uses to check a password before keeping it (`routes.py`) |
 | `app/features/entries/` | Entries: storage, visibility rules (per viewer, in `visibility_rules.py`), create/edit/delete, enrichment in the background after each save (`enrichment_queue.py`): read each part into words (`entry_reading.py`), then tags and one embedding (`enrichment.py`). Each entry has a list of media items; the first is the cover, `board` says which board it's on, and `added_by` says whether the owner or which assistant added it. `GET /api/entries/page` reads a long collection a page at a time (`page_cursor.py`). |
 | `app/features/boards/` | Boards: separate spaces in the studio. `home` is your own collection (what the home page shows, made on startup); each other board has a description assistants read as their brief, and the list of assistants allowed to add to it. Deleting one (never home) moves its entries home or deletes them with it (`board_removal.py`) |
-| `app/features/assistants/` | Assistants: the owner adds, changes (manifest, boards, skills, add-ons and the instructions for each), pauses and removes them (`/api/assistants`), reads the AGENTS.md its runs get (`agents_md.py`, `GET /api/assistants/{name}/agents-md`), and exports them as assistants.yaml (`assistants_yaml.py`). Each has a status line and a last-seen time. Which boards it's on is kept on the board. |
+| `app/features/assistants/` | Assistants: the owner adds, changes (manifest, boards, skills, add-ons and the instructions for each), pauses and removes them (`/api/assistants`), has the studio choose each one's skills from its setup in the background (`skill_choice.py`, `POST /api/assistants/{name}/choose-skills` to choose again now), reads the AGENTS.md its runs get (`agents_md.py`, `GET /api/assistants/{name}/agents-md`), and exports them as assistants.yaml (`assistants_yaml.py`). Each has a status line and a last-seen time. Which boards it's on is kept on the board. |
 | `app/features/runs/` | Runs: every assistant token is one, a session the owner issues, with a token that says what it may reach (boards, add-ons) and a kit any harness can use (`run_kit.py`: its prompt carries the assistant's manifest and skills). The kit's one line sets up a sandbox for the run: `sandbox_setup.py` gathers the files for the run's folder (prompt, AGENTS.md, skills, studio connection) and the start command, from each harness's parts (`pi_setup.py`, `claude_code_setup.py`), and `sandbox_script.py` writes that out as the shell script the line runs. `POST /api/runs` starts one; its plans (`run_notes.py`: what it set out to do, `POST /api/runs/plans`, `GET /api/runs/notes`), what it added, the comments it wrote and its summary are kept for review. A run may carry a task (what this session is for), and with `launch` its sandbox is started on Fly (`launcher.py`). A run goes starting → working (its assistant called in) → done (token retired, sandbox stopped) or expired, and carries the assistant's one-line status (`POST /api/runs/{id}/status`). `trigger_firing.py` starts short runs on its own for an assistant's triggers (a mention, a new entry, a schedule; kept in `assistants/triggers.py`), within `TRIGGER_RUNS_PER_DAY` and `TRIGGER_DEPTH_MAX`; `run_clock.py` fires schedules once a minute and stops sandboxes whose runs ran out, so the backend must stay awake for schedules (`min_machines_running = 1`). Set the launcher up with `[sandbox]` in `deploy.toml` (see `sandbox/README.md`). Deleting a run (`run_removal.py`) takes its plans with it and, if asked, what it added. |
-| `app/features/addons/` | Add-ons: what assistants can be given beyond the studio, each defined once (`/api/addons`) with a guide that goes into AGENTS.md (a new one's first draft from `guide_templates.py`). `web`, `code` and `github` are the sandbox's own, made on startup; any other is an outside service's toolkit on Composio, connected to an account on Composio's sign-in page (`connections.py`). `relay.py` runs a run's add-on tools in the run's own Composio session after checking the run and its assistant: `GET /api/addon-tools` and `POST /api/addon-tools/{tool}` for assistants; `GET /api/addons/{name}/catalog` for the owner looking through a toolkit. |
-| `app/features/skills/` | The skill catalog: every skill assistants can be given, read from the assistant resources (`ASSISTANT_RESOURCES`: folders here or in GitHub repositories, `skill_sources.py`) and kept for a few minutes (`service.py`). `GET /api/skills` lists them for the assistant window; an assistant's skills must be in it. |
+| `app/features/addons/` | Add-ons: what assistants can be given beyond the studio, each defined once (`/api/addons`) with a guide that goes into AGENTS.md (a new one's first draft from `guide_templates.py`). `web`, `code`, `github` and `browser` are the sandbox's own, made on startup and declared once in `sandbox_addons.py` (each one's guide and the tools it turns on in each harness, which the harness setups and AGENTS.md read from there); a github add-on can name repositories, and `github_access.py` gives its runs one-hour GitHub tokens reaching only those (`POST /api/addon-tools/github-token`, signed by the studio's GitHub App in `integrations/github_app.py`); any other is an outside service's toolkit on Composio, connected to an account on Composio's sign-in page (`connections.py`). `relay.py` runs a run's add-on tools in the run's own Composio session after checking the run and its assistant: `GET /api/addon-tools` and `POST /api/addon-tools/{tool}` for assistants; `GET /api/addons/{name}/catalog` for the owner looking through a toolkit. |
+| `app/features/skills/` | The skill catalog: every skill assistants can be given, read from the assistant resources (`ASSISTANT_RESOURCES`: folders here or in GitHub repositories, `skill_sources.py`) and kept for a few minutes (`service.py`). `GET /api/skills` lists them for the assistant window; an assistant's skills must be in it. `skill_chooser.py` asks a model which of them suit one assistant's setup, each with a reason. |
 | `app/features/comments/` | Comments on entries, private to the owner and assistants: assistants' thoughts, findings and questions, and anyone's replies (`GET/POST /api/comments`; `?open=true` for questions nobody has answered). `@name` in a comment addresses an assistant (`mentions.py`); `?mentioning=<name>` is its inbox. A question about no entry yet becomes a note entry of its own (`POST /api/comments/question`) |
 | `app/features/entry_links/` | "Builds on" links: an entry builds on an earlier one, with a note. No loops. `GET /api/entries/{id}/chain` returns the tree around an entry |
 | `app/features/capture/` | Paste a link, get a prefilled entry draft back (`POST /api/capture/link`) |
 | `app/features/tags/` | The LLM prompt that suggests tags; tag counts; the owner's tag descriptions and importance (key / normal / hidden) |
 | `app/features/related/` | Finds the entries closest in meaning to a given one (shared tags as fallback) |
 | `app/features/texting/` | Texting the studio: the owner links their phone on the settings page (`phone_linking.py`: the studio texts it a code, the owner types it back; `GET/POST/DELETE /api/texting/link`, `POST /api/texting/link/confirm`), then texts the studio's Linq line. Linq posts each message to `POST /api/texting/webhook` (checked by its signature); only a text from the linked phone, alone in its chat, is answered, once (`service.py`). `conversation.py` reads it (`message_parts.py`: photos stored, voice memos written down), remembers the last texts, and lets the "texting" model act as the owner with `studio_tools.py` (look up: `reading_tools.py`; add, change, comment, start a run: `changing_tools.py`), then texts back. Nothing is deleted by text. |
-| `app/features/model_settings/` | Which model on OpenRouter each job uses: tags, pictures, embeddings, runs (passed to Pi), texting and voice. The owner's pick (`GET/PUT /api/model-settings`), else its default from `config.py` (`current_models.py`, read on every use); the lists to pick from, common ones first, from OpenRouter's live lists kept for an hour (`model_catalog.py`). A new embedding model queues every entry to be read again. |
+| `app/features/model_settings/` | Which model on OpenRouter each job uses: tags, skills (choosing each assistant's), pictures, embeddings, runs (passed to Pi), texting and voice. The owner's pick (`GET/PUT /api/model-settings`), else its default from `config.py` (`current_models.py`, read on every use); the lists to pick from, common ones first, from OpenRouter's live lists kept for an hour (`model_catalog.py`). A new embedding model queues every entry to be read again. |
 | `app/features/search/` | `GET /api/search?q=` — ranks entries by meaning (embeddings) and boosts plain word matches; text-only without an OpenRouter key |
-| `app/features/media/` | Image and video uploads, stored as the original file (on disk locally, in Cloudflare R2 in production); write-ups (an entry's HTML), made safe first by `writeup_sanitizer.py` (allow lists in `writeup_allow_lists.py`; styles keep only their layout, `writeup_css_filter.py`; nothing runs or loads from elsewhere) and stored the same way; `service.py` also reads a write-up's words back for the entry's tags, Related and search |
+| `app/features/media/` | Image and video uploads (the owner's, and assistants' pictures and videos on their run token, checked by `upload_check.py`: the bytes must be what the name says, under `ASSISTANT_UPLOAD_MAX_BYTES`), stored as the original file (on disk locally, in Cloudflare R2 in production); write-ups (an entry's HTML), made safe first by `writeup_sanitizer.py` (allow lists in `writeup_allow_lists.py`; styles keep only their layout, `writeup_css_filter.py`; nothing runs or loads from elsewhere) and stored the same way; `service.py` also reads a write-up's words back for the entry's tags, Related and search |
 | `app/assistant_server/` | The studio as an MCP server at `/mcp`, for assistants: board tools (boards, a board's brief), read tools (search, recent changes, related), write tools (add, improve) and chain tools (read a chain, link entries), comment tools (comment on an entry, ask a question that becomes an entry, read comments and the owner's answers), run tools (read your run, write and read plans, set a status, leave a link to your harness's session, finish it) and add-on tools (list your run's add-on tools, call one). Same rules as the web routes. How assistants should use it: `skills/open-studio/SKILL.md`. |
 | `app/integrations/` | Thin wrappers around OpenRouter (LLM, embeddings), file storage, GitHub archives (one folder of a public repository at a branch, `github_archive.py`) Composio (a session per run that runs its tools as the connected accounts, a toolkit's tools, sign-in links, `composio_client.py`) and Linq (the studio's phone line: sending texts, checking webhooks, fetching attachments, `linq_client.py`) |
 | `app/integrations/link_readers/` | One reader per site, chosen in `read_link.py`. YouTube (title, channel, upload date, description; no API key), Google Drive (full-resolution photo, date taken from EXIF; file must be shared "Anyone with the link"), GitHub (repo details), Instagram (caption, author, picture; the picture link expires after a few weeks), X (post text, author, date; no pictures), and any other page (link-preview tags). |
@@ -154,7 +154,8 @@ at `/api/runs/current/sandbox`, or by id at `/api/runs/{id}/sandbox.sh`), which 
 Code), its skills (the core two and its assistant's, files and all) and the studio's
 MCP server (reading the token from `OPEN_STUDIO_TOKEN`) into it; sets `OPEN_STUDIO_API_URL`,
 `OPEN_STUDIO_MCP_URL` and `OPEN_STUDIO_RUN`; and starts the harness there with only the run's
-tools (the `code` add-on adds a shell and file editing, `web` the harness's web tools).
+tools (the `code` add-on adds a shell and file editing, `web` the harness's web tools,
+`browser` the `studio-shot` command, `github` git and gh; every run may run `studio-upload`).
 Nothing outside that folder is touched. The harness and its model key (e.g.
 `OPENROUTER_API_KEY`) belong to the sandbox, never to the studio. `sandbox/` at the repo root
 is an image that does this at start from the studio's address and the token; see
@@ -174,14 +175,18 @@ widened. It stops when it runs out, when the assistant calls `finish_run`, when 
 (`POST /api/runs/{id}/finish`), or when you pause or remove the assistant. Entries, comments and plans
 made on it carry its `run_id`; `GET /api/runs/{id}` shows what it added, its counts and its
 summary, and each run has its own page in the studio (`/studio/runs/<id>`) with all of it. The sandbox's own add-ons (`web`,
-`code`, `github`) aren't run by the studio, so the harness enforces them (a setup's
-`allowed_tools`), and what they reach depends on the sandbox's own network and credentials.
+`code`, `github`, `browser`) aren't run by the studio, so the harness enforces them (a setup's
+`allowed_tools`), and what they reach depends on the sandbox's own network and credentials,
+except a github add-on that names repositories, whose token GitHub itself holds to those.
 
 ## Add-ons
 
 An add-on is anything an assistant can be given beyond the studio, defined once on the studio's
-add-ons page (`/studio/addons`) and given to assistants by name. Three are built in, the
-sandbox's own tools: `web`, `code` and `github`. Any other is an outside service's tools
+add-ons page (`/studio/addons`) and given to assistants by name. Four are built in, the
+sandbox's own tools: `web`, `code`, `github` and `browser` (a headless Chromium: `studio-shot`
+saves a screenshot of a page or of the assistant's own work, which it can then look at and
+upload). Adding another is one entry in `app/features/addons/sandbox_addons.py`, plus whatever
+it needs in the `sandbox/` image. Any other is an outside service's tools
 (email, calendar, Notion, Exa, ...) that assistants use **through the studio**, which runs them
 on [Composio](https://composio.dev) as an account you connected. No assistant ever holds a
 service's key or Composio's: its run token is the only key it has, and its add-ons stop with
@@ -220,6 +225,44 @@ name starts with none. A refused call says why, in the studio's words or Composi
 `list_addon_tools` and `call_addon_tool` (MCP), or `GET /api/addon-tools` and
 `POST /api/addon-tools/{tool}` with `{"arguments": {...}}` (HTTP). Without a key, Composio
 add-ons are off and calls say so.
+
+
+### GitHub, one repository at a time
+
+A github add-on can name the repositories its runs reach ("owner/name", on the add-ons page).
+Give an assistant `github-lamps` with `CollinWen/polyhedra-generator`, and each of its runs can
+clone, push and open pull requests there and nowhere else: when git or gh asks for a password,
+the sandbox asks the studio (`studio-github-token`, with the run token), and the studio asks
+its GitHub App for a token limited to those repositories, for an hour, with only contents,
+issues and pull requests (`features/addons/github_access.py`). GitHub enforces the limit, so
+it holds whatever the assistant tries. Each token counts as an add-on call.
+
+What to know before naming a repository:
+
+- **Contents write reaches every branch GitHub doesn't protect, `main` included, and merging
+  a pull request.** The guide asks assistants to push to a branch and open a pull request,
+  but only branch protection makes it so: on each repository you name, add a ruleset on
+  `main` that requires a pull request before merging, with no bypass for the app. Don't name
+  a repository whose `main` deploys (this one) until that's in place.
+- **A token lasts its hour** even if the run finishes or its assistant is paused sooner.
+- **The limit holds as long as the sandbox has nothing wider.** For a run that names
+  repositories, git's helper and `gh` use only the studio's token and stop on any refusal
+  (the reason, e.g. "No GitHub App set up", shows in git's output). Only a run that names
+  none falls back to credentials the sandbox holds, so don't give the sandbox app a GitHub
+  credential of its own unless you mean every such run to have it.
+- **Emptying the list** turns the add-on back into one that uses the sandbox's own credentials.
+
+The built-in `github`, with no repositories, keeps using whatever credentials the sandbox holds.
+
+Setting up the GitHub App, once:
+
+1. GitHub → Settings → Developer settings → GitHub Apps → New. No webhook. Repository
+   permissions: Contents, Issues and Pull requests: read and write (Metadata: read).
+2. Install it on your account, on the repositories assistants may reach (or all of them: each
+   add-on still names its own).
+3. Note its App ID and generate a private key (a `.pem`). Put both in deploy.toml
+   (`[github_app]`: the key's whole text between the triple quotes), or `GITHUB_APP_ID` and
+   `GITHUB_APP_PRIVATE_KEY` in `backend/.env` (line breaks written as `\n`).
 
 ## Texting the studio (Linq)
 

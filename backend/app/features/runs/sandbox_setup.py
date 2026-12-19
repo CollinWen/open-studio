@@ -3,7 +3,8 @@ Sandbox setup: everything a fresh sandbox needs to start one run in one
 harness, from its token alone: the files for the run's own folder (its
 prompt, its AGENTS.md, its skills, how to reach the studio), the studio's
 addresses for the harness's environment, and the command that starts the
-harness there with only the run's tools. The skills are the run's
+harness there with only the run's tools, with git's commit author set to
+the assistant. The skills are the run's
 (open-studio, studio-collaborator, reporting-run-status, navigating-boards, standard-technical-english and its assistant's), read from
 the assistant resources, files and all.
 
@@ -26,6 +27,9 @@ from app.features.skills import service as skills_service
 # config_files, allowed_tools and start_command.
 HARNESSES = {"pi": pi_setup, "claude_code": claude_code_setup}
 PROMPT_FILE = ".open-studio/prompt.md"
+# Commits made in a sandbox are signed with the assistant's name at an address that can't be
+# anyone's (.invalid never resolves), so git can commit at all and each commit says who made it.
+COMMIT_EMAIL_DOMAIN = "open-studio.invalid"
 TOKEN_VARIABLE = "OPEN_STUDIO_TOKEN"
 
 
@@ -58,7 +62,18 @@ def build_sandbox_setup(
         skills=[skill.name for skill in skills],
         program=parts.PROGRAM,
         env=[TOKEN_VARIABLE],
-        exports={"OPEN_STUDIO_API_URL": api_url, "OPEN_STUDIO_MCP_URL": mcp_url, "OPEN_STUDIO_RUN": run.id},
+        exports={
+            "OPEN_STUDIO_API_URL": api_url,
+            "OPEN_STUDIO_MCP_URL": mcp_url,
+            "OPEN_STUDIO_RUN": run.id,
+            **_commit_author(run.assistant),
+        },
         command=parts.start_command(PROMPT_FILE, mcp_url, sandbox_services, model),
         allowed_tools=parts.allowed_tools(sandbox_services),
     )
+
+
+def _commit_author(assistant: str) -> dict[str, str]:
+    """git's author and committer for this run's commits: the assistant, marked as the studio's."""
+    name, email = f"{assistant} (Open Studio)", f"{assistant}@{COMMIT_EMAIL_DOMAIN}"
+    return {"GIT_AUTHOR_NAME": name, "GIT_AUTHOR_EMAIL": email, "GIT_COMMITTER_NAME": name, "GIT_COMMITTER_EMAIL": email}

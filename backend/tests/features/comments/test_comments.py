@@ -2,8 +2,8 @@
 Tests for comments on entries: they are private (the owner and assistants read
 them, visitors don't), the owner comments anywhere, an assistant only on boards
 it's signed on to, a reply must be on the same entry, a question stays open
-until something replies, a question about no entry becomes an unlisted note
-entry, comments go with their entry or when the owner takes one down, and a
+until something replies, a list can ask for only its newest few, a question
+about no entry becomes an unlisted note entry, comments go with their entry or when the owner takes one down, and a
 comment addresses teammates by @name (each assistant's inbox) and a reply goes
 back to who wrote what it answers.
 """
@@ -55,6 +55,15 @@ def test_a_question_stays_open_until_answered(client):
     thread = client.get(f"/api/comments?entry={entry['id']}", headers=OWNER_HEADERS).json()
     asked = next(c for c in thread if c["id"] == question["id"])
     assert not asked["open"] and asked["entry_title"] == entry["title"]
+
+
+def test_a_list_can_ask_for_fewer_than_a_page(client):
+    entry = _entry(client)
+    for number in range(4):
+        _comment(client, SCOUT_HEADERS, entry["id"], kind="question", text=f"question {number}?")
+    newest = client.get("/api/comments?open=true&limit=3", headers=OWNER_HEADERS).json()
+    assert [c["text"] for c in newest] == ["question 3?", "question 2?", "question 1?"]
+    assert client.get(f"/api/comments?limit={PAGE_SIZE + 1}", headers=OWNER_HEADERS).status_code == 422
 
 
 def test_a_question_about_no_entry_becomes_one(client):

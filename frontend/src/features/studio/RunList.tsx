@@ -10,7 +10,9 @@
  *
  * Used by StudioPage, which loads the runs and narrows them to one assistant on
  * ?assistant= (shown as a filled oval; clicking it shows every run again), and
- * by AssistantActivity for an assistant's latest runs (`compact`: rows only, no band).
+ * by AssistantActivity for an assistant's latest runs (`compact`: rows only, no band),
+ * and by StudioNow, whose live runs show what each says it's doing (`middle`
+ * "status") in place of a summary they can't have yet.
  * Tokens are issued from an assistant's page (AssistantDetail), not here.
  */
 
@@ -29,12 +31,18 @@ import { RunCard } from "./RunCard";
 import { StudioCards } from "./StudioCard";
 import { StudioViewChoice, useStudioView } from "./StudioViewChoice";
 
-const COLUMNS = [
-  { label: "run", span: 3 },
-  { label: "summary", span: 5 },
-  { label: "what it did", span: 2 },
-  { label: "state", span: 2 },
-];
+// The middle column: what the run said when it finished, or what it says it's doing now.
+type Middle = "summary" | "status";
+const MIDDLE_LABELS: Record<Middle, string> = { summary: "summary", status: "doing now" };
+
+function columnsFor(middle: Middle) {
+  return [
+    { label: "run", span: 3 },
+    { label: MIDDLE_LABELS[middle], span: 5 },
+    { label: "what it did", span: 2 },
+    { label: "state", span: 2 },
+  ];
+}
 
 interface Props {
   runs: Run[];
@@ -42,11 +50,13 @@ interface Props {
   assistant?: string;
   /** Rows only, without the control band: an assistant's latest runs on its page. */
   compact?: boolean;
+  /** The middle column: "summary" (the default) or "status", for live runs. */
+  middle?: Middle;
   query?: string;
   onSearch?: (words: string) => void;
 }
 
-export function RunList({ runs, assistant, compact = false, query = "", onSearch }: Props) {
+export function RunList({ runs, assistant, compact = false, middle = "summary", query = "", onSearch }: Props) {
   const view = useStudioView();
   const [, setParams] = useSearchParams();
   const shown = runs.filter((run) => matchesSearch(query, run.assistant, run.id, run.summary));
@@ -63,7 +73,7 @@ export function RunList({ runs, assistant, compact = false, query = "", onSearch
         ))}
       </StudioCards>
     ) : (
-      <RunRows runs={shown} />
+      <RunRows runs={shown} middle={middle} />
     );
 
   if (compact) return list;
@@ -102,9 +112,9 @@ export function RunList({ runs, assistant, compact = false, query = "", onSearch
   );
 }
 
-function RunRows({ runs }: { runs: Run[] }) {
+function RunRows({ runs, middle }: { runs: Run[]; middle: Middle }) {
   return (
-    <Ledger columns={COLUMNS}>
+    <Ledger columns={columnsFor(middle)}>
       {runs.map((run) => (
         <LedgerRow
           key={run.id}
@@ -114,7 +124,9 @@ function RunRows({ runs }: { runs: Run[] }) {
             <>
               {run.assistant} <span className="quiet">{formatMoment(run.created_at)}</span>
             </>,
-            run.summary || <span className="quiet">no summary yet</span>,
+            middle === "status"
+              ? run.status || <span className="quiet">no status yet</span>
+              : run.summary || <span className="quiet">no summary yet</span>,
             <span className="quiet">{describeRunWork(run)}</span>,
             <span className="quiet">{describeRunState(run)}</span>,
           ]}

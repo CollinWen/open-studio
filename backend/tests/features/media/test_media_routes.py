@@ -1,5 +1,7 @@
 """
-Tests for POST /api/media: only the owner may upload; a file type the studio
+Tests for POST /api/media: a visitor may not upload; an assistant may upload a
+picture whose bytes are what its name says, but not a write-up, a file
+disguised as a picture or one over its size limit; a file type the studio
 doesn't keep is refused with a plain message; and an upload comes back as a
 URL that serves exactly the bytes that were sent (media is never altered).
 Uploads go to the test's throwaway data folder, never to R2.
@@ -10,6 +12,7 @@ from dataclasses import replace
 import pytest
 from conftest import OWNER_HEADERS, SCOUT_HEADERS
 
+from app.features.media import upload_check
 from app.integrations import media_storage
 
 # Not a real picture: the studio stores what it's given without opening it.
@@ -26,9 +29,27 @@ def _upload(client, name: str, headers=OWNER_HEADERS, content: bytes = PICTURE):
     return client.post("/api/media", files={"file": (name, content)}, headers=headers)
 
 
-def test_only_the_owner_may_upload(client):
+# The first bytes of a real PNG, then anything: enough for the check an assistant's upload gets.
+PNG = b"\x89PNG\r\n\x1a\n" + PICTURE
+
+
+def test_a_visitor_may_not_upload(client):
     assert _upload(client, "photo.jpg", headers={}).status_code == 401
-    assert _upload(client, "photo.jpg", headers=SCOUT_HEADERS).status_code == 401
+
+
+def test_an_assistant_uploads_a_real_picture_and_nothing_else(client, monkeypatch):
+    uploaded = _upload(client, "render.png", headers=SCOUT_HEADERS, content=PNG)
+    assert uploaded.status_code == 200
+    assert client.get(uploaded.json()["url"]).content == PNG
+
+    disguised = _upload(client, "page.png", headers=SCOUT_HEADERS, content=b"<html><script>")
+    assert disguised.status_code == 400 and "contents" in disguised.json()["detail"]
+    writeup = _upload(client, "page.html", headers=SCOUT_HEADERS, content=b"<p>hi</p>")
+    assert writeup.status_code == 400 and "attach_writeup" in writeup.json()["detail"]
+
+    monkeypatch.setattr(upload_check, "settings", replace(upload_check.settings, assistant_upload_max_bytes=100))
+    too_big = _upload(client, "big.png", headers=SCOUT_HEADERS, content=PNG)
+    assert too_big.status_code == 400 and "at most" in too_big.json()["detail"]
 
 
 def test_a_file_type_the_studio_does_not_keep_is_refused(client):

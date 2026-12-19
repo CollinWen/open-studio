@@ -2,7 +2,9 @@
  * Starts the frontend: loads the typeface (Inter) and the
  * global styles, then puts the App on the page. If the owner's password is
  * kept in this browser, it's checked first (api/ownerSignIn.ts), so a changed
- * one never shows owner controls; visitors skip the check.
+ * one never shows owner controls; visitors skip the check. Opening a studio
+ * address, it also waits for the studio's code, which loads at the same time
+ * (App.tsx, studioCodeLoaded), so the studio shows in one go.
  *
  * The studio and the entry form are loaded only when opened (App.tsx). A tab
  * left open across a deploy asks for files the new release no longer has;
@@ -15,7 +17,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import { forgetRefusedPassword } from "./api/ownerSignIn";
-import { App } from "./App";
+import { App, studioCodeLoaded } from "./App";
 import "./styles/global.css";
 
 // When the last reload after a missing file happened (kept for this tab only).
@@ -29,7 +31,9 @@ window.addEventListener("vite:preloadError", () => {
   window.location.reload();
 });
 
-forgetRefusedPassword().finally(() =>
+const opensStudio = window.location.pathname.startsWith("/studio");
+
+Promise.all([forgetRefusedPassword().catch(() => undefined), opensStudio ? studioCodeLoaded : undefined]).finally(() =>
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <App />

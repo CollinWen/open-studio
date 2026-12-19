@@ -1,9 +1,10 @@
 /**
  * AddonForm: define an add-on, once, for every assistant: the name assistants and
  * runs know it by, what provides it (an outside service's toolkit on
- * Composio, or one of the sandbox's own tools: web, code, github), and
- * which toolkit or tool. "add", a solid ink square, saves it; its guide is
- * written from a template, which the window shows next, to change.
+ * Composio, or one of the sandbox's own tools: web, code, github, browser),
+ * and which toolkit or tool; a github one may name the repositories its runs
+ * reach. "add", a solid ink square, saves it; its guide is written from a
+ * template, which the window shows next, to change.
  *
  * Used by AddonManager, in a PaperWindow.
  */
@@ -13,6 +14,7 @@ import { addAddon } from "../../api/addonsApi";
 import { LoadingWord } from "../../components/LoadingWord";
 import { WordChoice } from "../../components/WordChoice";
 import { ADDON_NAME, SANDBOX_SERVICES, TOOLKIT_NAME, type Addon, type AddonKind } from "../../types/addon";
+import { describeRepositories, readRepositories } from "./repositoryList";
 
 interface Props {
   onAdded: (addon: Addon) => void;
@@ -29,8 +31,14 @@ export function AddonForm({ onAdded, onCancel }: Props) {
   const [name, setName] = useState("");
   const [kind, setKind] = useState<AddonKind>("composio");
   const [service, setService] = useState("");
+  const [repositoryText, setRepositoryText] = useState("");
   const [status, setStatus] = useState("");
-  const ready = ADDON_NAME.test(name) && (kind === "sandbox" ? service !== "" : TOOLKIT_NAME.test(service));
+  const isGithub = kind === "sandbox" && service === "github";
+  const { repositories, notRepositories } = readRepositories(isGithub ? repositoryText : "");
+  const ready =
+    ADDON_NAME.test(name) &&
+    (kind === "sandbox" ? service !== "" : TOOLKIT_NAME.test(service)) &&
+    notRepositories.length === 0;
 
   const pickKind = (next: AddonKind) => {
     setKind(next);
@@ -39,7 +47,7 @@ export function AddonForm({ onAdded, onCancel }: Props) {
 
   const add = () => {
     setStatus(ADDING);
-    addAddon({ name, kind, service })
+    addAddon({ name, kind, service, repositories })
       .then(onAdded)
       .catch((error) => setStatus(error instanceof Error ? error.message : String(error)));
   };
@@ -71,10 +79,20 @@ export function AddonForm({ onAdded, onCancel }: Props) {
           ))}
         </p>
       )}
+      {isGithub && (
+        <>
+          <input
+            placeholder="repositories it reaches (owner/name, …)"
+            value={repositoryText}
+            onChange={(e) => setRepositoryText(e.target.value)}
+          />
+          <p className="quiet">{describeRepositories(notRepositories)}</p>
+        </>
+      )}
       <p className="quiet">
         {kind === "composio"
           ? "Assistants call its tools through the studio, as the account you connect next; Composio keeps the keys."
-          : "Its harness provides it in the sandbox. Web, code and github are already here; another is the same tool with a guide of its own."}
+          : "Its harness provides it in the sandbox. Web, code, github and browser are already here; another is the same tool with a guide of its own (and, for github, repositories of its own)."}
       </p>
       <p className="word-list studio-form-actions">
         <button type="submit" className="square is-primary" disabled={!ready || status === ADDING}>

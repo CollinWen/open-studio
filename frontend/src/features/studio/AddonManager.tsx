@@ -6,8 +6,9 @@
  * which opens its guide): its name and what it
  * is (the first line of its guide), what provides it (the sandbox's own
  * tool, or a Composio toolkit), the account it acts as (with "connect",
- * which signs in on Composio's own page), the assistants that use it, and
- * "guide" and "remove" (web, code and github stay).
+ * which signs in on Composio's own page; for a github add-on, the
+ * repositories it reaches), the assistants that use it, and "guide" and
+ * "remove" (the sandbox's own built-in ones stay).
  *
  * "add add-on" opens AddonForm in a window (?add-addon); once it's added,
  * the same window shows its guide, written from a template, to change
@@ -102,7 +103,7 @@ export function AddonManager({ addons, assistants, query, onSearch, onChanged }:
                   {addon.kind === "sandbox" ? "the sandbox" : "Composio"} · {addon.service}
                 </span>
                 <span className="quiet">
-                  {addon.kind === "sandbox" ? "nothing to connect" : addon.account || "not connected"} ·{" "}
+                  {addon.kind === "sandbox" ? reachOf(addon) : addon.account || "not connected"} ·{" "}
                   {usersOf(addon).map((assistant) => assistant.name).join(", ") || "no assistant yet"}
                 </span>
                 <span className="entry-card-why">{summarizeAddon(addon.guide)}</span>
@@ -127,7 +128,7 @@ export function AddonManager({ addons, assistants, query, onSearch, onChanged }:
                       <span className="ledger-note">{addon.service}</span>
                     </span>,
                     addon.kind === "sandbox" ? (
-                      <span className="quiet">nothing to connect</span>
+                      <span className="quiet">{reachOf(addon)}</span>
                     ) : (
                       <span className="word-list">
                         <span className="quiet">{addon.account || "not connected"}</span>
@@ -197,4 +198,9 @@ export function AddonManager({ addons, assistants, query, onSearch, onChanged }:
       </PaperWindow>
     </>
   );
+}
+
+/** What a sandbox add-on acts as: a github one's repositories, else nothing to connect. */
+function reachOf(addon: Addon): string {
+  return addon.repositories.length ? addon.repositories.join(", ") : "nothing to connect";
 }
