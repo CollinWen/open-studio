@@ -84,12 +84,14 @@ def test_the_real_steps_rename_agents_to_assistants(tmp_path):
     with engine.begin() as connection:
         # Today's tables put back in their step-49 names, holding one agent's work.
         for statement in [
-            # Fields added since (leads, chosen skills) go first: at step 49 there were none.
+            # Fields added since (leads, chosen skills, how a board opens) go first: at step 49 there were none.
             *(f"ALTER TABLE assistant DROP COLUMN {column}" for column in (
                 "lead", "lead_boards", "lead_can", "led_by", "created_by",
                 "chosen_skills", "skills_chosen_for", "skills_chosen_at", "skills_left_out",
             )),
             "ALTER TABLE run DROP COLUMN lead",
+            "ALTER TABLE board DROP COLUMN default_view",
+            "ALTER TABLE board DROP COLUMN default_sort",
             "ALTER TABLE assistant RENAME TO agent",
             "ALTER TABLE assistant_trigger RENAME TO agent_trigger",
             "ALTER TABLE agent_trigger RENAME COLUMN assistant TO agent",

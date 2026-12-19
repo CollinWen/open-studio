@@ -1,8 +1,8 @@
 /**
  * Calls to the backend's board endpoints (backend/app/features/boards/routes.py):
  * which boards exist (each a separate space with its own entries), and, for
- * the owner, making a board, changing its name, brief or assistants, and
- * deleting it.
+ * the owner, making a board, changing its name, brief, assistants or how
+ * it opens (its default view and sort), and deleting it.
  */
 
 import type { Board } from "../types/entry";
@@ -14,8 +14,11 @@ export const fetchBoards = () => backendRequest<Board[]>("/api/boards");
 export const createBoard = (board: { slug: string; name: string; description: string }) =>
   backendRequest<Board>("/api/boards", { method: "POST", body: JSON.stringify(board) });
 
-/** Owner only: change a board's name or brief. */
-export const updateBoard = (slug: string, changes: { name?: string; description?: string }) =>
+/** Owner only: change a board's name, brief, or the view and sort it opens on. */
+export const updateBoard = (
+  slug: string,
+  changes: { name?: string; description?: string; default_view?: string; default_sort?: string },
+) =>
   backendRequest<Board>(`/api/boards/${encodeURIComponent(slug)}`, {
     method: "PATCH",
     body: JSON.stringify(changes),

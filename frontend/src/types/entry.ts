@@ -47,6 +47,9 @@ export interface Board {
   name: string;
   description: string;
   assistants: string[];
+  /** How the board opens when the address picks nothing: a view (useBrowseParams' VIEWS) and a sort. */
+  default_view: string;
+  default_sort: string;
 }
 
 /** One page of entries from /api/entries/page. next_cursor is null on the last page. */

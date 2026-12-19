@@ -4,7 +4,8 @@
  * second line, adds one: a name (its address, /b/<slug>, is made from it),
  * a brief (what assistants read as what to look for), and a plus. Below, a
  * Ledger of every board, whose name and brief can be changed in place,
- * saved when you click away, and deleted (BoardRow); or, with ?view=grid, a card for each (its
+ * saved when you click away, how it opens (its view and order) picked, and
+ * deleted (BoardRow); or, with ?view=grid, a card for each (its
  * name, address, entry count, assistants and brief) that opens the board.
  * Which assistants may add to a board is set in the studio's "assistants".
  *
@@ -38,7 +39,8 @@ interface Props {
 
 const COLUMNS = [
   { label: "board", span: 3 },
-  { label: "brief: what belongs here (assistants read this)", span: 9 },
+  { label: "brief: what belongs here (assistants read this)", span: 6 },
+  { label: "opens on", span: 3 },
 ];
 
 export function BoardManager({ boards, entryCounts, query, onSearch, onChanged }: Props) {

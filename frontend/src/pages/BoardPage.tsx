@@ -5,8 +5,10 @@
  *
  * Laid out as labeled rows: first the browse panel (the boards' index, then
  * the board's title field: its name set large beside its brief, BoardBrief,
- * then view, tags, time), then the work, as medium pictures by default, or
- * small or large ones, or rows, the pinned entries first; a board
+ * then view, tags, time), then the work, in the view and order the owner
+ * set for the board (medium pictures, newest first, unless they picked
+ * otherwise), or small or large pictures, a carousel that scrolls sideways,
+ * or rows, the pinned entries first; a board
  * with nothing on it yet (or a search with no match) still shows its brief,
  * with a line saying so under it. A picked
  * tag or span of months highlights its entries in whichever view is showing.
@@ -36,6 +38,7 @@ import { SiteFooter } from "../components/SiteFooter";
 import { HOME_BOARD } from "../features/grid/boardPath";
 import { BoardBrief } from "../features/grid/BoardBrief";
 import { BrowsePanel } from "../features/grid/BrowsePanel";
+import { EntryCarousel } from "../features/grid/EntryCarousel";
 import { EntryGrid } from "../features/grid/EntryGrid";
 import { EntryRows } from "../features/grid/EntryRows";
 import { sortEntries } from "../features/grid/sortEntries";
@@ -51,11 +54,12 @@ const HOME_INTRO = "A working collection of things I make and things I'm curious
 
 export function BoardPage() {
   const { board = HOME_BOARD } = useParams();
-  const browse = useBrowseParams();
-  const { tag, range, query, view, sort } = browse;
-  const collection = useEntryPages(board);
   // Null until the list arrives, so a board isn't called missing before we know.
   const [boards, setBoards] = useState<Board[] | null>(null);
+  const current = boards?.find((candidate) => candidate.slug === board);
+  const browse = useBrowseParams({ view: current?.default_view, sort: current?.default_sort });
+  const { tag, range, query, view, sort } = browse;
+  const collection = useEntryPages(board);
   const [found, setFound] = useState<Entry[] | null>(null);
   const [tags, setTags] = useState<Tag[]>([]);
   const entries = query ? found : collection.entries;
@@ -75,7 +79,6 @@ export function BoardPage() {
   }, [query, board]);
   useOnEntrySaved(collection.reload);
 
-  const current = boards?.find((candidate) => candidate.slug === board);
   const activeTag = tags.find((candidate) => candidate.name === tag);
   const boardBrief = board === HOME_BOARD ? HOME_INTRO : current?.description || current?.name || "";
   const count = collection.loading ? undefined : collection.entries?.length;
@@ -91,10 +94,15 @@ export function BoardPage() {
     <BoardBrief name={current.name} label="about this board" text={boardBrief} facts={facts} />
   ));
   // Kept stable between renders so the views don't redo work on every hover.
-  const shown = useMemo(() => entries && sortEntries(entries, sort), [entries, sort]);
+  // Not before the board's own view and order are known, so it never opens one way and jumps to another.
+  const shown = useMemo(() => (current && entries ? sortEntries(entries, sort) : null), [current, entries, sort]);
   const highlight = useMemo(() => ({ tag, range }), [tag, range]);
   const savedPlace = useSavedBoardPlace();
-  const { shownCount, markerRef } = useShownCount(shown?.length ?? 0, `${board} ${query} ${sort}`, savedPlace?.count);
+  const { shownCount, markerRef } = useShownCount(
+    shown?.length ?? 0,
+    `${board} ${query} ${sort} ${view === "carousel"}`,
+    savedPlace?.count,
+  );
   const drawn = useMemo(() => shown?.slice(0, shownCount), [shown, shownCount]);
   useBoardPlace(savedPlace, shownCount, drawn?.length ?? 0);
 
@@ -120,13 +128,17 @@ export function BoardPage() {
             {drawn && view === "rows" && (
               drawn.length > 0 && <EntryRows entries={drawn} highlight={highlight} arriveOrder={collection.orderOf} />
             )}
-            {drawn && view !== "rows" && (
+            {drawn && view === "carousel" && drawn.length > 0 && (
+              <EntryCarousel entries={drawn} highlight={highlight} arriveOrder={collection.orderOf} markerRef={markerRef} />
+            )}
+            {drawn && view !== "rows" && view !== "carousel" && (
               <EntryGrid entries={drawn} highlight={highlight} size={view} arriveOrder={collection.orderOf} />
             )}
             {/* An empty board still says what it's for (its brief), then that nothing is on it yet. */}
             {shown?.length === 0 && <p className="quiet">{query ? "Nothing matches that." : "Nothing here yet."}</p>}
           </div>
-          <div ref={markerRef} aria-hidden="true" />
+          {/* The carousel keeps this at the end of its own strip, so it draws more as it scrolls sideways. */}
+          {view !== "carousel" && <div ref={markerRef} aria-hidden="true" />}
         </LabelRow>
       </main>
       <SiteFooter />

@@ -3,7 +3,8 @@
  * are changed in place, each saved when you click away; under the name, its
  * address (a link to it), how many entries it holds, and "delete"
  * (DeleteChoice), which asks whether its entries move home or go with it.
- * Home is never deleted.
+ * Home is never deleted. Last, how the board opens (BoardOpensOn: its
+ * default view and order), each pick saved at once.
  *
  * Used by BoardManager.
  */
@@ -16,6 +17,7 @@ import { LedgerRow } from "../../components/LedgerRow";
 import { TextEditor } from "../../components/TextEditor";
 import type { Board } from "../../types/entry";
 import { boardPath, HOME_BOARD } from "../grid/boardPath";
+import { BoardOpensOn } from "./BoardOpensOn";
 import { DeleteChoice } from "./DeleteChoice";
 
 interface Props {
@@ -29,9 +31,10 @@ const SAVING = "saving…";
 export function BoardRow({ board, entryCount, onDeleted }: Props) {
   const [name, setName] = useState(board.name);
   const [description, setDescription] = useState(board.description);
+  const [opensOn, setOpensOn] = useState({ default_view: board.default_view, default_sort: board.default_sort });
   const [status, setStatus] = useState("");
 
-  const save = (changes: { name?: string; description?: string }) => {
+  const save = (changes: Parameters<typeof updateBoard>[1]) => {
     setStatus(SAVING);
     updateBoard(board.slug, changes)
       .then(() => setStatus("saved"))
@@ -77,6 +80,13 @@ export function BoardRow({ board, entryCount, onDeleted }: Props) {
           value={description}
           onChange={setDescription}
           onBlur={() => description !== board.description && save({ description })}
+        />,
+        <BoardOpensOn
+          board={{ ...board, ...opensOn }}
+          onChange={(changes) => {
+            setOpensOn((current) => ({ ...current, ...changes }));
+            save(changes);
+          }}
         />,
       ]}
     />
