@@ -1,6 +1,6 @@
 """
 Model catalog: the models on OpenRouter that can do each kind of job (text,
-vision, embedding, tools), for the settings page's pick lists. A few common
+vision, audio, embedding, tools), for the settings page's pick lists. A few common
 ones come first; the rest of OpenRouter's live list follows.
 
 The live list is fetched from OpenRouter's public lists and kept for an hour
@@ -37,6 +37,10 @@ COMMON: dict[str, list[str]] = {
         "google/gemini-2.5-flash-lite",
         "openai/gpt-4o-mini",
         "anthropic/claude-haiku-5.5",
+    ],
+    "audio": [
+        "google/gemini-2.5-flash",
+        "google/gemini-2.5-flash-lite",
     ],
     "embedding": [
         "openai/text-embedding-3-small",
@@ -85,6 +89,8 @@ def _can_do(model: dict, needs: str) -> bool:
         return False
     if needs == "vision":
         return "image" in inputs
+    if needs == "audio":
+        return "audio" in inputs
     if needs == "tools":
         return "tools" in (model.get("supported_parameters") or [])
     return True

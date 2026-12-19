@@ -5,7 +5,7 @@
  * a plus). Its `id` lets the page link to it (#triggers).
  *
  * Used where a page gathers several kinds of thing in one place (an
- * assistant's page). Looks: .page-section in styles/page.css.
+ * assistant's page, the studio's settings). Looks: .page-section in styles/page.css.
  */
 
 import type { ReactNode } from "react";
