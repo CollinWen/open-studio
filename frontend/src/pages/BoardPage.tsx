@@ -128,13 +128,14 @@ export function BoardPage() {
             {drawn && view === "rows" && (
               drawn.length > 0 && <EntryRows entries={drawn} highlight={highlight} arriveOrder={collection.orderOf} />
             )}
-            {shown && view === "carousel" && shown.length > 0 && (
+            {drawn && view === "carousel" && drawn.length > 0 && (
               <EntryCarousel
                 key={`${board} ${query} ${sort}`}
-                entries={shown}
+                entries={drawn}
                 highlight={highlight}
                 at={browse.at}
                 onFocus={(id) => browse.setParam("at", id)}
+                markerRef={markerRef}
               />
             )}
             {drawn && view !== "rows" && view !== "carousel" && (
@@ -143,7 +144,7 @@ export function BoardPage() {
             {/* An empty board still says what it's for (its brief), then that nothing is on it yet. */}
             {shown?.length === 0 && <p className="quiet">{query ? "Nothing matches that." : "Nothing here yet."}</p>}
           </div>
-          {/* The carousel draws only what's near its middle itself, so it takes every entry and needs no marker. */}
+          {/* The carousel keeps this at the end of its own strip, so it draws more as it scrolls sideways. */}
           {view !== "carousel" && <div ref={markerRef} aria-hidden="true" />}
         </LabelRow>
       </main>
