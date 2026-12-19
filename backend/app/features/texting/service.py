@@ -2,8 +2,10 @@
 Texting service: what happens when Linq posts a webhook. Only a genuine one
 (signed with LINQ_WEBHOOK_SECRET) is read; only a new text, from the owner's
 linked phone, alone in a chat with the studio, is answered; a text delivered
-twice is answered once. Anything else is quietly ignored, so a stranger who
-texts the studio's line learns nothing.
+twice is answered once, even when the second comes while the first is still
+being answered (the message is claimed, by Linq's id, before any work starts).
+Anything else is quietly ignored, so a stranger who texts the studio's line
+learns nothing.
 
 The answer is worked out in the background (conversation.py), so Linq gets its
 reply at once. Linking the phone is phone_linking.py. Used by texting/routes.py.
@@ -14,7 +16,8 @@ import threading
 from collections.abc import Mapping
 from typing import Any
 
-from sqlmodel import Session, select
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session
 
 from app.config import settings
 from app.features.texting.conversation import answer_text
@@ -40,13 +43,26 @@ def receive_webhook(db: Session, body: str, headers: Mapping[str, str]) -> str:
     chat = message.get("chat") or {}
     if chat.get("is_group"):
         return "ignored: a group chat"
-    message_id = str(message.get("id") or payload.get("event_id") or "")
-    if message_id and db.exec(select(TextMessage).where(TextMessage.linq_message_id == message_id)).first():
+    claimed = _claim(db, link.phone, str(message.get("id") or payload.get("event_id") or ""))
+    if claimed is None:
         return "ignored: already answered"
     chat_id = str(chat.get("id") or link.chat_id)
     _remember_chat(db, link, chat_id)
-    _answer(link.phone, chat_id, message.get("parts") or [], message_id)
+    _answer(link.phone, chat_id, message.get("parts") or [], claimed)
     return "answering"
+
+
+def _claim(db: Session, phone: str, message_id: str) -> str | None:
+    """Write the incoming text's row now, before any work, and return its id; None when another
+    delivery of the same message already did (the unique message id refuses a second row)."""
+    row = TextMessage(phone=phone, direction="in", linq_message_id=message_id or None)
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return None
+    return row.id
 
 
 def _from_phone(message: dict[str, Any], phone: str) -> bool:
@@ -64,14 +80,14 @@ def _remember_chat(db: Session, link: PhoneLink, chat_id: str) -> None:
         db.commit()
 
 
-def _answer(phone: str, chat_id: str, parts: list[dict[str, Any]], message_id: str) -> None:
+def _answer(phone: str, chat_id: str, parts: list[dict[str, Any]], text_id: str) -> None:
     if not settings.text_in_background:
-        answer_text(phone, chat_id, parts, message_id)
+        answer_text(phone, chat_id, parts, text_id)
         return
 
     def answer_quietly() -> None:
         try:
-            answer_text(phone, chat_id, parts, message_id)
+            answer_text(phone, chat_id, parts, text_id)
         except Exception:
             log.exception("Couldn't answer a text")
 

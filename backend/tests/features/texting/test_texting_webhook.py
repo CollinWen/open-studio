@@ -3,8 +3,12 @@ Tests for texting the studio, from Linq's webhook to the answer texted back,
 with a stand-in model (tests never call OpenRouter): an unsigned webhook is
 refused; a text from the linked phone is answered, and the model's tools act
 as the owner (here, adding an entry); a stranger, a group chat, a phone not
-yet confirmed and a text delivered twice get nothing; a voice memo is written
-down first and a photo is stored and handed on; earlier texts are remembered.
+yet confirmed and a text delivered twice get nothing, even when the second
+comes while the first is still being answered; unlinking stops a text being
+answered at once; a voice memo is written down first, a photo or an iPhone
+video is stored and handed on, and a HEIC photo or a recording the voice model
+can't hear is explained instead; a body that isn't UTF-8 is refused like any
+unsigned one; earlier texts are remembered.
 """
 
 import json
@@ -18,7 +22,8 @@ from standardwebhooks import Webhook
 
 from app.database import engine
 from app.features.entries.models import Entry
-from app.features.texting import conversation, message_parts
+from app.features.texting import conversation, message_parts, phone_linking, service
+from app.features.texting.models import TextMessage
 from app.integrations import linq_client
 from app.main import app
 
@@ -126,3 +131,64 @@ def test_earlier_texts_are_remembered(sent_texts, model):
     post_webhook(text_message("bread", message_id="m2"))
     seen = [(message["role"], message["content"]) for message in model.shown[-1][1:]]
     assert seen == [("user", "add my sourdough notes"), ("assistant", "Which board?"), ("user", "bread")]
+
+
+def test_a_repeat_while_the_first_is_still_being_answered_gets_nothing(sent_texts, model, monkeypatch):
+    link_owner_phone(sent_texts)
+    started: list[str] = []
+    # The first delivery's answer hasn't begun when the second arrives (a slow download, a cold start).
+    monkeypatch.setattr(service, "_answer", lambda phone, chat_id, parts, text_id: started.append(text_id))
+    assert post_webhook(text_message("add a note", message_id="slow")).json()["done"] == "answering"
+    assert post_webhook(text_message("add a note", message_id="slow")).json()["done"] == "ignored: already answered"
+    assert len(started) == 1
+
+
+def test_unlinking_stops_a_text_being_answered(sent_texts, model, monkeypatch):
+    link_owner_phone(sent_texts)
+    texts_before = len(sent_texts)
+
+    def unlink_then_ask_for_a_tool(messages, tools, model_id):
+        with Session(engine) as db:
+            phone_linking.unlink(db)
+        return tool_call("add_entry", title="Added after unlinking", description="x")
+
+    monkeypatch.setattr(conversation, "ask_llm_with_tools", unlink_then_ask_for_a_tool)
+    post_webhook(text_message("add a note"))
+    with Session(engine) as db:
+        assert db.exec(select(Entry).where(Entry.title == "Added after unlinking")).first() is None
+        assert db.exec(select(TextMessage)).all() == []
+    assert len(sent_texts) == texts_before
+
+
+def test_a_text_claimed_before_unlinking_is_dropped(sent_texts, model):
+    link_owner_phone(sent_texts)
+    with Session(engine) as db:
+        text_id = service._claim(db, OWNER_PHONE, "m9")
+        phone_linking.unlink(db)
+    texts_before = len(sent_texts)
+    conversation.answer_text(OWNER_PHONE, "chat_1", [{"type": "text", "value": "hi"}], text_id)
+    assert len(sent_texts) == texts_before and model.shown == []
+
+
+def test_iphone_media_is_kept_or_explained(sent_texts, model, monkeypatch):
+    link_owner_phone(sent_texts)
+    monkeypatch.setattr(linq_client, "fetch_attachment", lambda url: b"bytes")
+    heard: list[str] = []
+    monkeypatch.setattr(message_parts, "openrouter_is_configured", lambda: True)
+    monkeypatch.setattr(message_parts, "ask_llm_about_audio", lambda system, user, audio, fmt, model_id: heard.append(fmt) or "hi")
+    parts = [
+        {"type": "media", "filename": "IMG_2.MOV", "mime_type": "video/quicktime", "url": "https://linq.test/v"},
+        {"type": "media", "filename": "IMG_1.HEIC", "mime_type": "image/heic", "url": "https://linq.test/h"},
+        {"type": "media", "filename": "Audio Message.caf", "mime_type": "audio/x-caf", "url": "https://linq.test/c"},
+        {"type": "media", "filename": "Audio Message.m4a", "mime_type": "audio/x-m4a", "url": "https://linq.test/a"},
+    ]
+    post_webhook(text_message(more_parts=parts))
+    said = model.shown[-1][-1]["content"]
+    assert "Sent with it (use as media_urls): " in said and ".mov" in said
+    assert "a HEIC photo (IMG_1.HEIC)" in said and "Most Compatible" in said
+    assert "can't hear (Audio Message.caf)" in said
+    assert heard == ["m4a"]
+
+
+def test_a_body_that_isnt_utf8_is_refused(sent_texts):
+    assert client.post("/api/texting/webhook", content=b"\xff\xfe not text").status_code == 401

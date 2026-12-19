@@ -25,7 +25,7 @@ from app.features.runs import service as runs_service
 from app.features.runs.schemas import RunCreate
 from app.features.texting.tool_kit import OWNER, TextTool, ToolProblem, describe_entry, parameters, site_link, text
 
-VIDEO_EXTENSIONS = {".mp4", ".webm"}
+VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov"}
 ENTRY_FIELDS = ("title", "description", "kind", "source_url", "source_name", "tags", "visibility", "board", "pinned")
 
 

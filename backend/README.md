@@ -275,20 +275,27 @@ in the same thread and remembers the last few hours of it.
 Setting it up, once:
 
 1. In Linq, get an API key and a phone line, and put them in deploy.toml (`[linq] api_key`,
-   `phone_number`) or `LINQ_API_KEY` and `LINQ_PHONE_NUMBER` in `backend/.env`.
+   `phone_number`) or `LINQ_API_KEY` and `LINQ_PHONE_NUMBER` in `backend/.env`. Texting stays off
+   (the settings page says so) until all three settings, the webhook secret below included, are set.
 2. Subscribe a webhook to `message.received` at
    `https://<your api>/api/texting/webhook?version=2026-02-03` and copy its signing secret into
    `[linq] webhook_secret` (`LINQ_WEBHOOK_SECRET`). A webhook that isn't signed with it is refused.
 3. On the studio's settings page, type your number under "Phone" and "link". The studio texts it
-   a six-digit code; type it back and "confirm". The code works for 10 minutes and 5 tries.
+   a six-digit code; type it back and "confirm". The code works for 10 minutes and 5 tries. A phone
+   already linked stays linked until the new number's code comes back; "cancel" leaves it as it was.
 
 Only texts from the linked number are answered, and only in a one-to-one chat; anything else is
 ignored without a reply. Those texts act as the owner, so whoever holds the phone holds the studio:
-"unlink" on the settings page cuts it off at once (and forgets the conversation). By text the
+"unlink" on the settings page cuts it off at once (and forgets the conversation): a text still
+being answered is dropped, before its next tool and before any reply. A text Linq delivers twice is
+answered once, even while the first is still being worked on. By text the
 studio can look things up, add and change entries, comment and answer questions, and start a run
 on the launcher (that needs `PUBLIC_API_URL`); deleting stays on the site. The model that talks is
 the "texting" job on the settings page (one that can use tools), and voice memos are written down by
-the "voice" job (one that can hear); voice memos are not kept.
+the "voice" job (one that can hear); voice memos are not kept. Photos and videos are stored as sent,
+`.mov` included. On an iMessage line Linq turns HEIC photos into JPEG; a HEIC photo that still
+arrives (over SMS) isn't kept, since most browsers can't show it, and the studio says how to send a
+JPEG instead.
 
 ## Signing in with Google later
 

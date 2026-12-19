@@ -32,7 +32,8 @@ class WebhookNotGenuineError(LinqError):
 
 
 def is_configured() -> bool:
-    return bool(settings.linq_api_key and settings.linq_phone_number)
+    """A line to send from, and the secret to check what Linq sends back: texting needs both ways."""
+    return bool(settings.linq_api_key and settings.linq_phone_number and settings.linq_webhook_secret)
 
 
 def send_text(to: str, text: str, chat_id: str = "") -> str:

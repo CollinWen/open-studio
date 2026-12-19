@@ -4,7 +4,7 @@
  */
 
 export interface PhoneLink {
-  /** False when the studio has no Linq line set up: nothing can be linked. */
+  /** False when the studio has no Linq line set up (key, number and webhook secret): nothing can be linked. */
   texting_on: boolean;
   /** The studio's own line: the number to text once linked. */
   studio_number: string;

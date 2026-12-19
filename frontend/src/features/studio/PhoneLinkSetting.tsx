@@ -51,7 +51,7 @@ export function PhoneLinkSetting() {
         <p className="setting-note">
           {!link
             ? status || <LoadingWord />
-            : "Texting is off: the studio has no Linq line yet (LINQ_API_KEY and LINQ_PHONE_NUMBER on the backend)."}
+            : "Texting is off: the studio has no Linq line yet (LINQ_API_KEY, LINQ_PHONE_NUMBER and LINQ_WEBHOOK_SECRET on the backend)."}
         </p>
       </PageSection>
     );
@@ -84,7 +84,7 @@ export function PhoneLinkSetting() {
       {link.state === "waiting" && (
         <form
           className="setting-row"
-          onSubmit={(event) => (event.preventDefault(), act(() => confirmPhoneLink(code), "Linked."))}
+          onSubmit={(event) => (event.preventDefault(), act(() => confirmPhoneLink(code), ""))}
         >
           <label className="setting-name" htmlFor="phone-code">
             code
@@ -108,7 +108,10 @@ export function PhoneLinkSetting() {
         </form>
       )}
       {link.state === "none" && (
-        <form className="setting-row" onSubmit={(event) => (event.preventDefault(), act(() => startPhoneLink(phone), ""))}>
+        <form
+          className="setting-row"
+          onSubmit={(event) => (event.preventDefault(), act(() => startPhoneLink(phone), ""))}
+        >
           <label className="setting-name" htmlFor="phone-number">
             your phone
           </label>

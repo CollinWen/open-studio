@@ -5,8 +5,10 @@ The owner (signed in on the settings page) types their number; the studio
 texts it a six-digit code from its own line; the owner types the code back on
 the settings page. That proves they hold both the studio and the phone. Only
 then do texts from that number reach the studio (service.py). A code works
-for CODE_MINUTES and for CODE_TRIES wrong guesses; linking a new number, or
-unlinking, forgets the old one and what was said with it.
+for CODE_MINUTES and for CODE_TRIES wrong guesses. A phone already linked
+stays linked until a new number's code comes back; then the old one, and what
+was said with it, is forgotten. Unlinking (or cancelling a waiting code) is
+unlink().
 
 Used by texting/routes.py.
 """
@@ -19,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from sqlmodel import Session, delete
 
 from app.config import settings
-from app.features.texting.models import OWNER_PHONE, PhoneLink, TextMessage
+from app.features.texting.models import OWNER_PHONE, PENDING_PHONE, PhoneLink, TextMessage
 from app.features.texting.schemas import PhoneLinkOut
 from app.integrations import linq_client
 
@@ -45,7 +47,8 @@ class WrongCodeError(Exception):
 
 
 def describe_link(db: Session) -> PhoneLinkOut:
-    link = db.get(PhoneLink, OWNER_PHONE)
+    """A waiting code first (it's what the owner is doing now), else the phone in use."""
+    link = db.get(PhoneLink, PENDING_PHONE) or linked_phone(db)
     return PhoneLinkOut(
         texting_on=linq_client.is_configured(),
         studio_number=settings.linq_phone_number,
@@ -58,13 +61,16 @@ def describe_link(db: Session) -> PhoneLinkOut:
 def start_link(db: Session, phone: str) -> PhoneLinkOut:
     """Text a new code to this number; it's linked once the code comes back (confirm_link)."""
     if not linq_client.is_configured():
-        raise TextingOffError("Texting is off: the studio has no Linq line (LINQ_API_KEY, LINQ_PHONE_NUMBER)")
+        raise TextingOffError(
+            "Texting is off: the studio has no Linq line (LINQ_API_KEY, LINQ_PHONE_NUMBER, LINQ_WEBHOOK_SECRET)"
+        )
     phone = normalize_phone(phone)
     code = f"{secrets.randbelow(1_000_000):06d}"
     chat_id = linq_client.send_text(phone, CODE_TEXT.format(code=code))
-    _forget_phone(db)
+    _forget_pending(db)
     db.add(
         PhoneLink(
+            id=PENDING_PHONE,
             phone=phone,
             state="waiting",
             code_hash=_hash(code),
@@ -77,8 +83,8 @@ def start_link(db: Session, phone: str) -> PhoneLinkOut:
 
 
 def confirm_link(db: Session, code: str) -> PhoneLinkOut:
-    link = db.get(PhoneLink, OWNER_PHONE)
-    if link is None or link.state != "waiting" or not link.code_hash:
+    link = db.get(PhoneLink, PENDING_PHONE)
+    if link is None or not link.code_hash:
         raise WrongCodeError("No code is waiting: link a number first")
     sent_at = link.code_sent_at.replace(tzinfo=link.code_sent_at.tzinfo or timezone.utc) if link.code_sent_at else None
     if sent_at is None or datetime.now(timezone.utc) - sent_at > timedelta(minutes=CODE_MINUTES):
@@ -90,9 +96,15 @@ def confirm_link(db: Session, code: str) -> PhoneLinkOut:
         db.add(link)
         db.commit()
         raise WrongCodeError("That isn't the code")
-    link.state = "linked"
-    link.code_hash = ""
-    link.linked_at = datetime.now(timezone.utc)
+    in_use = linked_phone(db)
+    if in_use is not None and in_use.phone != link.phone:
+        db.exec(delete(TextMessage))  # type: ignore[call-overload]
+    if in_use is not None:
+        db.delete(in_use)
+    db.delete(link)
+    db.flush()
+    link = PhoneLink(id=OWNER_PHONE, phone=link.phone, state="linked", chat_id=link.chat_id,
+                     linked_at=datetime.now(timezone.utc))
     db.add(link)
     db.commit()
     try:
@@ -103,7 +115,13 @@ def confirm_link(db: Session, code: str) -> PhoneLinkOut:
 
 
 def unlink(db: Session) -> PhoneLinkOut:
-    _forget_phone(db)
+    """Cancel a waiting code if there is one (a phone in use stays); otherwise unlink the phone in use,
+    forgetting what was said with it."""
+    if db.get(PhoneLink, PENDING_PHONE) is not None:
+        _forget_pending(db)
+    else:
+        db.exec(delete(TextMessage))  # type: ignore[call-overload]
+        db.exec(delete(PhoneLink))  # type: ignore[call-overload]
     db.commit()
     return describe_link(db)
 
@@ -124,9 +142,8 @@ def normalize_phone(phone: str) -> str:
     return digits
 
 
-def _forget_phone(db: Session) -> None:
-    db.exec(delete(TextMessage))  # type: ignore[call-overload]
-    db.exec(delete(PhoneLink))  # type: ignore[call-overload]
+def _forget_pending(db: Session) -> None:
+    db.exec(delete(PhoneLink).where(PhoneLink.id == PENDING_PHONE))  # type: ignore[call-overload]
 
 
 def _hash(code: str) -> str:

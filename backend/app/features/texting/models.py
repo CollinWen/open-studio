@@ -9,6 +9,7 @@ from uuid import uuid4
 from sqlmodel import Field, SQLModel
 
 OWNER_PHONE = "owner"
+PENDING_PHONE = "pending"
 
 
 def _now() -> datetime:
@@ -16,11 +17,12 @@ def _now() -> datetime:
 
 
 class PhoneLink(SQLModel, table=True):
-    # One row at most: the owner's phone.
+    # Two rows at most: OWNER_PHONE, the phone in use, and PENDING_PHONE, one a code was texted to
+    # and not yet typed back. The phone in use stays until the new one's code comes back.
     id: str = Field(default=OWNER_PHONE, primary_key=True)
     # E.164, e.g. "+15551234567".
     phone: str
-    # "waiting": a code was texted and not yet typed back on the settings page. "linked": in use.
+    # "waiting" (the pending phone) or "linked" (the phone in use).
     state: str = "waiting"
     # The code's SHA-256, when it was sent, and how many wrong codes were typed since.
     code_hash: str = ""
@@ -37,7 +39,9 @@ class TextMessage(SQLModel, table=True):
     # "in": from the owner. "out": the studio's answer.
     direction: str
     # What was said; for a text that carried pictures or a voice memo, what the studio read from them too.
-    text: str
-    # Linq's id for an incoming message, so a webhook delivered twice is answered once.
-    linq_message_id: str = Field(default="", index=True)
+    # Empty while an incoming text is still being read.
+    text: str = ""
+    # Linq's id for an incoming message, unique: the row is written as the webhook arrives, before any
+    # work, so a delivery repeated while the first is still being answered finds it and stops.
+    linq_message_id: str | None = Field(default=None, unique=True)
     created_at: datetime = Field(default_factory=_now, index=True)

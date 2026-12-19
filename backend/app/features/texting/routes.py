@@ -6,7 +6,7 @@ each message to, which proves itself with its signature instead of a token.
   GET    /api/texting/link            the link as it stands
   POST   /api/texting/link            {phone}: text it a code
   POST   /api/texting/link/confirm    {code}: link it
-  DELETE /api/texting/link            unlink, forgetting the conversation
+  DELETE /api/texting/link            cancel a waiting code, or unlink (forgetting the conversation)
   POST   /api/texting/webhook         from Linq only
 """
 
@@ -54,10 +54,11 @@ def unlink(db: Session = Depends(get_db)):
 
 @router.post("/webhook")
 async def receive_webhook(request: Request, db: Session = Depends(get_db)) -> dict[str, str]:
-    # The raw body, exactly as sent: the signature is over these bytes.
-    body = (await request.body()).decode("utf-8")
+    # The raw body, exactly as sent: the signature is over these bytes. Linq sends UTF-8 JSON, so
+    # anything else isn't from Linq.
     try:
+        body = (await request.body()).decode("utf-8")
         done = service.receive_webhook(db, body, request.headers)
-    except linq_client.WebhookNotGenuineError:
+    except (UnicodeDecodeError, linq_client.WebhookNotGenuineError):
         raise HTTPException(status_code=401, detail="Not a genuine Linq webhook")
     return {"done": done}

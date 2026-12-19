@@ -2,7 +2,9 @@
 Tests for phone linking: only the owner sees and changes the link; with no
 Linq line it can't start; a code is texted and links the phone only when typed
 back right, in time and within the tries allowed; unlinking forgets it; and
-numbers are read into one form.
+numbers are read into one form; a phone in use stays linked until a new
+number's code comes back, and cancelling a code leaves it; without a webhook
+secret texting is off; a number too short gets plain words.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -14,7 +16,7 @@ from sqlmodel import Session
 
 from app.database import engine
 from app.features.texting import phone_linking
-from app.features.texting.models import OWNER_PHONE as LINK_ID, PhoneLink
+from app.features.texting.models import PENDING_PHONE, PhoneLink
 from app.main import app
 
 from .conftest import OWNER_PHONE, STUDIO_LINE, link_owner_phone
@@ -66,7 +68,7 @@ def test_a_code_runs_out_and_allows_only_a_few_tries(sent_texts):
 
     client.post("/api/texting/link", json={"phone": OWNER_PHONE}, headers=OWNER_HEADERS)
     with Session(engine) as db:
-        link = db.get(PhoneLink, LINK_ID)
+        link = db.get(PhoneLink, PENDING_PHONE)
         link.code_sent_at = datetime.now(timezone.utc) - timedelta(minutes=phone_linking.CODE_MINUTES + 1)
         db.add(link)
         db.commit()
@@ -91,3 +93,35 @@ def test_numbers_are_read_into_one_form(typed, expected):
 def test_what_isnt_a_number_is_refused(typed):
     with pytest.raises(phone_linking.BadPhoneNumberError):
         phone_linking.normalize_phone(typed)
+
+
+def test_the_phone_in_use_stays_until_a_new_code_comes_back(sent_texts):
+    link_owner_phone(sent_texts)
+    other = "+15557654321"
+    waiting = client.post("/api/texting/link", json={"phone": other}, headers=OWNER_HEADERS).json()
+    assert waiting["state"] == "waiting" and waiting["phone"] == other
+    with Session(engine) as db:
+        assert phone_linking.linked_phone(db).phone == OWNER_PHONE
+    # Cancelling the code leaves the phone in use as it was.
+    kept = client.delete("/api/texting/link", headers=OWNER_HEADERS).json()
+    assert kept["state"] == "linked" and kept["phone"] == OWNER_PHONE
+    client.post("/api/texting/link", json={"phone": other}, headers=OWNER_HEADERS)
+    moved = client.post("/api/texting/link/confirm", json={"code": _code([text for text in sent_texts if text[0] == other])},
+                        headers=OWNER_HEADERS).json()
+    assert moved["state"] == "linked" and moved["phone"] == other
+
+
+def test_without_a_webhook_secret_texting_is_off(sent_texts, monkeypatch):
+    from dataclasses import replace
+
+    from app.integrations import linq_client
+
+    monkeypatch.setattr(linq_client, "settings", replace(linq_client.settings, linq_webhook_secret=""))
+    assert client.get("/api/texting/link", headers=OWNER_HEADERS).json()["texting_on"] is False
+    refused = client.post("/api/texting/link", json={"phone": OWNER_PHONE}, headers=OWNER_HEADERS)
+    assert refused.status_code == 409 and "LINQ_WEBHOOK_SECRET" in refused.json()["detail"]
+
+
+def test_a_number_too_short_gets_plain_words(sent_texts):
+    refused = client.post("/api/texting/link", json={"phone": "555"}, headers=OWNER_HEADERS)
+    assert refused.status_code == 422 and refused.json()["detail"] == "'555' isn't a phone number (try +15551234567)"

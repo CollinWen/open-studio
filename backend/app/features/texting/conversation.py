@@ -5,7 +5,10 @@ message (message_parts.py), remembers the last texts between them, lets the
 (studio_tools.py) for a few steps, then texts back its answer and keeps both.
 
 One text is answered at a time, in order, so two quick texts don't cross.
-Used by texting/service.py, which decides whether a text is the owner's.
+Unlinking stops it at once: before it starts, before each tool, and before it
+texts back, it checks the phone is still the linked one, and if not it drops
+the text without a word. Used by texting/service.py, which decides whether a
+text is the owner's and claims it.
 """
 
 import logging
@@ -19,6 +22,7 @@ from app.database import engine
 from app.features.model_settings.current_models import model_for
 from app.features.texting.message_parts import ReadMessage, read_parts
 from app.features.texting.models import TextMessage
+from app.features.texting.phone_linking import linked_phone
 from app.features.texting.studio_tools import run_tool, tool_specs
 from app.integrations import linq_client
 from app.integrations.llm_client import ask_llm_with_tools
@@ -58,29 +62,58 @@ How to work:
 _one_at_a_time = threading.Lock()
 
 
-def answer_text(phone: str, chat_id: str, parts: list[dict[str, Any]], linq_message_id: str) -> None:
-    """Read one text from the owner's phone and text back the studio's answer."""
+class _Unlinked(Exception):
+    """The phone was unlinked while its text was being answered."""
+
+
+def answer_text(phone: str, chat_id: str, parts: list[dict[str, Any]], text_id: str) -> None:
+    """Read one text from the owner's phone (already claimed as row `text_id`) and text back the answer."""
     with _one_at_a_time:
-        linq_client.show_typing(chat_id)
-        read = read_parts(parts)
-        said = _as_said(read)
-        with Session(engine) as db:
-            history = _recent_texts(db, phone)
-            db.add(TextMessage(phone=phone, direction="in", text=said, linq_message_id=linq_message_id))
-            db.commit()
         try:
-            answer = _converse(history, said)
-        except Exception as error:
-            log.exception("Couldn't answer a text")
-            answer = f"Sorry, something went wrong on my side ({error.__class__.__name__}). Try again in a moment."
-        answer = answer.strip()[:ANSWER_MAX_CHARACTERS] or "Done."
-        linq_client.send_text(phone, answer, chat_id)
-        with Session(engine) as db:
-            db.add(TextMessage(phone=phone, direction="out", text=answer))
-            db.commit()
+            _answer(phone, chat_id, parts, text_id)
+        except _Unlinked:
+            log.info("Dropped a text: its phone was unlinked while it was being answered")
 
 
-def _converse(history: list[tuple[str, str]], said: str) -> str:
+def _answer(phone: str, chat_id: str, parts: list[dict[str, Any]], text_id: str) -> None:
+    _check_still_linked(phone)
+    linq_client.show_typing(chat_id)
+    said = _as_said(read_parts(parts))
+    with Session(engine) as db:
+        _check_still_linked(phone, db)
+        incoming = db.get(TextMessage, text_id)
+        if incoming is None:
+            raise _Unlinked()
+        history = _recent_texts(db, phone, before=incoming)
+        incoming.text = said
+        db.add(incoming)
+        db.commit()
+    try:
+        answer = _converse(history, said, phone)
+    except _Unlinked:
+        raise
+    except Exception as error:
+        log.exception("Couldn't answer a text")
+        answer = f"Sorry, something went wrong on my side ({error.__class__.__name__}). Try again in a moment."
+    answer = answer.strip()[:ANSWER_MAX_CHARACTERS] or "Done."
+    _check_still_linked(phone)
+    linq_client.send_text(phone, answer, chat_id)
+    with Session(engine) as db:
+        _check_still_linked(phone, db)
+        db.add(TextMessage(phone=phone, direction="out", text=answer))
+        db.commit()
+
+
+def _check_still_linked(phone: str, db: Session | None = None) -> None:
+    if db is None:
+        with Session(engine) as own:
+            return _check_still_linked(phone, own)
+    link = linked_phone(db)
+    if link is None or link.phone != phone:
+        raise _Unlinked()
+
+
+def _converse(history: list[tuple[str, str]], said: str, phone: str) -> str:
     if not openrouter_is_configured():
         return "I can't think right now: the studio has no OpenRouter key."
     today = datetime.now(timezone.utc).date().isoformat()
@@ -95,6 +128,7 @@ def _converse(history: list[tuple[str, str]], said: str) -> str:
             return reply.get("content") or ""
         messages.append({"role": "assistant", "content": reply.get("content") or "", "tool_calls": calls})
         for call in calls:
+            _check_still_linked(phone)
             function = call.get("function") or {}
             result = run_tool(function.get("name", ""), function.get("arguments", "{}"))
             messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": result})
@@ -111,12 +145,19 @@ def _as_said(read: ReadMessage) -> str:
     return "\n".join(lines) or "(an empty message)"
 
 
-def _recent_texts(db: Session, phone: str) -> list[tuple[str, str]]:
-    """The last texts with this phone, oldest first, as (direction, words)."""
+def _recent_texts(db: Session, phone: str, before: TextMessage) -> list[tuple[str, str]]:
+    """The last texts with this phone before this one, oldest first, as (direction, words). Texts
+    still being read (no words yet) are left out."""
     since = datetime.now(timezone.utc) - timedelta(hours=HISTORY_HOURS)
     query = (
         select(TextMessage)
-        .where(TextMessage.phone == phone, col(TextMessage.created_at) >= since)
+        .where(
+            TextMessage.phone == phone,
+            TextMessage.id != before.id,
+            TextMessage.text != "",
+            col(TextMessage.created_at) >= since,
+            col(TextMessage.created_at) <= before.created_at,
+        )
         .order_by(col(TextMessage.created_at).desc())
         .limit(HISTORY_TEXTS)
     )
