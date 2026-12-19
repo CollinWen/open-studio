@@ -186,7 +186,7 @@
   :root {
     --line: 18px;
     --grid-square: 9px;
-    --carousel-height: min(calc(22 * var(--line)), round(down, 46vh, var(--line)));
+    --carousel-height: min(calc(22 * var(--line)), round(down, 46vh, var(--line)), round(down, 80vw, var(--line)));
     --gutter: 9px;
     --margin: 9px;
     --size-display: 32px;
