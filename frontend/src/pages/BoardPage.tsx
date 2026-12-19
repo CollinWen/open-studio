@@ -129,7 +129,14 @@ export function BoardPage() {
               drawn.length > 0 && <EntryRows entries={drawn} highlight={highlight} arriveOrder={collection.orderOf} />
             )}
             {drawn && view === "carousel" && drawn.length > 0 && (
-              <EntryCarousel entries={drawn} highlight={highlight} arriveOrder={collection.orderOf} markerRef={markerRef} />
+              <EntryCarousel
+                key={`${board} ${query} ${sort}`}
+                entries={drawn}
+                highlight={highlight}
+                at={browse.at}
+                onFocus={(id) => browse.setParam("at", id)}
+                markerRef={markerRef}
+              />
             )}
             {drawn && view !== "rows" && view !== "carousel" && (
               <EntryGrid entries={drawn} highlight={highlight} size={view} arriveOrder={collection.orderOf} />

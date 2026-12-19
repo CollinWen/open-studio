@@ -5,7 +5,7 @@
  * title) on the next. Each pick saves at once. A visitor can still pick
  * another view or order on the board; this is only where it starts.
  *
- * Used by BoardRow, in the studio's list of boards.
+ * Used by BoardSetup, on a board's page in the studio.
  */
 
 import type { ReactNode } from "react";

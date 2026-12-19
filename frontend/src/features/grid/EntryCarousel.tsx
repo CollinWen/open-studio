@@ -1,72 +1,159 @@
 /**
- * EntryCarousel: the "carousel" view. A board's entries side by side on one
- * strip that scrolls sideways, a few at a time, so the eye meets one picture
- * after another instead of a wall of cards and words. Every picture keeps
- * its own shape at one height (a filmstrip); a card with no picture is
- * three page columns wide. Each card is the board's EntryCard, cut to its
- * title and "kind · date" (its "why it's here" is on the entry's page).
+ * EntryCarousel: the "carousel" view, a gallery that shows one entry at a
+ * time, after Cover Flow, the Photos viewer and Apple TV's rows: the entry
+ * in focus sits in the middle of the screen, whole, at the stage's height
+ * in its own shape, while the ones before and after it wait at the edges,
+ * smaller and faded, so you can see the sequence go on. Under it, centred
+ * as a gallery's label is: "kind · date", its title set large, the first
+ * lines of "why it's here", then "previous", where you are ("3 / 33") and
+ * "next". An entry with no picture shows its words set large instead.
  *
- * "previous" and "next" under the strip move it by a screen; a trackpad,
- * a finger or the arrow keys (once the strip has focus) move it too, and it
- * always comes to rest with a card on the left edge. markerRef sits at the
- * strip's far end, so more entries are drawn as the visitor nears it
- * (useShownCount). Faded cards don't match the picked tag or months, as in
- * the grid. Used by BoardPage. Looks: .entry-carousel in styles/board.css.
+ * A swipe or a trackpad moves one entry at a time and always comes to rest
+ * with one in the middle; so do the arrow keys (once the stage has focus)
+ * and "previous" / "next". Clicking a waiting entry brings it to the
+ * middle; clicking the one in focus opens its page. The one in focus is in
+ * the address (?at=<id>, useBrowseParams), so Back returns to it and a link
+ * can point at it. markerRef sits at the strip's far end, so more entries
+ * are drawn as the visitor nears it (useShownCount). An entry that doesn't
+ * match the picked tag or months is faded, as in the grid.
+ *
+ * Used by BoardPage. Looks: .entry-carousel in styles/board.css.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import type { Entry } from "../../types/entry";
-import { EntryCard } from "./EntryCard";
+import { formatDate } from "../entries/formatDate";
+import { EntryCover } from "./EntryCover";
 import { isFaded, type Highlight } from "./entryHighlight";
+import { EntryMarks, isWriteup } from "./EntryMarks";
 
 interface Props {
   entries: Entry[];
   highlight: Highlight;
-  arriveOrder?: (entry: Entry) => number | undefined;
+  /** The entry in focus (?at=), and where to keep it as it changes. */
+  at: string | null;
+  onFocus: (id: string) => void;
   markerRef?: (element: HTMLElement | null) => void;
 }
 
-export function EntryCarousel({ entries, highlight, arriveOrder, markerRef }: Props) {
+export function EntryCarousel({ entries, highlight, at, onFocus, markerRef }: Props) {
   const strip = useRef<HTMLDivElement>(null);
-  const [ends, setEnds] = useState({ atStart: true, atEnd: false });
+  const navigate = useNavigate();
+  const asked = entries.findIndex((entry) => entry.id === at);
+  const [focus, setFocus] = useState(Math.max(asked, 0));
+  const current = entries[Math.min(focus, entries.length - 1)];
 
-  const readEnds = () => {
+  // Before the first paint, so the stage opens on its entry (the one in the address, or the first) already centred.
+  useLayoutEffect(() => {
+    centre(strip.current, Math.max(asked, 0), "instant");
+  }, []);
+
+  // The slide nearest the middle is in focus, read as the strip moves.
+  const readFocus = () => {
     const element = strip.current;
     if (!element) return;
-    const { scrollLeft, scrollWidth, clientWidth } = element;
-    // A pixel of slack: scroll positions can land on fractions.
-    setEnds({ atStart: scrollLeft <= 1, atEnd: scrollLeft + clientWidth >= scrollWidth - 1 });
+    const middle = element.scrollLeft + element.clientWidth / 2;
+    let nearest = 0;
+    let best = Infinity;
+    element.querySelectorAll<HTMLElement>(".carousel-slide").forEach((slide, index) => {
+      const distance = Math.abs(slide.offsetLeft + slide.offsetWidth / 2 - middle);
+      if (distance < best) [nearest, best] = [index, distance];
+    });
+    setFocus(nearest);
   };
-  // Again when more cards are drawn or the window changes width.
+
+  // The address follows once the strip comes to rest, not on every frame of a swipe.
   useEffect(() => {
-    readEnds();
-    window.addEventListener("resize", readEnds);
-    return () => window.removeEventListener("resize", readEnds);
-  }, [entries.length]);
+    if (!current || current.id === at) return;
+    const settle = window.setTimeout(() => onFocus(current.id), 250);
+    return () => window.clearTimeout(settle);
+  }, [current?.id]);
 
-  const step = (direction: 1 | -1) => {
-    const element = strip.current;
-    if (!element) return;
+  const go = (index: number) => {
+    if (index < 0 || index >= entries.length) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    element.scrollBy({ left: direction * element.clientWidth, behavior: still ? "auto" : "smooth" });
+    centre(strip.current, index, still ? "instant" : "smooth");
+  };
+  const pick = (index: number) => (event: MouseEvent) => {
+    if (index === focus) return;
+    event.preventDefault();
+    go(index);
   };
 
+  if (!current) return null;
+  const currentIsText = isWriteup(current) || current.media.length === 0;
   return (
     <div className="entry-carousel">
-      <div ref={strip} className="entry-carousel-strip" tabIndex={0} aria-label="entries, side by side" onScroll={readEnds}>
-        {entries.map((entry) => (
-          <EntryCard key={entry.id} entry={entry} faded={isFaded(entry, highlight)} arriveOrder={arriveOrder?.(entry)} />
+      <div
+        ref={strip}
+        className="carousel-strip"
+        tabIndex={0}
+        aria-label="entries, one at a time"
+        onScroll={readFocus}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowRight") go(focus + 1);
+          else if (event.key === "ArrowLeft") go(focus - 1);
+          else if (event.key === "Enter") navigate(`/entry/${current.id}`);
+          else return;
+          event.preventDefault();
+        }}
+      >
+        {entries.map((entry, index) => (
+          <Link
+            key={entry.id}
+            to={`/entry/${entry.id}`}
+            tabIndex={-1}
+            aria-current={index === focus ? "true" : undefined}
+            className={[
+              "carousel-slide",
+              index === focus && "is-focus",
+              (isWriteup(entry) || entry.media.length === 0) && "is-text",
+              isFaded(entry, highlight) && "is-faded",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            onClick={pick(index)}
+          >
+            {isWriteup(entry) || entry.media.length === 0 ? (
+              <span className="carousel-words">{entry.description || entry.title}</span>
+            ) : (
+              <EntryCover media={entry.media} title={entry.title} full />
+            )}
+          </Link>
         ))}
-        <span ref={markerRef} className="entry-carousel-end" aria-hidden="true" />
+        <span ref={markerRef} className="carousel-end" aria-hidden="true" />
       </div>
-      <div className="word-list entry-carousel-steps">
-        <button type="button" disabled={ends.atStart} onClick={() => step(-1)}>
-          previous
-        </button>
-        <button type="button" disabled={ends.atEnd} onClick={() => step(1)}>
-          next
-        </button>
+      <div className="carousel-caption" aria-live="polite">
+        <p className="carousel-line quiet">
+          <EntryMarks entry={current} />
+          {current.kind} · {formatDate(current.occurred_at)}
+          {!isWriteup(current) && current.media.length > 1 && ` · ${current.media.length} pictures`}
+        </p>
+        <Link to={`/entry/${current.id}`} className="carousel-title">
+          {current.title}
+        </Link>
+        {/* A card of words already shows its "why" on the stage. */}
+        {current.description && !currentIsText && <p className="carousel-why">{current.description}</p>}
+        <p className="word-list carousel-steps">
+          <button type="button" disabled={focus === 0} onClick={() => go(focus - 1)}>
+            previous
+          </button>
+          <span className="quiet">
+            {focus + 1} / {entries.length}
+          </span>
+          <button type="button" disabled={focus >= entries.length - 1} onClick={() => go(focus + 1)}>
+            next
+          </button>
+        </p>
       </div>
     </div>
   );
+}
+
+/** Scroll the strip so its slide number `index` sits in the middle. */
+function centre(element: HTMLDivElement | null, index: number, behavior: ScrollBehavior) {
+  const slide = element?.querySelectorAll<HTMLElement>(".carousel-slide")[index];
+  if (!element || !slide) return;
+  element.scrollTo({ left: slide.offsetLeft - (element.clientWidth - slide.offsetWidth) / 2, behavior });
 }

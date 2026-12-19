@@ -7,6 +7,7 @@
  *   ?q=bread                    search
  *   ?view=rows                  small | medium | large | carousel | rows
  *   ?sort=oldest                recent | oldest | title | relevance
+ *   ?at=<entry id>              the entry in focus in the carousel
  *
  * Which board is showing is the page's address itself ("/", "/b/bread").
  * Each board has its own default view and sort (set by the owner in the
@@ -26,7 +27,7 @@ export const DEFAULT_VIEW: View = "medium";
 export const SORTS = ["recent", "oldest", "title", "relevance"] as const;
 export type Sort = (typeof SORTS)[number];
 
-export type Param = "tag" | "from" | "to" | "q" | "view" | "sort";
+export type Param = "tag" | "from" | "to" | "q" | "view" | "sort" | "at";
 /** Everything that narrows what's highlighted or shown; "clear" removes all of these. */
 export const FILTER_PARAMS: Param[] = ["tag", "from", "to", "q"];
 
@@ -54,6 +55,7 @@ export function useBrowseParams(boardDefaults: BoardDefaults = {}) {
   const view = asOneOf(searchParams.get("view"), VIEWS, defaultView);
   const defaultSort: Sort = query ? "relevance" : asOneOf(boardDefaults.sort ?? null, SORTS, "recent");
   const sort = asOneOf(searchParams.get("sort"), SORTS, defaultSort);
+  const at = searchParams.get("at");
 
   /** Set some values at once (null removes one). */
   const setParams = (values: Partial<Record<Param, string | null>>) => {
@@ -75,18 +77,20 @@ export function useBrowseParams(boardDefaults: BoardDefaults = {}) {
   const clearFilters = () => setParams(Object.fromEntries(FILTER_PARAMS.map((name) => [name, null])));
   const hasFilters = Boolean(tag || range || query);
 
-  return { tag, range, query, view, defaultView, sort, defaultSort, hasFilters, setParam, setRange, clearFilters };
+  return { tag, range, query, view, defaultView, at, sort, defaultSort, hasFilters, setParam, setRange, clearFilters };
 }
 
 /**
  * Typing a search or dragging the Time slider changes the URL many times a
  * second. The first change adds one Back step (so Back returns to where you
  * were before you began); the rest replace it. Starting, clearing and every
- * other pick add a step of their own.
+ * other pick add a step of their own. Moving through the carousel
+ * (?at=) never adds a step: Back leaves the board, not the last entry.
  */
 function continuesAnEdit(current: URLSearchParams, values: Partial<Record<Param, string | null>>): boolean {
   const keepsGoing = (name: Param) => name in values && Boolean(values[name]) && current.has(name);
-  return keepsGoing("q") || keepsGoing("from");
+  const onlyMoves = Object.keys(values).every((name) => name === "at");
+  return onlyMoves || keepsGoing("q") || keepsGoing("from");
 }
 
 function asOneOf<T extends string>(value: string | null, options: readonly T[], fallback: T): T {

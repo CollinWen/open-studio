@@ -69,8 +69,9 @@
      always starts at the same depth down the page, the way a printed
      grid's pages share one line their pictures hang from. */
   --title-field-height: calc(8 * var(--line));
-  /* The carousel's one height for every picture (features/grid/EntryCarousel). */
-  --carousel-height: calc(18 * var(--line));
+  /* The carousel's stage (features/grid/EntryCarousel): tall, with room
+     under it for the caption on a laptop's screen, in whole lines. */
+  --carousel-height: min(calc(28 * var(--line)), round(down, 50vh, var(--line)));
 
   /* Graph paper: squares half a line on a side, drawn faintly under every
      page. Set the ink to transparent to put the plain paper back. */
@@ -185,7 +186,7 @@
   :root {
     --line: 18px;
     --grid-square: 9px;
-    --carousel-height: calc(14 * var(--line));
+    --carousel-height: min(calc(22 * var(--line)), round(down, 46vh, var(--line)));
     --gutter: 9px;
     --margin: 9px;
     --size-display: 32px;
