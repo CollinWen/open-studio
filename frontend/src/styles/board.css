@@ -1,7 +1,8 @@
 /*
  * Board: browsing a board (features/grid/). The browse controls and the
  * time slider in its control band, "clear", the masonry grid of unframed
- * entry cards in three picture sizes, the board's title field (its name
+ * entry cards in three picture sizes, the carousel that scrolls sideways,
+ * the board's title field (its name
  * and brief),
  * and the fade between boards when you switch.
  *
@@ -292,6 +293,187 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* ---- The carousel (features/grid/EntryCarousel.tsx) ----
+   A gallery that shows one entry at a time, after Cover Flow and the Photos
+   viewer. The stage runs the full width of the screen; the entry in focus
+   sits in its middle, whole, at the stage's height in its own shape (at
+   most eight page columns wide, ten on a phone), while the ones either side
+   wait at the edges, smaller and faded. Its label is centred under it, the
+   one place on the site set centred: it belongs to the picture, not to the
+   page's left edge. A swipe stops at each entry. */
+.entry-carousel {
+  container-type: inline-size;
+  --carousel-column: calc((100cqw - 11 * var(--gutter)) / 12);
+  /* The widest an entry in focus gets, and the width of one made of words. */
+  --carousel-widest: calc(8 * var(--carousel-column) + 7 * var(--gutter));
+  --carousel-words: calc(6 * var(--carousel-column) + 5 * var(--gutter));
+}
+
+.carousel-strip {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--gutter));
+  /* Out to both edges of the screen, so the waiting entries run off it;
+     half a screen of room at each end, so the first and last can centre. */
+  margin: 0 calc(-1 * var(--margin));
+  padding: 0 calc(var(--margin) + 50cqw);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.carousel-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-strip:focus-visible {
+  outline: none;
+}
+
+.carousel-slide {
+  flex: none;
+  display: flex;
+  height: var(--carousel-height);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  opacity: 0.3;
+  transform: scale(0.86);
+  transition:
+    opacity var(--motion-standard) var(--ease-enter),
+    transform var(--motion-standard) var(--ease-enter);
+}
+
+.carousel-slide:hover {
+  text-decoration: none;
+  opacity: 0.55;
+}
+
+.carousel-slide.is-focus {
+  opacity: 1;
+  transform: none;
+}
+
+.carousel-strip:focus-visible .carousel-slide.is-focus {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Outside the picked tag or months: faded further, in focus or not. */
+.carousel-slide.is-faded,
+.carousel-slide.is-faded.is-focus {
+  opacity: 0.15;
+}
+
+/* The picture whole, at the stage's height, in its own shape (a common one
+   until it has loaded, so the strip doesn't jump); a very wide one is
+   shown whole inside the widest an entry gets. */
+.carousel-slide .entry-cover {
+  height: 100%;
+  width: auto;
+  max-width: var(--carousel-widest);
+  aspect-ratio: var(--image-ratio, 1.5);
+  object-fit: contain;
+}
+
+/* An entry with no picture: its words set large on the paper, under a hairline. */
+.carousel-slide.is-text {
+  width: var(--carousel-words);
+  background: var(--rule-above);
+  padding-top: var(--line);
+}
+
+.carousel-words {
+  font-size: var(--size-large);
+  line-height: var(--leading-large);
+  font-weight: var(--weight-light);
+  letter-spacing: var(--tracking-large);
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 12;
+  overflow: hidden;
+}
+
+.carousel-end {
+  flex: none;
+  width: 1px;
+  align-self: stretch;
+}
+
+/* The label of the entry in focus, centred under it; always the same
+   height, so "previous" and "next" stay put as you go. */
+.carousel-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: var(--line) auto 0;
+  max-width: var(--carousel-widest);
+  text-align: center;
+}
+
+.carousel-line {
+  margin: 0;
+  font-size: var(--size-small);
+  letter-spacing: var(--tracking-small);
+  line-height: var(--leading-small);
+}
+
+.carousel-title {
+  font-size: var(--size-large);
+  line-height: var(--leading-large);
+  font-weight: var(--weight-light);
+  letter-spacing: var(--tracking-large);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+.carousel-why {
+  max-width: var(--measure);
+  min-height: calc(2 * var(--line));
+  margin: 0;
+  color: var(--ink-soft);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Under a card of words there's no "why" line, so this keeps its place. */
+.carousel-title + .carousel-steps {
+  margin-top: calc(2 * var(--line));
+}
+
+.carousel-steps {
+  margin: var(--line) 0 0;
+  font-size: var(--size-small);
+  letter-spacing: var(--tracking-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.carousel-steps button:disabled {
+  color: var(--ink-faint);
+}
+
+@media (max-width: 720px) {
+  .entry-carousel {
+    --carousel-widest: calc(10 * var(--carousel-column) + 9 * var(--gutter));
+    --carousel-words: var(--carousel-widest);
+  }
+
+  .carousel-title {
+    -webkit-line-clamp: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-slide {
+    transition: none;
+  }
 }
 
 /* ---- A board's title field (features/grid/BoardBrief.tsx) ----

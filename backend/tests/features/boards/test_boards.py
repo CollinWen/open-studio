@@ -1,6 +1,6 @@
 """
 Tests for boards: the home board always exists and is listed first, only the
-owner makes boards, entries land on the home board unless told otherwise,
+owner makes boards, a board keeps the view and sort it opens on, entries land on the home board unless told otherwise,
 listings filter by board, assistants only add to boards they're signed on to, and
 "Related" never crosses into another board.
 """
@@ -31,6 +31,16 @@ def test_only_the_owner_makes_boards(client):
 def test_slugs_must_work_in_a_link(client):
     board = {"slug": "Not A Slug", "name": "x"}
     assert client.post("/api/boards", json=board, headers=OWNER_HEADERS).status_code == 422
+
+
+def test_a_board_keeps_how_it_opens(client):
+    slug = _new_board(client)
+    assert client.get(f"/api/boards/{slug}").json()["default_view"] == "medium"
+    changes = {"default_view": "carousel", "default_sort": "oldest"}
+    changed = client.patch(f"/api/boards/{slug}", json=changes, headers=OWNER_HEADERS).json()
+    assert (changed["default_view"], changed["default_sort"]) == ("carousel", "oldest")
+    refused = client.patch(f"/api/boards/{slug}", json={"default_view": "sideways"}, headers=OWNER_HEADERS)
+    assert refused.status_code == 422
 
 
 def test_entries_land_on_home_unless_told(client):

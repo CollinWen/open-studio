@@ -297,3 +297,15 @@ button.studio-card {
     height: calc(4 * var(--grid-square));
   }
 }
+
+/* How a board opens (features/studio/BoardOpensOn.tsx): its view marks on
+   one line, its order words on the next. */
+.board-opens-on {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.board-opens-on .mark-list {
+  align-self: flex-start;
+}
