@@ -43,8 +43,9 @@ const SketchPage = lazy(() => import("./pages/SketchPage").then((page) => ({ def
 
 /**
  * For a signed-in owner, the studio's code, loading from the moment this file runs (while main.tsx
- * checks the password); settled at once for a visitor. main.tsx waits for it before showing a
- * studio address, so the page never flashes the studio mark while its own code arrives.
+ * checks the password); settled at once for a visitor. main.tsx waits briefly for it before
+ * showing a studio address, so the studio usually shows in one go; if it takes longer, the studio
+ * mark shows while it arrives.
  */
 export const studioCodeLoaded: Promise<unknown> = isOwnerSignedIn()
   ? loadStudioPage().catch(() => undefined)
