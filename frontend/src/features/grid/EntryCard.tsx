@@ -22,9 +22,11 @@ interface Props {
   entry: Entry;
   faded: boolean;
   arriveOrder?: number;
+  /** On the board's first screen: its picture is asked for first (EntryGrid). */
+  firstScreen?: boolean;
 }
 
-export function EntryCard({ entry, faded, arriveOrder }: Props) {
+export function EntryCard({ entry, faded, arriveOrder, firstScreen = false }: Props) {
   const arriving = arriveOrder !== undefined;
   const writeup = isWriteup(entry);
   const pictureless = writeup || entry.media.length === 0;
@@ -36,7 +38,7 @@ export function EntryCard({ entry, faded, arriveOrder }: Props) {
         .join(" ")}
       style={arriving ? ({ "--arrive-order": arriveOrder } as CSSProperties) : undefined}
     >
-      <EntryCover media={entry.media} title={entry.title} />
+      <EntryCover media={entry.media} title={entry.title} firstScreen={firstScreen} />
       <span className="entry-card-title">{entry.title}</span>
       <span className="quiet entry-card-meta">
         <EntryMarks entry={entry} />
