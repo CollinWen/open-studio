@@ -10,6 +10,10 @@
  *
  * A card with a place in arriveOrder rises in when its page
  * arrives; one without (a board's first page) comes in with the whole view.
+ * The cards of the first rows (FIRST_SCREEN_ROWS, about the first screen)
+ * ask for their pictures first and at once; the rest wait their turn as
+ * they near the screen, so on a slow connection what's in view isn't
+ * sharing the line with pictures further down.
  */
 
 import { useRef, type ReactNode } from "react";
@@ -17,6 +21,9 @@ import type { Entry } from "../../types/entry";
 import { EntryCard } from "./EntryCard";
 import { isFaded, type Highlight } from "./entryHighlight";
 import { useGridColumns } from "./useGridColumns";
+
+// How many rows of cards, from the top, count as the first screen: their pictures are asked for first.
+const FIRST_SCREEN_ROWS = 2;
 
 interface Props {
   entries: Entry[];
@@ -28,8 +35,14 @@ interface Props {
 export function EntryGrid({ entries, highlight, size, arriveOrder }: Props) {
   const grid = useRef<HTMLDivElement>(null);
   const columnCount = useGridColumns(grid, size);
-  const cards: ReactNode[] = entries.map((entry) => (
-    <EntryCard key={entry.id} entry={entry} faded={isFaded(entry, highlight)} arriveOrder={arriveOrder?.(entry)} />
+  const cards: ReactNode[] = entries.map((entry, index) => (
+    <EntryCard
+      key={entry.id}
+      entry={entry}
+      faded={isFaded(entry, highlight)}
+      arriveOrder={arriveOrder?.(entry)}
+      firstScreen={index < columnCount * FIRST_SCREEN_ROWS}
+    />
   ));
   const columns: ReactNode[][] = Array.from({ length: columnCount }, () => []);
   cards.forEach((card, index) => columns[index % columnCount].push(card));
