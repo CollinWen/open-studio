@@ -13,7 +13,9 @@
  *   entries  ( /studio/entries )  every entry, to edit or delete, as rows or
  *                                 the picture grid; the plus opens the entry
  *                                 form (?add)
- *   boards   ( /studio/boards )   add a board, change its name or brief
+ *   boards   ( /studio/boards )   every board, as cards; add one
+ *     one    ( /studio/boards/<slug> )  its page: name, brief, how it opens,
+ *                                 its assistants, newest entries, delete
  *   tags     ( /studio/tags )     describe and rank each tag
  *   add-ons  ( /studio/addons )   what assistants can be given beyond the studio,
  *                                 each defined once: its guide, the account it
@@ -59,6 +61,7 @@ import { SiteFooter } from "../components/SiteFooter";
 import { AddonManager } from "../features/studio/AddonManager";
 import { AssistantDetail } from "../features/studio/AssistantDetail";
 import { AssistantManager } from "../features/studio/AssistantManager";
+import { BoardDetail } from "../features/studio/BoardDetail";
 import { BoardManager } from "../features/studio/BoardManager";
 import { CommentIndex } from "../features/studio/CommentIndex";
 import { EntryIndex } from "../features/studio/EntryIndex";
@@ -92,7 +95,7 @@ const SECTION_LISTS: Record<Section, StudioList[]> = {
   comments: ["waiting"],
   settings: [],
 };
-const ITEM_LISTS: Partial<Record<Section, StudioList[]>> = { runs: ["runs"] };
+const ITEM_LISTS: Partial<Record<Section, StudioList[]>> = { runs: ["runs"], boards: ["boards", "entries", "assistants"] };
 
 // How a section is written, where it isn't its address.
 const SECTION_LABELS: Partial<Record<Section, string>> = { addons: "add-ons" };
@@ -109,12 +112,16 @@ export function StudioPage() {
   const { openEntryEdit } = useEntryFormParam();
 
   const assistant = section === "assistants" && item ? assistants?.find((one) => one.id === item) : undefined;
+  const board = section === "boards" && item ? boards?.find((one) => one.slug === item) : undefined;
   const run = useStudioRun(section === "runs" ? item : undefined, runs);
   const assistantRuns = useAssistantRuns(section === "runs" ? runAssistant : "", runs);
   // An assistant's or a run's page is titled by it; one that isn't there (yet) says so once it's known.
-  const missing = (section === "assistants" && item && assistants && !assistant) || (section === "runs" && item && run === null);
-  // Only an assistant's or a run's page has an intro (its name); a section starts with its line.
-  const title = assistant ? assistant.name : run ? formatRunName(run) : null;
+  const missing =
+    (section === "assistants" && item && assistants && !assistant) ||
+    (section === "boards" && item && boards && !board) ||
+    (section === "runs" && item && run === null);
+  // Only an assistant's, a board's or a run's page has an intro (its name); a section starts with its line.
+  const title = assistant ? assistant.name : board ? board.name : run ? formatRunName(run) : null;
 
   // Keeps the rest of the address (?view=grid, ?show=), so searching never changes the view.
   const search = (words: string) =>
@@ -198,7 +205,7 @@ export function StudioPage() {
                 onChanged={reload}
               />
             )}
-            {section === "boards" && boards && entries && (
+            {section === "boards" && !item && boards && entries && (
               <BoardManager
                 boards={boards}
                 entryCounts={countByBoard(entries)}
@@ -206,6 +213,9 @@ export function StudioPage() {
                 onSearch={search}
                 onChanged={reload}
               />
+            )}
+            {board && entries && assistants && (
+              <BoardDetail key={board.slug} board={board} entries={entries} assistants={assistants} onChanged={reload} />
             )}
             {section === "tags" && tags && <TagNotesEditor tags={tags} query={query} onSearch={search} />}
             {section === "addons" && addons && assistants && (

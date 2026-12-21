@@ -1,12 +1,13 @@
 /**
  * BoardManager: the studio's "boards" (spaces). The control band searches
- * them (name, address, brief, assistants), picks rows or grid, and, on its
- * second line, adds one: a name (its address, /b/<slug>, is made from it),
- * a brief (what assistants read as what to look for), and a plus. Below, a
- * Ledger of every board, whose name and brief can be changed in place,
- * saved when you click away, and deleted (BoardRow); or, with ?view=grid, a card for each (its
- * name, address, entry count, assistants and brief) that opens the board.
- * Which assistants may add to a board is set in the studio's "assistants".
+ * them (name, address, brief, assistants) and, on its second line, adds
+ * one: a name (its address, /b/<slug>, is made from it), a brief (what
+ * assistants read as what to look for), and a plus. Below, a card for each
+ * board (always cards: a board is a few lines to read, not a row to edit):
+ * its name, address and entry count, how it opens, its assistants and its
+ * brief. A card opens the board's own page in the studio, where all of it
+ * is changed (BoardDetail). Which assistants may add to a board is set on
+ * each assistant's page.
  *
  * Used by StudioPage, which loads the boards.
  */
@@ -17,15 +18,11 @@ import { createBoard } from "../../api/boardsApi";
 import { ControlBand } from "../../components/ControlBand";
 import { Icon } from "../../components/Icon";
 import { LabelRow } from "../../components/LabelRow";
-import { Ledger } from "../../components/Ledger";
-import { LedgerRow } from "../../components/LedgerRow";
 import type { Board } from "../../types/entry";
 import { boardPath } from "../grid/boardPath";
 import { SearchField } from "../../components/SearchField";
-import { BoardRow } from "./BoardRow";
 import { matchesSearch } from "./matchesSearch";
 import { StudioCard, StudioCards } from "./StudioCard";
-import { StudioViewChoice, useStudioView } from "./StudioViewChoice";
 
 interface Props {
   boards: Board[];
@@ -36,13 +33,7 @@ interface Props {
   onChanged: () => void;
 }
 
-const COLUMNS = [
-  { label: "board", span: 3 },
-  { label: "brief: what belongs here (assistants read this)", span: 9 },
-];
-
 export function BoardManager({ boards, entryCounts, query, onSearch, onChanged }: Props) {
-  const view = useStudioView();
   const shown = boards.filter((board) =>
     matchesSearch(query, board.name, board.slug, board.description, board.assistants.join(" ")),
   );
@@ -67,7 +58,6 @@ export function BoardManager({ boards, entryCounts, query, onSearch, onChanged }
         controls={
           <div className="browse-controls">
             <SearchField value={query} onSearch={onSearch} placeholder="names and briefs" />
-            <StudioViewChoice />
           </div>
         }
       >
@@ -95,25 +85,21 @@ export function BoardManager({ boards, entryCounts, query, onSearch, onChanged }
       </ControlBand>
       <LabelRow wide>
         {shown.length === 0 && <p className="quiet">No board matches that.</p>}
-        {view === "grid" && (
+        {shown.length > 0 && (
           <StudioCards>
             {shown.map((board) => (
-              <StudioCard key={board.slug} to={boardPath(board.slug)} title={board.name}>
+              <StudioCard key={board.slug} to={`/studio/boards/${board.slug}`} title={board.name}>
                 <span className="quiet">
                   {boardPath(board.slug)} · {entryCounts[board.slug] ?? 0} entries
+                </span>
+                <span className="quiet">
+                  opens on {board.default_view} · {board.default_sort}
                 </span>
                 <span className="quiet">{board.assistants.length ? `assistants: ${board.assistants.join(", ")}` : "no assistants"}</span>
                 {board.description && <span className="entry-card-why">{board.description}</span>}
               </StudioCard>
             ))}
           </StudioCards>
-        )}
-        {view === "rows" && shown.length > 0 && (
-          <Ledger columns={COLUMNS}>
-            {shown.map((board) => (
-              <BoardRow key={board.slug} board={board} entryCount={entryCounts[board.slug] ?? 0} onDeleted={onChanged} />
-            ))}
-          </Ledger>
         )}
       </LabelRow>
     </>
