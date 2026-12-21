@@ -132,6 +132,8 @@ MIGRATIONS: list[str] = [
     "ALTER TABLE assistant ADD COLUMN skills_left_out JSON NOT NULL DEFAULT '[]'",
     # A github add-on can name the repositories its runs' tokens reach (addons/github_access.py).
     "ALTER TABLE addon ADD COLUMN repositories JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE board ADD COLUMN default_view VARCHAR NOT NULL DEFAULT 'medium'",
+    "ALTER TABLE board ADD COLUMN default_sort VARCHAR NOT NULL DEFAULT 'recent'",
 ]
 
 

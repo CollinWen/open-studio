@@ -5,31 +5,41 @@
  *   ?tag=fermentation           highlight one tag
  *   ?from=2023-04&to=2024-09    highlight a span of months
  *   ?q=bread                    search
- *   ?view=rows                  small | medium | large | rows   (default medium)
- *   ?sort=oldest                recent | oldest | title | relevance (default: relevance when searching, else recent)
+ *   ?view=rows                  small | medium | large | carousel | rows
+ *   ?sort=oldest                recent | oldest | title | relevance
+ *   ?at=<entry id>              the entry in focus in the carousel
  *
  * Which board is showing is the page's address itself ("/", "/b/bread").
- * Default values are left out of the URL to keep links clean.
+ * Each board has its own default view and sort (set by the owner in the
+ * studio's boards; a search always sorts by relevance first), given here
+ * as boardDefaults. Default values are left out of the URL to keep links
+ * clean, so a board's own link opens the way its owner set it.
  */
 
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { MonthRange } from "./monthRange";
 
-export const VIEWS = ["small", "medium", "large", "rows"] as const;
+export const VIEWS = ["small", "medium", "large", "carousel", "rows"] as const;
 export type View = (typeof VIEWS)[number];
 export const DEFAULT_VIEW: View = "medium";
 
 export const SORTS = ["recent", "oldest", "title", "relevance"] as const;
 export type Sort = (typeof SORTS)[number];
 
-export type Param = "tag" | "from" | "to" | "q" | "view" | "sort";
+export type Param = "tag" | "from" | "to" | "q" | "view" | "sort" | "at";
 /** Everything that narrows what's highlighted or shown; "clear" removes all of these. */
 export const FILTER_PARAMS: Param[] = ["tag", "from", "to", "q"];
 
 const MONTH = /^\d{4}-\d{2}$/;
 
-export function useBrowseParams() {
+/** How a board opens when the address picks nothing (Board.default_view / default_sort). */
+export interface BoardDefaults {
+  view?: string;
+  sort?: string;
+}
+
+export function useBrowseParams(boardDefaults: BoardDefaults = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tag = searchParams.get("tag");
@@ -41,9 +51,11 @@ export function useBrowseParams() {
     [from, to],
   );
   const query = searchParams.get("q") ?? "";
-  const view = asOneOf(searchParams.get("view"), VIEWS, DEFAULT_VIEW);
-  const defaultSort: Sort = query ? "relevance" : "recent";
+  const defaultView = asOneOf(boardDefaults.view ?? null, VIEWS, DEFAULT_VIEW);
+  const view = asOneOf(searchParams.get("view"), VIEWS, defaultView);
+  const defaultSort: Sort = query ? "relevance" : asOneOf(boardDefaults.sort ?? null, SORTS, "recent");
   const sort = asOneOf(searchParams.get("sort"), SORTS, defaultSort);
+  const at = searchParams.get("at");
 
   /** Set some values at once (null removes one). */
   const setParams = (values: Partial<Record<Param, string | null>>) => {
@@ -65,18 +77,20 @@ export function useBrowseParams() {
   const clearFilters = () => setParams(Object.fromEntries(FILTER_PARAMS.map((name) => [name, null])));
   const hasFilters = Boolean(tag || range || query);
 
-  return { tag, range, query, view, sort, defaultSort, hasFilters, setParam, setRange, clearFilters };
+  return { tag, range, query, view, defaultView, at, sort, defaultSort, hasFilters, setParam, setRange, clearFilters };
 }
 
 /**
  * Typing a search or dragging the Time slider changes the URL many times a
  * second. The first change adds one Back step (so Back returns to where you
  * were before you began); the rest replace it. Starting, clearing and every
- * other pick add a step of their own.
+ * other pick add a step of their own. Moving through the carousel
+ * (?at=) never adds a step: Back leaves the board, not the last entry.
  */
 function continuesAnEdit(current: URLSearchParams, values: Partial<Record<Param, string | null>>): boolean {
   const keepsGoing = (name: Param) => name in values && Boolean(values[name]) && current.has(name);
-  return keepsGoing("q") || keepsGoing("from");
+  const onlyMoves = Object.keys(values).every((name) => name === "at");
+  return onlyMoves || keepsGoing("q") || keepsGoing("from");
 }
 
 function asOneOf<T extends string>(value: string | null, options: readonly T[], fallback: T): T {

@@ -4,7 +4,8 @@ Board endpoints:
   GET   /api/boards           every board, home first
   GET   /api/boards/{slug}    one board
   POST  /api/boards           make a board (owner only)
-  PATCH /api/boards/{slug}    change a board's name, description or assistants (owner only)
+  PATCH /api/boards/{slug}    change a board's name, description, assistants, or the view
+                              and sort it opens on (owner only)
   DELETE /api/boards/{slug}?entries=home|delete
                               delete a board (not home); its entries move home or go with it
                               (owner only; board_removal.py)

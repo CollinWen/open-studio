@@ -5,7 +5,8 @@
  *
  *   the boards, as a small numbered index; the one you're in is in full
  *   ink, its number in the accent, with its entry count in brackets. Each is its own page, so spaces never
- *   mix. Switching keeps the view and drops what you'd picked. (Which assistants
+ *   mix. Switching drops the view and what you'd picked, so each board opens
+ *   the way its owner set it (its default view and sort). (Which assistants
  *   work on a board is on their pages in the studio, not here.)
  *   then the board's title field (children: its name and brief, BoardBrief),
  *   then the band: search, picture sizes / rows, sort, clear; and a caret
@@ -28,7 +29,7 @@ import { countMonths } from "./monthRange";
 import { PickedFilters } from "./PickedFilters";
 import { TagFilter } from "./TagFilter";
 import { TimeRangeFilter } from "./TimeRangeFilter";
-import { DEFAULT_VIEW, type useBrowseParams } from "./useBrowseParams";
+import type { useBrowseParams } from "./useBrowseParams";
 
 interface Props {
   boards: Board[];
@@ -45,11 +46,10 @@ interface Props {
 
 export function BrowsePanel({ boards, board, tags, entries, count, browse, children }: Props) {
   const months = useMemo(() => countMonths(entries), [entries]);
-  const keepView = browse.view === DEFAULT_VIEW ? "" : `?view=${browse.view}`;
   const sections = boards.map((candidate) => ({
     key: candidate.slug,
     label: candidate.name.toLowerCase(),
-    to: `${boardPath(candidate.slug)}${keepView}`,
+    to: boardPath(candidate.slug),
     count: candidate.slug === board ? count : undefined,
   }));
 
@@ -64,6 +64,7 @@ export function BrowsePanel({ boards, board, tags, entries, count, browse, child
           <BrowseControls
             query={browse.query}
             view={browse.view}
+            defaultView={browse.defaultView}
             sort={browse.sort}
             defaultSort={browse.defaultSort}
             hasFilters={browse.hasFilters}
