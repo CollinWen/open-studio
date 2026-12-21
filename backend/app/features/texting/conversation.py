@@ -7,9 +7,10 @@ message (message_parts.py), remembers the last texts between them, lets the
 One text is answered at a time, in order, so two quick texts don't cross.
 Unlinking stops it at once: before it starts, before each tool, and before it
 texts back, it checks the phone is still the linked one, and if not it drops
-the text without a word. Publishing and starting a run wait for the owner's OK
-(owner_approval.py): a "yes" text, or a 👍 on the studio's question
-(answer_reaction), runs them without asking the model again. Used by
+the text without a word. What needs the owner's OK (owner_approval.py:
+publishing, starting runs) is held, and the studio's answer ends with a line
+the code writes naming it; a "yes" to that, or a 👍 on it (answer_reaction),
+runs it without asking the model again. An answer that fails drops what it held. Used by
 texting/service.py, which decides whether a text or reaction is the owner's.
 """
 
@@ -52,9 +53,9 @@ How to work:
 - Do what they ask, then say in a line or two what you did, with the entry's link.
 - When a request is unclear (which board? which entry?), ask one short question
   instead of guessing.
-- Publishing (an entry unlisted or public) and starting a run wait for the
-  owner's OK: the tool holds it and tells you. Then ask in one short line what
-  will happen, and that a thumbs-up on your text or a yes goes ahead.
+- Publishing, changing what visitors see, and starting a run wait for the
+  owner's OK: the tool holds it and tells you, and the studio asks them itself
+  under your answer. Don't ask for the OK yourself.
 - New entries go on the home board and stay private unless they say otherwise.
   Write a description as "why it's here" in plain sentences, in their words.
 - Pictures or videos they sent are listed with the message; add them to an
@@ -104,6 +105,7 @@ def _answer(phone: str, chat_id: str, parts: list[dict[str, Any]], text_id: str)
         raise
     except Exception as error:
         log.exception("Couldn't answer a text")
+        owner_approval.drop_held(phone, only_unasked=True)
         answer = f"Sorry, something went wrong on my side ({error.__class__.__name__}). Try again in a moment."
     _reply(phone, chat_id, answer)
 
@@ -125,8 +127,11 @@ def answer_reaction(phone: str, chat_id: str, message_id: str) -> None:
 
 
 def _reply(phone: str, chat_id: str, answer: str) -> None:
-    """Text the answer back and keep it; a question it asks for an OK is remembered by its id."""
+    """Text the answer back and keep it. What was held while it was written is named in a line the
+    studio adds under it (never cut short), and that text is remembered by its id for a 👍."""
     answer = answer.strip()[:ANSWER_MAX_CHARACTERS] or "Done."
+    asking = owner_approval.asking_line(phone)
+    answer = f"{answer}\n\n{asking}" if asking else answer
     _check_still_linked(phone)
     sent = linq_client.send_text(phone, answer, chat_id)
     owner_approval.mark_asked(phone, sent.message_id)
@@ -163,8 +168,9 @@ def _converse(history: list[tuple[str, str]], said: str, phone: str) -> str:
             _check_still_linked(phone)
             function = call.get("function") or {}
             name, arguments = function.get("name", ""), function.get("arguments", "{}")
-            if owner_approval.needs_approval(name, arguments):
-                result = owner_approval.hold(phone, name, arguments)
+            waits_for = owner_approval.approval_needed(name, arguments)
+            if waits_for:
+                result = owner_approval.hold(phone, name, arguments, waits_for)
             else:
                 result = run_tool(name, arguments)
             messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": result})

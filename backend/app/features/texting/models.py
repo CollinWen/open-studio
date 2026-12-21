@@ -57,6 +57,8 @@ class HeldAction(SQLModel, table=True):
     tool: str
     # The tool's arguments, as the model sent them (JSON).
     arguments: str
+    # What it will do, in the studio's own words (never the model's), as the owner is asked about it.
+    describes: str = ""
     # The studio's text that asked for the OK (Linq's message id), once sent; a 👍 on it approves.
     asked_in: str = Field(default="", index=True)
     created_at: datetime = Field(default_factory=_now)

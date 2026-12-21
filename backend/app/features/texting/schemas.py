@@ -28,4 +28,5 @@ class PhoneLinkStart(BaseModel):
 
 
 class PhoneLinkConfirm(BaseModel):
-    code: str = Field(min_length=4, max_length=12)
+    # Any wrong code, too short included, gets phone_linking's "That isn't the code".
+    code: str = Field(max_length=12)

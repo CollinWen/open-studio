@@ -86,6 +86,15 @@ def add_comment(db: Session, viewer: Viewer, data: CommentCreate) -> CommentOut:
     return _describe(db, comment, entry)
 
 
+def addressed_by(db: Session, viewer: Viewer, text: str, reply_to: str | None) -> list[str]:
+    """Who a comment with these words would address, before it's written: its @names, and the writer
+    of what it replies to (used by texting to ask the owner first when that would start a run)."""
+    answered = db.get(Comment, reply_to) if reply_to else None
+    return find_mentions(
+        text, assistants_service.assistant_names(db), _name_of(viewer.added_by), _name_of(answered.author) if answered else None
+    )
+
+
 def _name_of(author: str) -> str:
     """An author as a mention names them: an assistant's name, or "owner"."""
     return author.removeprefix("assistant:")

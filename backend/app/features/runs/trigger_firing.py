@@ -15,7 +15,9 @@ The guards, so assistants can't keep starting each other:
   - only when the launcher is set up and PUBLIC_API_URL says where the studio is
 
 Called by comments/service.py, entries/service.py and run_clock.py (schedules);
-it never stops them from saving.
+it never stops them from saving. would_start_for_comment and would_start_for_entry
+answer, without starting anything, whose run something would start (texting
+holds such an action for the owner's OK first).
 """
 
 import logging
@@ -70,6 +72,19 @@ def fire_for_entry(
     return _fire(db, "entry", names, adder, run_id, board, happened, tags={tag.lower() for tag in tags})
 
 
+def would_start_for_comment(db: Session, mentions: list[str], writer: str, board: str) -> list[str]:
+    """The assistants a comment addressing these names would start a run for (nothing is started)."""
+    return [assistant.name for assistant, _ in _matching(db, "mention", [n for n in mentions if n != writer], writer, board, None)]
+
+
+def would_start_for_entry(db: Session, board: str, tags: list[str], added_by: str) -> list[str]:
+    """The assistants a new entry on this board would start a run for (nothing is started). Tags not yet
+    suggested count as matching any tag a trigger asks for, so a run is never started unasked."""
+    names = [assistant.name for assistant in assistants_service.list_assistants(db) if board in assistant.boards]
+    wanted = {tag.lower() for tag in tags} if tags else None
+    return [assistant.name for assistant, _ in _matching(db, "entry", names, added_by.removeprefix("assistant:"), board, wanted)]
+
+
 def fire_due_schedules(db: Session, now: datetime) -> list[str]:
     """Start a run for each schedule trigger that has come due today and hasn't fired since."""
     started = []
@@ -102,9 +117,23 @@ def _fire(
     if depth > settings.trigger_depth_max:
         return []
     started = []
+    for assistant, trigger in _matching(db, kind, names, source, board, tags):
+        run_id = _start(db, assistant, trigger, [board], happened, depth, datetime.now(timezone.utc))
+        started += [run_id] if run_id else []
+    return started
+
+
+def _matching(
+    db: Session, kind: str, names: list[str], source: str, board: str, tags: set[str] | None
+) -> list[tuple[Assistant, AssistantTrigger]]:
+    """Each named assistant (not the source) with a trigger of this kind that matches, and that trigger.
+    Nothing matches while the launcher isn't set up, since nothing could start."""
+    if not names or not _launcher_ready():
+        return []
+    found = []
     for name in dict.fromkeys(names):
         assistant = assistants_service.get_assistant(db, name)
-        if assistant is None or name == source:
+        if assistant is None or name == source or not assistant.active:
             continue
         boards = assistants_service.assistant_boards(db, assistant)
         trigger = next(
@@ -112,9 +141,8 @@ def _fire(
             None,
         )
         if trigger is not None:
-            run_id = _start(db, assistant, trigger, [board], happened, depth, datetime.now(timezone.utc))
-            started += [run_id] if run_id else []
-    return started
+            found.append((assistant, trigger))
+    return found
 
 
 def _matches(trigger: AssistantTrigger, board: str, assistant_boards: list[str], source: str, tags: set[str] | None) -> bool:
