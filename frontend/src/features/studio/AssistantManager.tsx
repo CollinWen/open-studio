@@ -7,7 +7,9 @@
  * signed on to, when it was last seen) or, with ?view=grid, cards
  * (AssistantCard). Each opens the assistant's own page (/studio/assistants/<id>,
  * AssistantDetail), where it's changed, paused, issued tokens and its runs and
- * comments are. A paused assistant fades.
+ * comments are. A paused assistant fades. In the rows, each active assistant
+ * has "start a run" at the row's far end, which opens the start-a-run window
+ * right here (?issue=<name>, AssistantWindows) without opening its page.
  *
  * Adding an assistant opens AssistantForm in a window (?add-assistant, AssistantWindows).
  * Used by StudioPage, which loads the assistants, boards and add-ons.
@@ -48,9 +50,11 @@ interface Props {
 
 const COLUMNS = [
   { label: "assistant", span: 3 },
-  { label: "doing now", span: 5 },
+  { label: "doing now", span: 4 },
   { label: "boards", span: 2 },
   { label: "last seen", span: 2 },
+  // Left empty: each row's "start a run" sits over it (LedgerRow's action).
+  { label: "", span: 1 },
 ];
 
 export function AssistantManager({ assistants, boards, addons, runs, query, onSearch, onChanged }: Props) {
@@ -111,7 +115,15 @@ export function AssistantManager({ assistants, boards, addons, runs, query, onSe
                   describeAssistantNow(assistant, runs),
                   <span className="quiet">{assistant.boards.join(", ") || "none yet"}</span>,
                   <span className="quiet">{assistant.last_seen_at ? formatTimeAgo(assistant.last_seen_at) : "never seen"}</span>,
+                  null,
                 ]}
+                action={
+                  assistant.active && (
+                    <button type="button" className="square quiet" onClick={() => windows.openTokenIssue(assistant.name)}>
+                      start a run
+                    </button>
+                  )
+                }
               />
             ))}
           </Ledger>

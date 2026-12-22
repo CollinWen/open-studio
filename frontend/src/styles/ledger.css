@@ -85,6 +85,21 @@
   box-shadow: var(--underline);
 }
 
+/* A word that acts on a row without opening it (LedgerRow's action): at the
+   row's far end, on the line of its first words, over the last column, which
+   the list leaves empty for it. It sits beside the row's link, not in it. */
+.ledger-row-with-action {
+  position: relative;
+}
+
+.ledger-row-action {
+  position: absolute;
+  top: calc(var(--line) / 4);
+  right: 0;
+  font-size: var(--size-small);
+  line-height: var(--line);
+}
+
 /* On phones the cells stack and the column names go. */
 @media (max-width: 720px) {
   .ledger-cell {
