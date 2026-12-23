@@ -9,7 +9,8 @@
  *                    (ran out, or finished saying nothing): worth a look
  *
  * Built from what the studio already loads (the runs, the waiting count)
- * plus the newest few open questions, asked for alone. Used by StudioPage,
+ * plus the newest few open questions, asked for alone; the studio mark holds
+ * the screen until those are in, so "now" arrives whole. Used by StudioPage,
  * which updates the waiting count when a question is answered (onAnswered).
  */
 
@@ -17,6 +18,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchComments } from "../../api/commentsApi";
 import { LabelRow } from "../../components/LabelRow";
+import { LoadingMark } from "../../components/LoadingMark";
 import { PageSection } from "../../components/PageSection";
 import type { Comment } from "../../types/comment";
 import type { Run } from "../../types/run";
@@ -49,6 +51,10 @@ export function StudioNow({ runs, waiting, onAnswered }: Props) {
   const since = Date.now() - QUIET_DAYS * 24 * 60 * 60 * 1000;
   const quiet = runs.filter((run) => !isLive(run) && !run.summary.trim() && Date.parse(endedAt(run)) >= since);
 
+  // The studio mark holds the screen until the questions are in too, so "now" arrives whole
+  // instead of showing short and then pushing everything (the footer included) down.
+  if (questions === null) return <LoadingMark />;
+
   return (
     <LabelRow wide>
       <div className="studio-now">
@@ -61,7 +67,7 @@ export function StudioNow({ runs, waiting, onAnswered }: Props) {
             </Link>
           }
         >
-          {questions && <CommentList comments={questions} empty="Nothing is waiting on you." onAnswered={onAnswered} />}
+          <CommentList comments={questions} empty="Nothing is waiting on you." onAnswered={onAnswered} />
         </PageSection>
         <PageSection
           id="working"
