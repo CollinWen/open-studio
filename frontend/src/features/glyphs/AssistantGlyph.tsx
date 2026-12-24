@@ -12,7 +12,7 @@
  * until it comes back, so the glyphs on screen are always drawn first.
  *
  * Decorative (the name is always beside it), so hidden from screen readers.
- * Used by the assistants list, AssistantCard and an assistant's page title.
+ * Used by AssistantTag, AssistantPeek, AssistantCard and an assistant's page title.
  * The engine is the rest of features/glyphs/; looks: .assistant-glyph in
  * styles/studio.css.
  */

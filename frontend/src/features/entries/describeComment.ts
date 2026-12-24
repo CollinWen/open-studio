@@ -6,7 +6,7 @@
  * 3 h ago". An open question says it's waiting on you, unless it was
  * asked of another assistant.
  *
- * Used by EntryComments and the studio's CommentList.
+ * Used by CommentCaption (which makes the writer's name a link) and the studio's CommentList.
  */
 
 import type { Comment } from "../../types/comment";
@@ -18,9 +18,14 @@ export function commentAuthor(author: string): string {
 }
 
 export function describeComment(comment: Comment, now = Date.now()): string {
+  return [commentAuthor(comment.author), describeCommentAfterAuthor(comment, now)].join(" · ");
+}
+
+/** The caption without who wrote it: "question · to @archivist · 3 h ago". */
+export function describeCommentAfterAuthor(comment: Comment, now = Date.now()): string {
   const toOthers = comment.mentions.filter((name) => name !== "owner");
   const waiting = toOthers.length ? "question, waiting" : "question, waiting on you";
   const kind = comment.kind === "comment" ? [] : [comment.open ? waiting : comment.kind];
   const to = toOthers.length ? [`to ${toOthers.map((name) => `@${name}`).join(", ")}`] : [];
-  return [commentAuthor(comment.author), ...kind, ...to, formatTimeAgo(comment.created_at, now)].join(" · ");
+  return [...kind, ...to, formatTimeAgo(comment.created_at, now)].join(" · ");
 }

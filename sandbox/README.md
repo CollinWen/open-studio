@@ -42,7 +42,8 @@ keeps them with Unix line endings in every checkout, Windows included.
 | `bin/studio-shot` | A screenshot of a page or a file in the sandbox (HTML, SVG, WebGL in software), with the page's errors. The browser add-on |
 | `bin/studio-github-token` | Prints the run's one-hour GitHub token for its repositories (kept 50 minutes) |
 | `bin/git-credential-open-studio`, `bin/gh` | git's credential helper for github.com and a wrapper around gh, both using that token. The github add-on |
-| `start-run.sh` | The entrypoint: fetch the run's setup with its token alone, run it; if the harness stops with an error, put its last line of output on the run's page as its status |
+| `bin/studio-log` | Makes the harness's steps readable (Pi's and Claude Code's JSON output) and sends them to the run's log in the studio every two seconds, keys blanked |
+| `start-run.sh` | The entrypoint: fetch the run's setup with its token alone, run it through `studio-log`; if the harness stops before the assistant finished its run, put how it ended on the run's page as its status |
 | `fly.toml` | The sandbox app's name for `fly deploy --build-only` (the image push, which `deploy.py` runs on every deploy); no machines run from it, the launcher starts one per run |
 
 ## Run it
@@ -88,7 +89,7 @@ pushes it by hand. The `fly deploy` line above is only for the very first image,
 `[sandbox]` is in `deploy.toml`. Chromium wants memory: if assistants use the browser add-on, set `memory_mb = 2048` under
 `[sandbox]` in deploy.toml (the backend starts the machines, so it reads `SANDBOX_MEMORY_MB`). If a launched run fails, the run's page
 says why: its "Sandbox" line if the machine couldn't start, its status if the harness
-stopped with an error (`fly logs -a open-studio-sandbox-cw` has the whole output).
+stopped, and its log what it did up to then (`fly logs -a open-studio-sandbox-cw` has the same).
 
 Put the app's name and that token in `deploy.toml` (`[sandbox]`). The model
 key stays a Fly secret on the sandbox app, which Fly gives each machine, so
