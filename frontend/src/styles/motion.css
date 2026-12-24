@@ -104,15 +104,10 @@ main {
 
 /* A whole view on its way (components/LoadingMark.tsx): the large mark,
    centred in the space the view will fill. */
-/* It holds the rest of the screen while its view loads, so the footer waits
-   below the first screen instead of sitting in view and jumping away when
-   the view arrives (on a phone that jump moved most of the screen). */
 .loading-mark {
   display: flex;
   justify-content: center;
-  align-items: flex-start;
   padding: calc(6 * var(--line)) 0;
-  min-height: calc(round(down, 100vh, var(--grid-square)) - var(--header-height));
 }
 
 @media (max-width: 720px) {

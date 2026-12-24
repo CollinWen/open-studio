@@ -219,10 +219,15 @@
   flex-direction: column;
 }
 
-/* Half a line under the header's rule before the page begins. */
+/* Half a line under the header's rule before the page begins. The page body
+   is always at least the rest of the first screen, so the footer starts below
+   it whether the page is loading or loaded: it never sits in view while a
+   view loads and then jumps away when the view arrives (on a phone that jump
+   moved most of the screen), nor rises into view when a short one does. */
 main {
   flex: 1 0 auto;
   padding-top: calc(var(--line) / 2);
+  min-height: calc(round(down, 100vh, var(--grid-square)) - var(--header-height));
 }
 
 /* Graph paper: squares half a line on a side under every page, scrolling
