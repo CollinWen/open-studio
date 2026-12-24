@@ -6,7 +6,9 @@ started on Fly; and the guards hold: no trigger, a paused assistant, the writer
 itself, someone the trigger doesn't listen to, the wrong tags, one live
 triggered run at a time, a daily cap, a hand-off depth limit, and nothing
 without a launcher. The run clock fires due schedules once and stops the
-sandboxes of runs that ran out. Fly is never called: it's replaced.
+sandboxes of runs that ran out. Asking whose run a comment or a new entry
+would start answers by the same rules and starts nothing. Fly is never called:
+it's replaced.
 """
 
 import uuid
@@ -14,8 +16,10 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlmodel import Session
 
 from app.config import settings
+from app.database import engine
 from app.features.runs import run_clock, trigger_firing
 from app.integrations import fly_machines
 from conftest import OWNER_HEADERS
@@ -191,3 +195,15 @@ def test_start_now_without_a_launcher_says_so(client, monkeypatch):
     _, _, (helper, _) = _team(client)
     kit = client.post("/api/runs", json={"assistant": helper, "boards": ["*"], "launch": True}, headers=OWNER_HEADERS).json()
     assert kit["run"]["launched_on"].startswith("failed: no launcher")
+
+
+def test_asking_whose_run_would_start_starts_nothing(client):
+    board, (asker, _), (helper, _) = _team(client, {"kind": "mention"}, {"kind": "entry", "tags": ["kiln"]})
+    with Session(engine) as db:
+        assert trigger_firing.would_start_for_comment(db, [helper], "owner", board) == [helper]
+        assert trigger_firing.would_start_for_comment(db, [helper], helper, board) == []
+        assert trigger_firing.would_start_for_entry(db, board, ["kiln"], "owner") == [helper]
+        assert trigger_firing.would_start_for_entry(db, board, ["bread"], "owner") == []
+        # Tags not suggested yet might be any, so a tagged trigger counts as matching.
+        assert trigger_firing.would_start_for_entry(db, board, [], "owner") == [helper]
+    assert _triggered(client, helper) == [] and started == []

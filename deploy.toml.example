@@ -37,6 +37,15 @@ app_id = ""                      # the app's page on GitHub → App ID
 private_key = """
 """
 
+[linq]
+# Optional: texting the studio. Its own phone line on Linq (iMessage, RCS, SMS); you link your
+# phone on the studio's settings page, then text the line to use the studio as yourself.
+# In Linq, subscribe a webhook to message.received and reaction.added (a thumbs-up approves) at
+# https://<your api>/api/texting/webhook?version=2026-02-03 and copy its signing secret here.
+api_key = ""                     # Linq dashboard → API key
+phone_number = ""                # the studio's line, e.g. "+15551234567"
+webhook_secret = ""              # the webhook subscription's signing secret (whsec_...)
+
 [sandbox]
 # Optional: the launcher. A trigger (a mention, a new entry, a schedule) or "start a run" on
 # the studio page, starts a Fly machine from the sandbox/ image in this app (see sandbox/README.md).
