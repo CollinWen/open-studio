@@ -4,9 +4,10 @@
  *
  *   waiting on you   the newest questions nobody has answered, each
  *                    answerable right here (all: comments)
- *   working now      the runs still live, with what each says it's doing
+ *   going now        the runs working, with what each says it's doing
  *   ended quietly    runs that ended in the last week without a summary
- *                    (ran out, or finished saying nothing): worth a look
+ *                    (ran out, stopped early, or finished saying nothing):
+ *                    worth a look
  *
  * Built from what the studio already loads (the runs, the waiting count)
  * plus the newest few open questions, asked for alone; the studio mark holds
@@ -21,9 +22,10 @@ import { LabelRow } from "../../components/LabelRow";
 import { LoadingMark } from "../../components/LoadingMark";
 import { PageSection } from "../../components/PageSection";
 import type { Comment } from "../../types/comment";
+import type { Assistant } from "../../types/assistant";
 import type { Run } from "../../types/run";
+import { isGoing, lastMoment, runPhase } from "../entries/runPhase";
 import { CommentList } from "./CommentList";
-import { isLive } from "./describeRunState";
 import { RunList } from "./RunList";
 
 // How many of each it shows; the rest are a link away.
@@ -33,12 +35,13 @@ const QUIET_DAYS = 7;
 
 interface Props {
   runs: Run[];
+  assistants: Assistant[];
   waiting: number | null;
   /** Called after a question is answered here. */
   onAnswered: () => void;
 }
 
-export function StudioNow({ runs, waiting, onAnswered }: Props) {
+export function StudioNow({ runs, assistants, waiting, onAnswered }: Props) {
   const [questions, setQuestions] = useState<Comment[] | null>(null);
 
   useEffect(() => {
@@ -47,9 +50,9 @@ export function StudioNow({ runs, waiting, onAnswered }: Props) {
       .catch(() => setQuestions([]));
   }, []);
 
-  const live = runs.filter(isLive);
+  const going = runs.filter(isGoing);
   const since = Date.now() - QUIET_DAYS * 24 * 60 * 60 * 1000;
-  const quiet = runs.filter((run) => !isLive(run) && !run.summary.trim() && Date.parse(endedAt(run)) >= since);
+  const quiet = runs.filter((run) => !isGoing(run) && runPhase(run) !== "quiet" && !run.summary.trim() && Date.parse(lastMoment(run)) >= since);
 
   // The studio mark holds the screen until the questions are in too, so "now" arrives whole
   // instead of showing short and then pushing everything (the footer included) down.
@@ -57,7 +60,7 @@ export function StudioNow({ runs, waiting, onAnswered }: Props) {
 
   return (
     <LabelRow wide>
-      <div className="studio-now">
+      <div className="page-sections">
         <PageSection
           id="waiting"
           caption={`Waiting on you (${waiting ?? "…"})`}
@@ -71,18 +74,18 @@ export function StudioNow({ runs, waiting, onAnswered }: Props) {
         </PageSection>
         <PageSection
           id="working"
-          caption={`Working now (${live.length})`}
+          caption={`Going now (${going.length})`}
           actions={
             <Link to="/studio/runs" className="square quiet">
               all runs
             </Link>
           }
         >
-          {live.length ? <RunList runs={live.slice(0, SHOWN)} compact middle="status" /> : <p className="quiet">No run is working.</p>}
+          {going.length ? <RunList runs={going.slice(0, SHOWN)} assistants={assistants} allRuns={runs} compact /> : <p className="quiet">No run is working.</p>}
         </PageSection>
         <PageSection id="quiet" caption={`Ended without a summary this week (${quiet.length})`}>
           {quiet.length ? (
-            <RunList runs={quiet.slice(0, SHOWN)} compact />
+            <RunList runs={quiet.slice(0, SHOWN)} assistants={assistants} allRuns={runs} compact />
           ) : (
             <p className="quiet">Every run this week left a summary.</p>
           )}
@@ -90,9 +93,4 @@ export function StudioNow({ runs, waiting, onAnswered }: Props) {
       </div>
     </LabelRow>
   );
-}
-
-/** When a run that isn't live ended: when it finished, or else when its token ran out. */
-function endedAt(run: Run): string {
-  return run.finished_at ?? run.expires_at;
 }

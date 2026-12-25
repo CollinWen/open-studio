@@ -108,6 +108,12 @@ def send_fly_secrets(config: dict, stage: bool) -> None:
     if github.get("app_id") and github.get("private_key", "").strip():
         settings["GITHUB_APP_ID"] = str(github["app_id"])
         settings["GITHUB_APP_PRIVATE_KEY"] = github["private_key"].strip().replace("\n", "\\n")
+    # Optional: Linq, the studio's phone line, so the owner can text the studio.
+    linq = config.get("linq", {})
+    for key, setting in (("api_key", "LINQ_API_KEY"), ("phone_number", "LINQ_PHONE_NUMBER"),
+                         ("webhook_secret", "LINQ_WEBHOOK_SECRET")):
+        if linq.get(key):
+            settings[setting] = linq[key]
     # Optional: the launcher, which starts sandboxes on Fly for triggered runs and "start a run"
     # (a Fly machine per run, in its own app holding the harness's model key as a Fly secret).
     sandbox = config.get("sandbox", {})

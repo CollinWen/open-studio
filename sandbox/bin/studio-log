@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""
+studio-log: makes a run's output readable and sends it to the run's page in the
+studio while the assistant works.
+
+  start-run.sh:  (the run) | studio-log <run id> <failed file> | tee ...
+
+Reads what the harness prints: Pi's --mode json and Claude Code's stream-json,
+one step per line of JSON, become short lines of words (what it said, each tool
+it used, how that went); anything else passes as it is. Every line is printed
+(the machine's own logs) and sent to POST /api/runs/<id>/log every few seconds,
+with keys blanked. Sending is best effort: a studio that can't be reached never
+stops the run. Pi exits 0 in this mode even when its model failed, so a run that
+ended on an error has the reason written to <failed file> and printed last.
+
+Needs OPEN_STUDIO_TOKEN and OPEN_STUDIO_URL, as start-run.sh does.
+"""
+
+import json
+import os
+import re
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+
+SEND_EVERY_SECONDS = 2
+SEND_AT_MOST = 20_000  # LOG_LINES_MAX_LENGTH in backend/app/features/runs/schemas.py
+HELD_AT_MOST = 200_000
+SAID_LENGTH, RESULT_LENGTH, ARGS_LENGTH = 2000, 300, 300
+
+KEY_SHAPES = re.compile(r"\b(?:sk-|run\.|gh[a-z]_|github_pat_)[A-Za-z0-9_.-]{8,}")
+SECRET_NAMES = re.compile(r"TOKEN|KEY|SECRET|PASSWORD", re.IGNORECASE)
+SECRETS = sorted((v for k, v in os.environ.items() if SECRET_NAMES.search(k) and len(v) >= 8), key=len, reverse=True)
+
+
+def blank_keys(text: str) -> str:
+    for secret in SECRETS:
+        text = text.replace(secret, "[key]")
+    return KEY_SHAPES.sub("[key]", text)
+
+
+def cut(text: str, length: int) -> str:
+    # Blanked before it's cut, so a key at the edge can't leave its first half behind.
+    text = blank_keys(text).strip()
+    return text if len(text) <= length else text[:length] + " …"
+
+
+def one_line(value, length: int) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    return cut(" ".join(text.split()), length)
+
+
+def words_of(content) -> str:
+    """The text in a message's or a tool result's content, whichever shape it's in."""
+    if isinstance(content, str):
+        return content
+    return " ".join(part.get("text", "[picture]" if part.get("type") == "image" else "") for part in content or [] if isinstance(part, dict))
+
+
+class Reader:
+    """Turns each line the harness prints into lines to show."""
+
+    def __init__(self):
+        self.failed = ""
+
+    def read(self, line: str) -> list[str]:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            event = None
+        if not isinstance(event, dict) or "type" not in event:
+            return [cut(line, SAID_LENGTH)] if line.strip() else []
+        kind = event["type"]
+        if kind == "message_end":  # Pi: a whole message
+            return self._pi_message(event.get("message") or {})
+        if kind == "tool_execution_start":
+            return [self._tool(event.get("toolName"), event.get("args"))]
+        if kind == "tool_execution_end":
+            return [self._result(words_of((event.get("result") or {}).get("content")), event.get("isError"))]
+        if kind == "auto_retry_start":
+            return [f"trying again: {one_line(event.get('errorMessage', ''), RESULT_LENGTH)}"]
+        if kind in ("assistant", "user"):  # Claude Code: a whole message
+            return self._claude_message(kind, (event.get("message") or {}).get("content"))
+        if kind == "result":
+            wrong = event.get("is_error")
+            self.failed = one_line(event.get("result") or event.get("subtype") or "error", RESULT_LENGTH) if wrong else ""
+        return []
+
+    def _pi_message(self, message: dict) -> list[str]:
+        if message.get("role") != "assistant":
+            return []
+        # Only the last message counts: Pi tries again by itself after some errors.
+        stopped = message.get("stopReason")
+        self.failed = ""
+        if stopped in ("error", "aborted", "length"):
+            self.failed = one_line(message.get("errorMessage") or f"the model's answer stopped: {stopped}", RESULT_LENGTH)
+        return self._said(message.get("content"))
+
+    def _claude_message(self, kind: str, content) -> list[str]:
+        if not isinstance(content, list):
+            return []
+        if kind == "assistant":
+            tools = [self._tool(part.get("name"), part.get("input")) for part in content if part.get("type") == "tool_use"]
+            return self._said(content) + tools
+        return [self._result(words_of(part.get("content")), part.get("is_error")) for part in content if part.get("type") == "tool_result"]
+
+    @staticmethod
+    def _said(content) -> list[str]:
+        if isinstance(content, str):
+            content = [{"type": "text", "text": content}]
+        lines = []
+        for part in content or []:
+            if part.get("type") == "text" and part.get("text", "").strip():
+                lines.append(cut(part["text"], SAID_LENGTH))
+            elif part.get("type") == "thinking" and part.get("thinking", "").strip():
+                lines.append(f"(thinking) {one_line(part['thinking'], RESULT_LENGTH)}")
+        return lines
+
+    @staticmethod
+    def _tool(name, args) -> str:
+        # A studio tool by its own name, without its server's.
+        return f"→ {str(name).split('__')[-1]} {one_line(args or '', ARGS_LENGTH)}".rstrip()
+
+    @staticmethod
+    def _result(text: str, wrong) -> str:
+        return f"  {'✗' if wrong else '✓'} {one_line(text, RESULT_LENGTH)}".rstrip()
+
+
+class Sender:
+    """Sends lines to the run's log in the background, a batch every few seconds."""
+
+    def __init__(self, run: str):
+        self.url = f"{os.environ.get('OPEN_STUDIO_URL', '').rstrip('/')}/api/runs/{run}/log"
+        self.waiting = ""
+        self.lock = threading.Lock()
+        self.ended = threading.Event()
+        # No run (the setup was refused) means nowhere to send to.
+        self.stopped = not run
+        self.thread = threading.Thread(target=self._keep_sending, daemon=True)
+        self.thread.start()
+
+    def add(self, line: str) -> None:
+        with self.lock:
+            self.waiting = (self.waiting + line + "\n")[-HELD_AT_MOST:]
+
+    def finish(self) -> None:
+        self.ended.set()
+        self.thread.join(timeout=15)
+
+    def _keep_sending(self) -> None:
+        while not self.stopped:
+            last = self.ended.wait(SEND_EVERY_SECONDS)
+            while self.waiting and not self.stopped and self._send():
+                pass
+            if last:
+                return
+
+    def _send(self) -> bool:
+        with self.lock:
+            batch = self.waiting[:SEND_AT_MOST]
+            self.waiting = self.waiting[SEND_AT_MOST:]
+        request = urllib.request.Request(
+            self.url,
+            data=json.dumps({"text": batch}).encode(),
+            headers={"Authorization": f"Bearer {os.environ.get('OPEN_STUDIO_TOKEN', '')}", "Content-Type": "application/json"},
+        )
+        try:
+            urllib.request.urlopen(request, timeout=10).close()
+            return True
+        except urllib.error.HTTPError as error:
+            # Refused for good (the run is over, or the studio has no logs yet); anything else may pass.
+            if error.code < 500 and error.code != 429:
+                self.stopped = True
+        except OSError:
+            pass
+        if not self.stopped:
+            with self.lock:
+                self.waiting = (batch + self.waiting)[-HELD_AT_MOST:]
+        return False
+
+
+def main() -> None:
+    run, failed_file = sys.argv[1], sys.argv[2]
+    reader, sender = Reader(), Sender(run)
+
+    def show(text: str) -> None:
+        stamped = f"{time.strftime('%H:%M:%S', time.gmtime())} {text}"
+        print(stamped, flush=True)
+        sender.add(stamped)
+
+    # By bytes, split on "\n" only: JSON may hold other line separators.
+    for raw in sys.stdin.buffer:
+        try:
+            for text in reader.read(raw.decode("utf-8", "replace").rstrip("\r\n")):
+                show(text)
+        except Exception as error:  # A line this doesn't understand must never stop the run.
+            show(f"(a line of output couldn't be read: {type(error).__name__})")
+    if reader.failed:
+        show(f"stopped on an error: {reader.failed}")
+        with open(failed_file, "w") as file:
+            file.write(reader.failed)
+    sender.finish()
+
+
+if __name__ == "__main__":
+    main()

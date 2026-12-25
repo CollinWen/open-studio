@@ -54,6 +54,16 @@ def test_the_repositorys_skills_are_in_the_catalog():
     assert {"SKILL.md", "example.html"} <= set(writeup.files)
 
 
+@pytest.mark.parametrize("skill_file", sorted(REPO_SKILLS_DIR.glob("*/SKILL.md")), ids=lambda path: path.parent.name)
+def test_a_skills_description_is_readable_by_every_harness(skill_file):
+    """Pi reads the header as YAML and quietly drops a skill whose description has ": " or " #" in it
+    without quotes round it: the run gets the file, but its assistant is never told of it."""
+    line = next(line for line in skill_file.read_text().splitlines() if line.startswith("description: "))
+    description = line.removeprefix("description: ")
+    quoted = len(description) > 1 and description[0] == description[-1] == '"' and '"' not in description[1:-1]
+    assert quoted or not (": " in description or " #" in description or description[0] in "\"'[{>|*&!%@`")
+
+
 def test_a_skill_needs_a_skill_file_a_valid_name_and_a_description():
     files = {
         "good/SKILL.md": SKILL.replace(b"{name}", b"good").replace(b"{description}", b"Does good things."),

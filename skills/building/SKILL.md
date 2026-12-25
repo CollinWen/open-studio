@@ -1,6 +1,6 @@
 ---
 name: building
-description: Write code for an Open Studio owner, either a first prototype of an idea in a new repository or a feature they asked for in an existing one, as a teammate: scoped, shown working, and reported in the studio. Use on a prototype run, or whenever an Open Studio task asks you to write or change code.
+description: "Write code for an Open Studio owner, either a first prototype of an idea in a new repository or a feature they asked for in an existing one, as a teammate: scoped, shown working, and reported in the studio. Use on a prototype run, or whenever an Open Studio task asks you to write or change code."
 ---
 
 # Building

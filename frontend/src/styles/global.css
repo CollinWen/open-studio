@@ -46,8 +46,8 @@
  * be picked, icons, search), page (the page grid, header, footer, graph
  * paper, section line, control band), board (browsing a board), sketches
  * (/sketch), entry-page, studio (the owner's form and lists), ledger,
- * comments (an entry's thread, the studio's comments, an assistant's and a
- * run's pages), paper-window (the window the entry, assistant
+ * comments (an entry's thread, the studio's comments), assistants (an
+ * assistant's tag and card, what's running, teams, a run's log), paper-window (the window the entry, assistant
  * and token forms open in), motion (arriving,
  * waiting, reduced motion; last, so its reduced-motion rules win).
  */
@@ -62,5 +62,6 @@
 @import "./studio.css";
 @import "./ledger.css";
 @import "./comments.css";
+@import "./assistants.css";
 @import "./paper-window.css";
 @import "./motion.css";

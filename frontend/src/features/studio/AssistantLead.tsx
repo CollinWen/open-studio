@@ -6,12 +6,12 @@
  *                                which puts it under no one
  *   any other                    "lead: off · on"; on, the boards it leads
  *                                (ovals, from its own) and what it may do
- *                                there (ovals, all at first), then the
- *                                assistants it leads; off, which lead (if
- *                                any) should lead it
+ *                                there (ovals, all at first); off, which lead
+ *                                (if any) should lead it
  *
  * Each line is a fact: a small caption over its value.
  *
+ * The assistants it leads are the page's team (AssistantDetail).
  * Used by AssistantSetup. The rules (one lead each, a lead is never led) are
  * the backend's (assistants/lead_rules.py); a refusal shows beside the picks.
  */
@@ -41,7 +41,7 @@ export function AssistantLead({ assistant, assistants, onChanged }: Props) {
   const toggled = (list: string[], one: string) => (list.includes(one) ? list.filter((item) => item !== one) : [...list, one]);
   const pathOf = (one: Assistant) => `/studio/assistants/${one.id}`;
   const lead = assistants.find((one) => one.name === assistant.led_by);
-  const leading = assistants.filter((one) => one.led_by === assistant.name);
+  const leading = assistants.some((one) => one.led_by === assistant.name);
   const leads = assistants.filter((one) => one.lead && one.name !== assistant.name);
 
   if (assistant.led_by) {
@@ -104,20 +104,12 @@ export function AssistantLead({ assistant, assistants, onChanged }: Props) {
               ))}
             </p>
           </div>
-          <div className="fact">
-            <span className="fact-caption">its assistants</span>
-            {leading.length ? (
-              <p className="word-list">
-                {leading.map((one) => (
-                  <Link key={one.id} to={pathOf(one)}>
-                    {one.name}
-                  </Link>
-                ))}
-              </p>
-            ) : (
+          {!leading && (
+            <div className="fact">
+              <span className="fact-caption">its assistants</span>
               <p className="fact-note">None yet: it makes them, or you hand them over on their pages.</p>
-            )}
-          </div>
+            </div>
+          )}
         </>
       ) : (
         leads.length > 0 && (

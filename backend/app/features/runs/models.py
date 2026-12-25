@@ -14,7 +14,7 @@ who started it, where to watch the assistant work (its harness's own session
 link, set by the assistant; owner-only), and the summary it leaves when it
 finishes.
 Entries and comments made during a run carry its id (run_id); its plans are
-its own notes (RunNote, below).
+its own notes (RunNote, below), and what its sandbox printed is its log (RunLog).
 """
 
 import uuid
@@ -62,6 +62,8 @@ class Run(SQLModel, table=True):
     launched_on: str = ""
     # When the assistant first called in on this run's token: until then the run is "starting".
     started_at: datetime | None = None
+    # When its token was last used, noted at most once a minute: whether it's still going.
+    last_called_at: datetime | None = None
     # The assistant's one line on what this run is doing now (reporting-run-status skill).
     status: str = ""
     created_at: datetime = Field(default_factory=_now, index=True)
@@ -92,3 +94,16 @@ class RunNote(SQLModel, table=True):
     type: str = "plan"
     text: str
     created_at: datetime = Field(default_factory=_now, index=True)
+
+
+class RunLog(SQLModel, table=True):
+    """What a run's sandbox printed, the newest part (run_log.py). A table of its own, so listing
+    runs never loads it."""
+
+    __tablename__ = "run_log"
+
+    run_id: str = Field(primary_key=True)
+    text: str = ""
+    # Whether older lines were dropped to keep it short.
+    trimmed: bool = False
+    updated_at: datetime | None = None

@@ -393,10 +393,12 @@ main {
   scroll-margin-top: calc(var(--header-height) + var(--line));
 }
 
+/* Centered, not on the baseline: a caption beside a square button ("remove", "sign out") would
+   otherwise sit a pixel low and push the head off the grid. */
 .page-section-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: var(--gutter);
   margin-bottom: calc(var(--line) / 2);
 }

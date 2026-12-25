@@ -1,6 +1,6 @@
 # The harness image: what every assistant sandbox has before any run starts.
 # Pi, git, gh, Chromium with Playwright, a few tools, and the studio's own
-# commands (bin/: studio-upload, studio-shot, studio-github-token, git's
+# commands (bin/: studio-log, studio-upload, studio-shot, studio-github-token, git's
 # credential helper and a gh wrapper); nothing about a particular run, and no
 # keys. At start, start-run.sh fetches the run's setup from the studio with
 # the run token (skills, studio connection, prompt) and runs it. Which of
@@ -27,7 +27,7 @@ RUN npm install -g playwright@1.66.1 \
 # The studio's own commands, and git asking the studio for a run's GitHub token (github add-on).
 # /usr/local/bin comes first on the PATH, so its gh (the wrapper) runs before /usr/bin/gh.
 COPY bin/ /usr/local/bin/
-RUN chmod 755 /usr/local/bin/studio-upload /usr/local/bin/studio-shot /usr/local/bin/studio-github-token \
+RUN chmod 755 /usr/local/bin/studio-log /usr/local/bin/studio-upload /usr/local/bin/studio-shot /usr/local/bin/studio-github-token \
       /usr/local/bin/git-credential-open-studio /usr/local/bin/gh \
   && git config --system credential.https://github.com.helper /usr/local/bin/git-credential-open-studio \
   && git config --system credential.https://github.com.useHttpPath true

@@ -41,6 +41,7 @@ from app.features.runs.routes import router as runs_router
 from app.features.search.routes import router as search_router
 from app.features.skills.routes import router as skills_router
 from app.features.tags.routes import router as tags_router
+from app.features.texting.routes import router as texting_router
 
 
 
@@ -85,6 +86,7 @@ app.include_router(skills_router, prefix="/api")
 app.include_router(addons_router, prefix="/api")
 app.include_router(addon_tools_router, prefix="/api")
 app.include_router(model_settings_router, prefix="/api")
+app.include_router(texting_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 mount_assistant_server(app)
 

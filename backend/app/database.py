@@ -48,6 +48,7 @@ def create_tables() -> None:
     from app.features.model_settings import models as model_setting_models  # noqa: F401
     from app.features.runs import models as run_models  # noqa: F401
     from app.features.tags import models as tag_models  # noqa: F401
+    from app.features.texting import models as texting_models  # noqa: F401
 
     fresh_database = database_is_empty(engine)
     SQLModel.metadata.create_all(engine)

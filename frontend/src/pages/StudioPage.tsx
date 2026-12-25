@@ -6,7 +6,7 @@
  * The sections, each with its count:
  *
  *   now      ( /studio )          what needs you first: the questions waiting,
- *                                 the runs working now, and this week's runs
+ *                                 the runs going now, and this week's runs
  *                                 that ended without a summary (StudioNow);
  *                                 an old /studio?q= or ?view= link (from when
  *                                 /studio was entries) goes to entries
@@ -20,7 +20,7 @@
  *   add-ons  ( /studio/addons )   what assistants can be given beyond the studio,
  *                                 each defined once: its guide, the account it
  *                                 acts as (connected on Composio's page)
- *   assistants ( /studio/assistants )  every assistant, as rows or cards; add
+ *   assistants ( /studio/assistants )  every assistant, as a tree of teams or cards; add
  *                                 one (/studio/agents, its old address, leads here)
  *     one    ( /studio/assistants/<id> )  its page: start a run, change, pause;
  *                                 now · what it's for · triggers · runs ·
@@ -85,13 +85,13 @@ type Section = (typeof SECTIONS)[number];
 // The lists each section shows (an assistant's or a run's own page: ITEM_LISTS), asked for before the
 // others so a slow connection isn't shared with lists the section doesn't show (useStudioLists).
 const SECTION_LISTS: Record<Section, StudioList[]> = {
-  now: ["runs", "waiting"],
+  now: ["runs", "waiting", "assistants"],
   entries: ["entries"],
   boards: ["boards", "entries"],
   tags: ["tags"],
   addons: ["addons", "assistants"],
   assistants: ["assistants", "boards", "addons", "runs"],
-  runs: ["runs"],
+  runs: ["runs", "assistants"],
   comments: ["waiting"],
   settings: [],
 };
@@ -195,7 +195,7 @@ export function StudioPage() {
                 <p className="quiet">Nothing here: it may have been removed.</p>
               </LabelRow>
             )}
-            {section === "now" && runs && <StudioNow runs={runs} waiting={waiting} onAnswered={() => refresh("waiting")} />}
+            {section === "now" && runs && <StudioNow runs={runs} assistants={assistants ?? []} waiting={waiting} onAnswered={() => refresh("waiting")} />}
             {section === "entries" && entries && (
               <EntryIndex
                 entries={entries}
@@ -238,6 +238,8 @@ export function StudioPage() {
             {section === "runs" && !item && runs && (
               <RunList
                 runs={runAssistant ? (assistantRuns ?? []) : runs}
+                assistants={assistants ?? []}
+                allRuns={runs}
                 assistant={runAssistant || undefined}
                 query={query}
                 onSearch={search}

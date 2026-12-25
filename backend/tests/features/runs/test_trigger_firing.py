@@ -6,7 +6,9 @@ started on Fly; and the guards hold: no trigger, a paused assistant, the writer
 itself, someone the trigger doesn't listen to, the wrong tags, one live
 triggered run at a time, a daily cap, a hand-off depth limit, and nothing
 without a launcher. The run clock fires due schedules once and stops the
-sandboxes of runs that ran out. Fly is never called: it's replaced.
+sandboxes of runs that ran out. Asking whose run a comment or a new entry
+would start answers by the same rules and starts nothing. Fly is never called:
+it's replaced.
 """
 
 import uuid
@@ -14,9 +16,11 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlmodel import Session
 
 from app.config import settings
-from app.features.runs import run_clock, trigger_firing
+from app.database import engine
+from app.features.runs import launcher, run_clock, trigger_firing
 from app.integrations import fly_machines
 from conftest import OWNER_HEADERS
 
@@ -168,6 +172,20 @@ def test_a_schedule_fires_once_when_due(client):
     assert run["started_by"] == "trigger:schedule" and run["boards"] == ["*"] and "Review the week." in run["task"]
 
 
+def test_a_run_links_to_its_sandbox_on_fly(client, monkeypatch):
+    monkeypatch.setattr(launcher, "settings", replace(settings, sandbox_fly_app="boxes"))
+    _, _, (helper, _) = _team(client)
+    body = {"assistant": helper, "boards": ["*"]}
+    kit = client.post("/api/runs", json={**body, "launch": True}, headers=OWNER_HEADERS).json()
+    url = f"/api/runs/{kit['run']['id']}"
+    assert client.get(url, headers=OWNER_HEADERS).json()["sandbox_page"] == "https://fly.io/apps/boxes/machines/m1"
+    # Its machine is gone once it has ended, so the link goes to the app.
+    client.post(f"{url}/status", json={"text": "sandbox stopped (exit 1): no key"}, headers={"Authorization": f"Bearer {kit['token']}"})
+    assert client.get(url, headers=OWNER_HEADERS).json()["sandbox_page"] == "https://fly.io/apps/boxes"
+    by_hand = client.post("/api/runs", json=body, headers=OWNER_HEADERS).json()
+    assert by_hand["run"]["sandbox_page"] == ""
+
+
 def test_finishing_or_running_out_stops_the_sandbox(client):
     _, _, (helper, _) = _team(client)
     kit = client.post("/api/runs", json={"assistant": helper, "boards": ["*"], "launch": True, "minutes": 30}, headers=OWNER_HEADERS).json()
@@ -191,3 +209,15 @@ def test_start_now_without_a_launcher_says_so(client, monkeypatch):
     _, _, (helper, _) = _team(client)
     kit = client.post("/api/runs", json={"assistant": helper, "boards": ["*"], "launch": True}, headers=OWNER_HEADERS).json()
     assert kit["run"]["launched_on"].startswith("failed: no launcher")
+
+
+def test_asking_whose_run_would_start_starts_nothing(client):
+    board, (asker, _), (helper, _) = _team(client, {"kind": "mention"}, {"kind": "entry", "tags": ["kiln"]})
+    with Session(engine) as db:
+        assert trigger_firing.would_start_for_comment(db, [helper], "owner", board) == [helper]
+        assert trigger_firing.would_start_for_comment(db, [helper], helper, board) == []
+        assert trigger_firing.would_start_for_entry(db, board, ["kiln"], "owner") == [helper]
+        assert trigger_firing.would_start_for_entry(db, board, ["bread"], "owner") == []
+        # Tags not suggested yet might be any, so a tagged trigger counts as matching.
+        assert trigger_firing.would_start_for_entry(db, board, [], "owner") == [helper]
+    assert _triggered(client, helper) == [] and started == []
