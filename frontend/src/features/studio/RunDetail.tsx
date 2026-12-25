@@ -1,7 +1,8 @@
 /**
  * RunDetail ( /studio/runs/<id> ): one run, laid out like an entry's page
  * under its name (StudioPage sets "assistant · when it started" as the intro).
- * The control band links to its log and, when the assistant left one,
+ * The control band opens its log (the studio's copy, shown only when asked for,
+ * at #log), links to its sandbox on Fly, where the logs come from, and, when the assistant left one,
  * to its harness's own session to watch how it worked (the assistant sets that
  * link, so the site it goes to is written beside it), and deletes the run
  * (DeleteChoice: keeping what it added, or deleting that too; a live run is
@@ -11,7 +12,7 @@
  * read: how it stands with what it's doing now or its summary, its task
  * (the owner's note, or what set it off), then the plans it wrote,
  * oldest first, each @mention in them a MentionTag. Under them, its log
- * (RunLogView: what its sandbox printed, following along while it's going), the
+ * (RunLogView) if it's open, the
  * entries it added and its comments (CommentList).
  *
  * Used by StudioPage, which loads the runs; this loads its plans and
@@ -20,7 +21,7 @@
  */
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { fetchComments } from "../../api/commentsApi";
 import { deleteRun, fetchRunNotes } from "../../api/runsApi";
 import { ControlBand } from "../../components/ControlBand";
@@ -55,6 +56,7 @@ interface Props {
 
 export function RunDetail({ run, entries, onDeleted }: Props) {
   const navigate = useNavigate();
+  const logOpen = useLocation().hash === "#log";
   const [notes, setNotes] = useState<RunNote[]>([]);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const assistants = useAssistantDirectory();
@@ -99,9 +101,14 @@ export function RunDetail({ run, entries, onDeleted }: Props) {
         label="Run"
         controls={
           <div className="browse-controls word-list">
-            <a href="#log" className="square quiet">
-              log
-            </a>
+            <Link to={{ hash: logOpen ? "" : "log" }} className="square quiet">
+              {logOpen ? "hide log" : "log"}
+            </Link>
+            {run.sandbox_page && (
+              <a href={run.sandbox_page} target="_blank" rel="noreferrer" className="square quiet">
+                logs on Fly
+              </a>
+            )}
             {run.session_url ? (
               <>
                 <a href={run.session_url} target="_blank" rel="noreferrer" className="square quiet">
@@ -170,9 +177,11 @@ export function RunDetail({ run, entries, onDeleted }: Props) {
           </div>
         </div>
       </LabelRow>
-      <LabelRow rule="single" label="Log">
-        <RunLogView run={run} />
-      </LabelRow>
+      {logOpen && (
+        <LabelRow rule="single" label="Log">
+          <RunLogView run={run} />
+        </LabelRow>
+      )}
       <LabelRow rule="single" label={`Entries it added (${added.length})`}>
         {added.length === 0 && <p className="quiet">None.</p>}
         <div className="related-list">

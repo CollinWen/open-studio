@@ -30,6 +30,8 @@ export interface Run {
   depth: number;
   /** Where its sandbox was started ("fly:<machine id>"), or why it couldn't be ("failed: ..."). */
   launched_on: string;
+  /** Its sandbox on Fly, where its logs are; "" when the studio didn't start one. */
+  sandbox_page: string;
   created_at: string;
   expires_at: string;
   finished_at: string | null;

@@ -89,6 +89,8 @@ class RunOut(BaseModel):
     depth: int
     # Where its sandbox was started ("fly:<machine id>"), or why it couldn't be ("failed: ...").
     launched_on: str
+    # Its sandbox on Fly, where its logs are; empty when the studio didn't start one.
+    sandbox_page: str
     created_at: datetime
     expires_at: datetime
     finished_at: datetime | None
