@@ -2,14 +2,12 @@
  * AssistantManager: the studio's "assistants". The control band holds a search
  * (name, id, status, what it's for, boards), rows or grid
  * (StudioViewChoice), "add assistant" and "assistants.yaml" (every assistant's setup as
- * one file to download, no tokens). Below, every assistant, as rows of a Ledger
- * (its glyph, name and id, marked "lead" or "led by" whom, with what it's for, what it's doing now, the boards it's
- * signed on to, when it was last seen) or, with ?view=grid, cards
+ * one file to download, no tokens). Below, every assistant as a tree of teams
+ * (AssistantRows: each lead over those it leads, with who's running and on
+ * what) or, with ?view=grid, cards
  * (AssistantCard). Each opens the assistant's own page (/studio/assistants/<id>,
  * AssistantDetail), where it's changed, paused, issued tokens and its runs and
- * comments are. A paused assistant fades. In the rows, each active assistant
- * has "start a run" at the row's far end, which opens the start-a-run window
- * right here (?issue=<name>, AssistantWindows) without opening its page.
+ * comments are. A paused assistant fades.
  *
  * Adding an assistant opens AssistantForm in a window (?add-assistant, AssistantWindows).
  * Used by StudioPage, which loads the assistants, boards and add-ons.
@@ -20,17 +18,14 @@ import { fetchAssistantsYaml } from "../../api/assistantsApi";
 import { ControlBand } from "../../components/ControlBand";
 import { Icon } from "../../components/Icon";
 import { LabelRow } from "../../components/LabelRow";
-import { Ledger } from "../../components/Ledger";
-import { LedgerRow } from "../../components/LedgerRow";
 import type { Addon } from "../../types/addon";
 import type { Assistant } from "../../types/assistant";
 import type { Run } from "../../types/run";
-import { describeAssistantNow } from "./describeAssistantNow";
+import { assistantNow, describePhase } from "../entries/assistantNow";
 import type { Board } from "../../types/entry";
-import { formatTimeAgo } from "../entries/formatTimeAgo";
 import { SearchField } from "../../components/SearchField";
-import { AssistantGlyph } from "../glyphs/AssistantGlyph";
 import { AssistantCard } from "./AssistantCard";
+import { AssistantRows } from "./AssistantRows";
 import { matchesSearch } from "./matchesSearch";
 import { StudioCards } from "./StudioCard";
 import { AssistantWindows } from "./AssistantWindows";
@@ -48,22 +43,16 @@ interface Props {
   onChanged: () => void;
 }
 
-const COLUMNS = [
-  { label: "assistant", span: 3 },
-  { label: "doing now", span: 4 },
-  { label: "boards", span: 2 },
-  { label: "last seen", span: 2 },
-  // Left empty: each row's "start a run" sits over it (LedgerRow's action).
-  { label: "", span: 1 },
-];
-
 export function AssistantManager({ assistants, boards, addons, runs, query, onSearch, onChanged }: Props) {
   const windows = useAssistantWindowParam();
   const view = useStudioView();
   const [message, setMessage] = useState("");
-  const shown = assistants.filter((assistant) =>
-    matchesSearch(query, assistant.name, assistant.id, describeAssistantNow(assistant, runs), assistant.description, assistant.boards.join(" ")),
-  );
+  const shown = assistants.filter((assistant) => {
+    const now = assistantNow(assistant, runs);
+    return matchesSearch(
+      query, assistant.name, assistant.id, describePhase(now), now.line, assistant.description, assistant.boards.join(" "), assistant.led_by,
+    );
+  });
 
   const downloadYaml = () =>
     fetchAssistantsYaml()
@@ -99,34 +88,7 @@ export function AssistantManager({ assistants, boards, addons, runs, query, onSe
           </StudioCards>
         )}
         {view === "rows" && shown.length > 0 && (
-          <Ledger columns={COLUMNS}>
-            {shown.map((assistant) => (
-              <LedgerRow
-                key={assistant.id}
-                to={`/studio/assistants/${assistant.id}`}
-                className={assistant.active ? undefined : "is-faded"}
-                cells={[
-                  <>
-                    <AssistantGlyph assistant={assistant} assistants={assistants} pixels={20} className="is-inline" />
-                    {assistant.name} <span className="quiet">{assistant.id}</span>
-                    {assistant.lead && <span className="entry-mark"> lead</span>}
-                    {assistant.led_by && <span className="quiet"> · led by {assistant.led_by}</span>}
-                  </>,
-                  describeAssistantNow(assistant, runs),
-                  <span className="quiet">{assistant.boards.join(", ") || "none yet"}</span>,
-                  <span className="quiet">{assistant.last_seen_at ? formatTimeAgo(assistant.last_seen_at) : "never seen"}</span>,
-                  null,
-                ]}
-                action={
-                  assistant.active && (
-                    <button type="button" className="square quiet" onClick={() => windows.openTokenIssue(assistant.name)}>
-                      start a run
-                    </button>
-                  )
-                }
-              />
-            ))}
-          </Ledger>
+          <AssistantRows shown={shown} assistants={assistants} runs={runs} onStartRun={windows.openTokenIssue} />
         )}
       </LabelRow>
       <AssistantWindows assistants={assistants} boards={boards} addons={addons} onChanged={onChanged} />

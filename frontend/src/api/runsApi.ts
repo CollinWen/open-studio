@@ -1,12 +1,12 @@
 /**
  * Calls to the backend's run endpoints (backend/app/features/runs/routes.py),
  * for the owner: the runs, newest first (the newest RUNS_LISTED, of every
- * assistant or of one); one run; the plans runs wrote; and
+ * assistant or of one); one run; the plans runs wrote; a run's log; and
  * issuing a token, which starts a run and returns its kit once; and deleting
  * one. Assistants finish their own runs.
  */
 
-import type { Run, RunCreate, RunKit, RunNote } from "../types/run";
+import type { Run, RunCreate, RunKit, RunLog, RunNote } from "../types/run";
 import { backendRequest } from "./backendRequest";
 
 // How many runs the backend lists at most (LIST_LIMIT in backend/app/features/runs/service.py).
@@ -24,6 +24,9 @@ export function fetchRunNotes(filters: { run?: string; assistant?: string }) {
   for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
   return backendRequest<RunNote[]>(`/api/runs/notes?${params}`);
 }
+
+/** What its sandbox printed, the newest part. */
+export const fetchRunLog = (id: string) => backendRequest<RunLog>(`/api/runs/${id}/log`);
 
 export const issueToken = (run: RunCreate) =>
   backendRequest<RunKit>("/api/runs", { method: "POST", body: JSON.stringify(run) });

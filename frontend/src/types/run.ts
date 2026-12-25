@@ -30,6 +30,8 @@ export interface Run {
   depth: number;
   /** Where its sandbox was started ("fly:<machine id>"), or why it couldn't be ("failed: ..."). */
   launched_on: string;
+  /** Its sandbox on Fly, where its logs are; "" when the studio didn't start one. */
+  sandbox_page: string;
   created_at: string;
   expires_at: string;
   finished_at: string | null;
@@ -48,8 +50,10 @@ export interface Run {
   /** How many plans and comments it wrote. */
   plans: number;
   comments: number;
-  /** When it last did anything: started, wrote, added or finished. */
+  /** When it last did anything: called the studio (to the minute), wrote, added or finished. */
   last_active_at: string;
+  /** When its sandbox last sent something to its log; null when it has none. */
+  logged_at: string | null;
 }
 
 /** One line of a run's own record: a plan (older ones may be a thought, finding or question about no entry). */
@@ -61,6 +65,14 @@ export interface RunNote {
   type: string;
   text: string;
   created_at: string;
+}
+
+/** What a run's sandbox printed, the newest part (backend: runs/run_log.py). */
+export interface RunLog {
+  text: string;
+  /** Whether older lines were dropped. */
+  trimmed: boolean;
+  updated_at: string | null;
 }
 
 /** What the owner sends to issue a token. */

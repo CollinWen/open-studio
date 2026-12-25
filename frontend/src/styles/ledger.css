@@ -60,6 +60,41 @@
   opacity: 0.6;
 }
 
+/* A tall row holds a few lines to a cell (assistants, runs), with room
+   above and below (--row-room). Its cells wrap, and may hold links of their
+   own: the row's own link lies over the whole row, those over it. */
+.ledger-row.is-tall {
+  --row-room: calc(var(--line) / 2);
+  position: relative;
+  padding: var(--row-room) 0;
+}
+
+.ledger-row.is-tall.is-link .ledger-cell {
+  white-space: normal;
+  overflow: visible;
+}
+
+.ledger-row-open {
+  position: absolute;
+  inset: 0;
+}
+
+.ledger-row.is-tall .ledger-cell a,
+.ledger-row.is-tall .ledger-cell button {
+  position: relative;
+  z-index: 1;
+}
+
+/* Running words in a tall row, cut after three lines so rows stay close in height. */
+.cell-lines {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: var(--measure);
+  overflow-wrap: anywhere;
+}
+
 /* A link inside a cell (an entry a comment is on, a run) reads as the
    words around it, underlined only when pointed at, as everywhere else. */
 .ledger-cell a.is-underlined:not(:hover) {
@@ -83,21 +118,6 @@
 
 .ledger input:focus {
   box-shadow: var(--underline);
-}
-
-/* A word that acts on a row without opening it (LedgerRow's action): at the
-   row's far end, on the line of its first words, over the last column, which
-   the list leaves empty for it. It sits beside the row's link, not in it. */
-.ledger-row-with-action {
-  position: relative;
-}
-
-.ledger-row-action {
-  position: absolute;
-  top: calc(var(--line) / 4);
-  right: 0;
-  font-size: var(--size-small);
-  line-height: var(--line);
 }
 
 /* On phones the cells stack and the column names go. */

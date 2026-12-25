@@ -31,6 +31,9 @@ Run endpoints:
                                to a site in SESSION_LINK_SITES)
   POST /api/runs/{id}/finish   end it with a summary; its token stops working
                                (the owner, or the run's assistant)
+  POST /api/runs/{id}/log      what its sandbox printed since last time, added to its log
+                               (the run's assistant, while it's live)
+  GET  /api/runs/{id}/log      its log, the newest part (owner only; run_log.py)
   DELETE /api/runs/{id}?with_what_it_added=false
                                delete it and its record, finishing it first if it's live;
                                what it added stays unless asked (owner only; run_removal.py)
@@ -49,10 +52,10 @@ from sqlmodel import Session
 from app.auth.owner_auth import require_owner
 from app.auth.viewer import Viewer, current_viewer
 from app.database import get_db
-from app.features.runs import run_notes, run_removal, service
+from app.features.runs import run_log, run_notes, run_removal, service
 from app.features.runs.models import Run
 from app.features.runs.sandbox_script import write_refusal_script, write_sandbox_script
-from app.features.runs.schemas import HarnessName, RunCreate, RunFinish, RunKit, RunOut, PlanCreate, RunNoteOut, RunSession, RunStatus, SandboxSetup
+from app.features.runs.schemas import HarnessName, RunCreate, RunFinish, RunKit, RunLogLines, RunLogOut, RunOut, PlanCreate, RunNoteOut, RunSession, RunStatus, SandboxSetup
 from app.features.skills.service import SkillsUnavailableError, UnknownSkillsError
 
 router = APIRouter(prefix="/runs", tags=["runs"])
@@ -198,6 +201,21 @@ def set_run_status(run_id: str, data: RunStatus, viewer: Viewer = Depends(curren
     if not service.is_live(run):
         raise HTTPException(status_code=409, detail="This run is over")
     return service.describe_run(db, service.set_run_status(db, run, data.text))
+
+
+@router.post("/{run_id}/log", status_code=204)
+def add_to_run_log(run_id: str, data: RunLogLines, viewer: Viewer = Depends(current_viewer), db: Session = Depends(get_db)):
+    run = _visible(run_id, viewer, db)
+    if not service.is_live(run):
+        raise HTTPException(status_code=409, detail="This run is over")
+    run_log.append_to_log(db, run.id, data.text)
+
+
+@router.get("/{run_id}/log", response_model=RunLogOut, dependencies=[Depends(require_owner)])
+def get_run_log(run_id: str, db: Session = Depends(get_db)):
+    if service.get_run(db, run_id) is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    return run_log.read_log(db, run_id).model_dump()
 
 
 @router.post("/{run_id}/finish", response_model=RunOut)

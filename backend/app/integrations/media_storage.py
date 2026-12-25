@@ -19,7 +19,8 @@ import boto3
 
 from app.config import settings
 
-ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".mp4", ".webm"}
+# .mov is the iPhone camera's own video format (Safari plays it; other browsers play the common H.264 kind).
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".mp4", ".webm", ".mov"}
 WRITEUP_EXTENSION = ".html"
 # A stored file never changes (each save gets a new name), so it can be cached as long as browsers allow.
 CACHE_FOREVER = "public, max-age=31536000, immutable"

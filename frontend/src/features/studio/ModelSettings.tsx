@@ -1,9 +1,10 @@
 /**
- * ModelSettings: the settings page's models, one fact per job that uses a
- * model on OpenRouter (tags, skills, pictures, embeddings, runs): a caption, what the
- * job does, and a field to pick its model from OpenRouter's list (common ones
- * first), saved when you pick one, press enter or click away. Emptying the
- * field puts the job back on its default.
+ * ModelSettings: the settings page's "Models" section, one row per job that
+ * uses a model on OpenRouter (tags, skills, pictures, embeddings, runs,
+ * texting, voice): its name, a field to pick its model from OpenRouter's list (common
+ * ones first), and what the job does. A pick is saved when you choose one,
+ * press enter or click away; emptying the field puts the job back on its
+ * default. When OpenRouter's list can't be read, the section says so once.
  *
  * Used by StudioSettings. The jobs and their lists come from the backend
  * (features/model_settings/).
@@ -12,6 +13,7 @@
 import { useEffect, useState } from "react";
 import { fetchModelJobs, pickModel } from "../../api/modelSettingsApi";
 import { LoadingWord } from "../../components/LoadingWord";
+import { PageSection } from "../../components/PageSection";
 import type { ModelJob } from "../../types/modelSetting";
 
 export function ModelSettings() {
@@ -24,20 +26,15 @@ export function ModelSettings() {
       .catch((error) => setProblem(error instanceof Error ? error.message : String(error)));
   }, []);
 
-  // Each fact is a <div> in the settings' <dl>, so waiting and problems are too.
-  if (problem || !jobs)
-    return (
-      <div>
-        <dt>Models</dt>
-        <dd className="quiet">{problem || <LoadingWord />}</dd>
-      </div>
-    );
   return (
-    <>
-      {jobs.map((job) => (
-        <ModelJobField key={job.job} job={job} />
-      ))}
-    </>
+    <PageSection caption="Models">
+      <p className="setting-note">
+        {problem ||
+          (jobs ? "The model on OpenRouter each job uses. Leave a field empty for its default." : <LoadingWord />)}
+        {jobs?.some((job) => !job.live) && " OpenRouter's list couldn't be read, so only common models are offered."}
+      </p>
+      {jobs?.map((job) => <ModelJobField key={job.job} job={job} />)}
+    </PageSection>
   );
 }
 
@@ -64,13 +61,16 @@ function ModelJobField({ job: first }: { job: ModelJob }) {
 
   const fallback = job.default_model || "the sandbox's own";
   return (
-    <div>
-      <dt>{job.job} model</dt>
-      <dd className="model-setting">
+    <div className="setting-row">
+      <label className="setting-name" htmlFor={`${listId}-field`}>
+        {job.job}
+      </label>
+      <div className="setting-field">
         <input
+          id={`${listId}-field`}
           list={listId}
           value={model}
-          placeholder={`default: ${fallback}`}
+          placeholder={fallback}
           aria-label={`${job.job} model`}
           onChange={(event) => {
             setModel(event.target.value);
@@ -90,13 +90,12 @@ function ModelJobField({ job: first }: { job: ModelJob }) {
             </option>
           ))}
         </datalist>
-        <span className="quiet">
-          {job.explains}
-          {!job.live && " (Common models only: OpenRouter's list couldn't be read.)"}
-          {status && " "}
-          {status === SAVING ? <LoadingWord>{status}</LoadingWord> : status}
-        </span>
-      </dd>
+      </div>
+      <p className="setting-about">
+        {job.explains}
+        {status && " "}
+        {status === SAVING ? <LoadingWord>{status}</LoadingWord> : status}
+      </p>
     </div>
   );
 }

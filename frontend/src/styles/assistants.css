@@ -1,0 +1,276 @@
+/*
+ * Assistants: how an assistant and its runs look wherever they're named
+ * (features/entries/AssistantTag, AssistantPeek, RunStateMark), the thin
+ * lines that join a team in the assistants list (features/studio/AssistantRows),
+ * and a run's log (RunLogView).
+ *
+ * "Running" always looks the same: the accent, breathing slowly, as a wash
+ * behind a name and a small square beside a word. Everything at rest is ink.
+ *
+ * Part of global.css. An assistant's glyph and page are in studio.css.
+ */
+
+/* ---- Running: a wash behind a name ---- */
+
+/* Drawn behind the words and past their ends, so it takes no room. Only its
+   opacity moves, slowly, so it's seen in passing and never pulls the eye. */
+.is-running.assistant-tag-name,
+.is-running.mention-tag,
+.is-running.comment-author {
+  position: relative;
+  z-index: 0;
+}
+
+.is-running.assistant-tag-name::before,
+.is-running.mention-tag::before,
+.is-running.comment-author::before {
+  content: "";
+  position: absolute;
+  inset: 0 -0.3em;
+  z-index: -1;
+  background: var(--accent-wash);
+  animation: breathe var(--motion-breath) ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* ---- A phase: a small square and its word (RunStateMark) ---- */
+
+.run-state {
+  white-space: nowrap;
+}
+
+.run-state-square {
+  display: inline-block;
+  width: var(--dot-small);
+  height: var(--dot-small);
+  margin-right: 0.5em;
+  vertical-align: 0.1em;
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+
+.run-state.is-running,
+.run-state.is-starting {
+  color: var(--accent);
+}
+
+.is-running > .run-state-square {
+  background: var(--accent);
+  animation: breathe var(--motion-breath) ease-in-out infinite alternate;
+}
+
+.is-starting > .run-state-square {
+  outline-color: var(--accent);
+}
+
+/* Ended badly: full ink, against the soft ink of those at rest. */
+.is-wrong > .run-state-square {
+  background: var(--ink);
+}
+
+.run-state.is-resting {
+  color: var(--ink-soft);
+}
+
+.is-resting > .run-state-square {
+  outline-color: var(--ink-soft);
+}
+
+/* ---- An assistant by its glyph and name (AssistantTag) ---- */
+
+.assistant-tag {
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.assistant-tag-link {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  gap: var(--grid-square);
+}
+
+.assistant-tag-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Two lines high: the glyph hangs left of the name and a quiet line under it. */
+.assistant-tag.is-large {
+  display: block;
+  min-height: calc(2 * var(--line));
+  padding-left: calc(2 * var(--line) + var(--grid-square));
+}
+
+.assistant-tag.is-large .assistant-glyph {
+  position: absolute;
+  left: calc(-2 * var(--line) - var(--grid-square));
+  top: 0;
+  width: calc(2 * var(--line));
+  height: calc(2 * var(--line));
+}
+
+.assistant-tag-under {
+  display: block;
+}
+
+.comment-author:not(:hover) {
+  text-decoration: none;
+}
+
+/* Who that is, on hover: a small framed card of paper, placed on the
+   screen beside the words (AssistantPeek sets top or bottom, and left). Its
+   frame is drawn inside its edge and its words sit one square in, so it
+   stays whole squares like a card. */
+.assistant-peek {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: var(--grid-square);
+  width: var(--peek-width);
+  padding: var(--grid-square);
+  background: var(--paper);
+  outline: var(--rule);
+  outline-offset: -1px;
+  font-size: var(--size-small);
+  line-height: var(--leading-small);
+  color: var(--ink);
+  pointer-events: none;
+  animation: backdrop-fade var(--motion-quick) var(--ease-enter) both;
+}
+
+.assistant-peek-head {
+  display: flex;
+  gap: var(--grid-square);
+}
+
+.assistant-peek-name {
+  display: block;
+}
+
+.assistant-peek-text.is-about {
+  color: var(--ink-soft);
+}
+
+.assistant-peek-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---- A team, as a tree (AssistantRows) ----
+   Each step in is a glyph and a half, so a line down from the middle of a
+   lead's glyph reaches the left of its team's. The lines are placed against
+   the whole row (.ledger-row.is-tall), so they join from row to row. */
+.ledger-row {
+  --team-step: calc(3 * var(--line));
+}
+
+.team-place {
+  display: block;
+  padding-left: calc(var(--depth) * var(--team-step));
+}
+
+.team-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--step) * var(--team-step) + var(--line));
+  width: 1px;
+  background: var(--ink-faint);
+}
+
+/* A teammate's own line turns in to its glyph's middle; the last one's stops there. */
+.team-line.is-branch::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--row-room) + var(--line));
+  left: 0;
+  width: calc(var(--team-step) - var(--line) - var(--grid-square) / 2);
+  height: 1px;
+  background: var(--ink-faint);
+}
+
+.team-line.is-branch.is-last {
+  bottom: auto;
+  height: calc(var(--row-room) + var(--line));
+}
+
+/* From under a lead's glyph down to its team. */
+.team-line.is-below {
+  top: calc(var(--row-room) + 2 * var(--line));
+}
+
+/* A team reads as one block: no hairline between a lead and those it leads. */
+.ledger-row.is-tall.is-in-team {
+  background: none;
+}
+
+.ledger-row.is-tall.is-in-team.is-link:hover {
+  background: var(--ink-hover);
+}
+
+/* A paused one fades, but not the lines that join its team through it. */
+.ledger-row.is-tall.is-faded,
+.ledger-row.is-tall.is-faded:hover {
+  opacity: 1;
+}
+
+.ledger-row.is-tall.is-faded .assistant-tag,
+.ledger-row.is-tall.is-faded .ledger-cell + .ledger-cell {
+  opacity: 0.4;
+}
+
+/* On a phone a tall row's cells stack under the name, not the glyph, so a
+   team's lines run clear of the words, and a run's facts share a line. */
+@media (max-width: 720px) {
+  .ledger-row {
+    --team-step: calc(2 * var(--line) + var(--grid-square));
+  }
+
+  .ledger-row.is-tall:has(.assistant-tag.is-large) .ledger-cell + .ledger-cell {
+    padding-left: calc(var(--depth, 0) * var(--team-step) + 2 * var(--line) + var(--grid-square));
+  }
+
+  .run-fact.ledger-note {
+    display: inline;
+    margin-right: 0.6em;
+  }
+
+  .run-state + .run-fact {
+    margin-left: 0.6em;
+  }
+}
+
+/* ---- A run's log (RunLogView) ----
+   Small words in the one typeface, wrapped, in a box that scrolls on its own. */
+.run-log {
+  margin: calc(var(--line) / 2) 0 0;
+  max-height: calc(24 * var(--line));
+  overflow: auto;
+  font-family: var(--font);
+  font-size: var(--size-small);
+  line-height: var(--leading-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Linked to as #log, it lands under the running head, with its caption in view. */
+.run-log-view {
+  scroll-margin-top: calc(var(--header-height) + 2 * var(--line));
+}
+
+.run-log-view > p {
+  margin: 0;
+}

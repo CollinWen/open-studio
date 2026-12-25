@@ -43,7 +43,7 @@ from app.features.boards import service as boards_service
 from app.features.comments import service as comments_service
 from app.features.entries import service as entries_service
 from app.features.model_settings.current_models import model_for
-from app.features.runs import launcher, run_notes
+from app.features.runs import launcher, run_log, run_notes
 from app.features.runs.models import Run
 from app.features.runs.run_kit import build_kit, build_prompt, run_addon_names, run_skill_names
 from app.features.runs.sandbox_setup import build_sandbox_setup
@@ -219,12 +219,15 @@ def describe_run(db: Session, run: Run) -> RunOut:
 
 def describe_runs(db: Session, runs: list[Run]) -> list[RunOut]:
     """Each run's record with what it did (plans, comments, entries added), counted for all of them
-    at once: three queries however many runs there are."""
+    at once: four queries however many runs there are."""
     ids = [run.id for run in runs]
     plans = run_notes.describe_runs_notes(db, ids)
     comments = comments_service.describe_runs_comments(db, ids)
     added = entries_service.list_entries_added_in_runs(db, ids)
-    return [_describe(run, plans.get(run.id), comments.get(run.id), added.get(run.id, [])) for run in runs]
+    logged = run_log.last_logged(db, ids)
+    return [
+        _describe(run, plans.get(run.id), comments.get(run.id), added.get(run.id, []), logged.get(run.id)) for run in runs
+    ]
 
 
 def _describe(
@@ -232,8 +235,9 @@ def _describe(
     plans: run_notes.RunActivity | None,
     comments: comments_service.RunComments | None,
     added: list[tuple[str, datetime]],
+    logged_at: datetime | None,
 ) -> RunOut:
-    moments = [run.created_at, run.finished_at, plans and plans.last_at, comments and comments.last_at]
+    moments = [run.created_at, run.last_called_at, run.finished_at, plans and plans.last_at, comments and comments.last_at]
     moments += [created_at for _, created_at in added[-1:]]
     return RunOut(
         **run.model_dump(),
@@ -243,6 +247,8 @@ def _describe(
         plans=plans.count if plans else 0,
         comments=comments.count if comments else 0,
         last_active_at=max(_aware(moment) for moment in moments if moment is not None),
+        logged_at=logged_at,
+        sandbox_page=launcher.sandbox_page(run, going=is_live(run) and not run.status.startswith("sandbox stopped")),
     )
 
 

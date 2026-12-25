@@ -10,6 +10,9 @@ machine's own Claude settings can add one, and --allowedTools lets them
 (and the studio's tools) run without asking. Which tools each add-on turns
 on is in addons/sandbox_addons.py, shared with Pi.
 
+Where the sandbox keeps a log (OPEN_STUDIO_STREAM set, by sandbox/start-run.sh)
+it prints each step as a line of JSON, which sandbox/bin/studio-log makes readable.
+
 Claude Code's own sign-in or API key stays where the sandbox keeps it. What
 the github add-on can reach is decided by the GitHub credentials the sandbox
 holds, since the code add-on gives a shell that can run git and gh too.
@@ -60,5 +63,6 @@ def start_command(prompt_file: str, mcp_url: str, services: list[str], model: st
     return "\n".join([
         f'mcp_config=$(printf {shlex.quote(template)} "$OPEN_STUDIO_TOKEN")',
         f'exec claude -p "$(cat {shlex.quote(prompt_file)})" --mcp-config "$mcp_config" --strict-mcp-config '
+        "${OPEN_STUDIO_STREAM:+--output-format stream-json --verbose} "
         f"--tools {built_in} --allowedTools {allowed}",
     ])

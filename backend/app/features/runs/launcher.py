@@ -54,6 +54,16 @@ def stop_sandbox(run_id: str) -> None:
         _stop(run_id, machine)
 
 
+def sandbox_page(run: Run, going: bool) -> str:
+    """Where to see this run's sandbox and its logs on Fly: its machine's own page while it's
+    going, then the sandbox app's (a machine is destroyed when it ends, but Fly keeps its logs
+    there for a few days). Empty when the studio didn't start one."""
+    _, started, machine = run.launched_on.partition("fly:")
+    if not started or run.launched_on.startswith("failed") or not settings.sandbox_fly_app:
+        return ""
+    return fly_machines.dashboard_url(settings.sandbox_fly_app, machine if going else "")
+
+
 def _stop(run_id: str, machine: str) -> None:
     try:
         fly_machines.destroy_machine(settings.sandbox_fly_app, machine)

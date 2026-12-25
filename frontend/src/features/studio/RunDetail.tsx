@@ -1,17 +1,19 @@
 /**
  * RunDetail ( /studio/runs/<id> ): one run, laid out like an entry's page
  * under its name (StudioPage sets "assistant · when it started" as the intro).
- * The control band links to its assistant's page and, when the assistant left one,
+ * The control band opens its log (the studio's copy, shown only when asked for,
+ * at #log), links to its sandbox on Fly, where the logs come from, and, when the assistant left one,
  * to its harness's own session to watch how it worked (the assistant sets that
  * link, so the site it goes to is written beside it), and deletes the run
  * (DeleteChoice: keeping what it added, or deleting that too; a live run is
  * stopped first). Then a narrow column
  * of facts (assistant, id, who started it, state, its status while live, when it started and ends,
  * boards, add-ons, and where its sandbox was started) beside a wide one to
- * read: its task (the owner's note, or what set it off), the assistant's summary,
- * then the plans it wrote,
- * oldest first, each @mention in them a MentionTag. Under them, the entries it added and its comments
- * (CommentList).
+ * read: how it stands with what it's doing now or its summary, its task
+ * (the owner's note, or what set it off), then the plans it wrote,
+ * oldest first, each @mention in them a MentionTag. Under them, its log
+ * (RunLogView) if it's open, the
+ * entries it added and its comments (CommentList).
  *
  * Used by StudioPage, which loads the runs; this loads its plans and
  * comments, and names the entries it added (useRunEntries: from the studio's
@@ -19,7 +21,7 @@
  */
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { fetchComments } from "../../api/commentsApi";
 import { deleteRun, fetchRunNotes } from "../../api/runsApi";
 import { ControlBand } from "../../components/ControlBand";
@@ -32,19 +34,17 @@ import { ALL_BOARDS, type Run, type RunNote } from "../../types/run";
 import { formatTimeAgo } from "../entries/formatTimeAgo";
 import { MentionTag } from "../entries/MentionTag";
 import { useAssistantDirectory } from "../entries/useAssistantDirectory";
-import { describeRunState, isLive } from "./describeRunState";
+import { AssistantTag } from "../entries/AssistantTag";
+import { describeRunLength, describeRunMoment, isLive, runPhase } from "../entries/runPhase";
+import { useRunsNow } from "../entries/runsNow";
+import { RunStateMark } from "../entries/RunStateMark";
+import { describeStarter } from "./describeStarter";
 import { formatMoment } from "./formatRunName";
 import { linkSite } from "./linkSite";
 import { CommentList } from "./CommentList";
 import { DeleteChoice } from "./DeleteChoice";
+import { RunLogView } from "./RunLogView";
 import { useRunEntries } from "./useRunEntries";
-
-/** "you", or the trigger that started it and how many hand-offs deep it is. */
-function describeStarter(run: Run) {
-  if (!run.started_by.startsWith("trigger:")) return run.started_by === "owner" ? "you" : run.started_by;
-  const what = { "trigger:entry": "a new entry", "trigger:schedule": "its schedule" }[run.started_by] ?? "a mention";
-  return `${what} (a trigger, hand-off ${run.depth})`;
-}
 
 interface Props {
   run: Run;
@@ -56,10 +56,13 @@ interface Props {
 
 export function RunDetail({ run, entries, onDeleted }: Props) {
   const navigate = useNavigate();
+  const logOpen = useLocation().hash === "#log";
   const [notes, setNotes] = useState<RunNote[]>([]);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const assistants = useAssistantDirectory();
-  const drawMention = (name: string) => <MentionTag name={name} assistants={assistants} />;
+  const runs = useRunsNow({ on: true }) ?? [];
+  const assistant = assistants.find((one) => one.id === run.assistant_id);
+  const drawMention = (name: string) => <MentionTag name={name} assistants={assistants} runs={runs} />;
   const added = useRunEntries(run.added, entries);
 
   useEffect(() => {
@@ -67,7 +70,8 @@ export function RunDetail({ run, entries, onDeleted }: Props) {
     fetchComments({ run: run.id })
       .then(setComments)
       .catch(() => setComments([]));
-  }, [run.id]);
+    // Again when it has written more, while it's going.
+  }, [run.id, run.plans, run.comments]);
 
   const remove = (withWhatItAdded: boolean) => () =>
     deleteRun(run.id, withWhatItAdded).then(() => {
@@ -79,14 +83,13 @@ export function RunDetail({ run, entries, onDeleted }: Props) {
   const facts: [string, ReactNode][] = [
     [
       "Assistant",
-      <Link to={`/studio/assistants/${run.assistant_id}`}>{run.assistant}</Link>,
+      assistant ? <AssistantTag assistant={assistant} assistants={assistants} runs={runs} /> : run.assistant,
     ],
     ["Run", run.id],
-    ["Started by", describeStarter(run)],
-    ["State", describeRunState(run)],
-    ...(isLive(run) ? [["Doing now", run.status || <span className="quiet">no status yet</span>] as [string, ReactNode]] : []),
+    ["Started by", run.depth ? `${describeStarter(run)} (hand-off ${run.depth})` : describeStarter(run)],
     ["Started", formatMoment(run.created_at)],
     [isLive(run) ? "Ends" : "Ended", formatMoment(run.finished_at ?? run.expires_at)],
+    ["Time", describeRunLength(run) || "never started"],
     ["Boards", run.boards[0] === ALL_BOARDS ? "all its assistant's boards" : run.boards.join(", ")],
     ["Add-ons", run.addons.join(", ") || "none"],
     ...(run.launched_on ? [["Sandbox", run.launched_on] as [string, ReactNode]] : []),
@@ -98,9 +101,14 @@ export function RunDetail({ run, entries, onDeleted }: Props) {
         label="Run"
         controls={
           <div className="browse-controls word-list">
-            <Link to={`/studio/assistants/${run.assistant_id}`} className="square quiet">
-              {run.assistant}'s page
+            <Link to={{ hash: logOpen ? "" : "log" }} className="square quiet">
+              {logOpen ? "hide log" : "log"}
             </Link>
+            {run.sandbox_page && (
+              <a href={run.sandbox_page} target="_blank" rel="noreferrer" className="square quiet">
+                logs on Fly
+              </a>
+            )}
             {run.session_url ? (
               <>
                 <a href={run.session_url} target="_blank" rel="noreferrer" className="square quiet">
@@ -138,11 +146,21 @@ export function RunDetail({ run, entries, onDeleted }: Props) {
             </dl>
           </aside>
           <div className="entry-main">
-            {run.task && <PlainText text={run.task} className="detail-lead" renderMention={drawMention} />}
-            {run.summary ? (
-              <PlainText text={run.summary} className="detail-lead" renderMention={drawMention} />
-            ) : (
-              <p className="quiet">No summary yet: the assistant leaves one when it finishes.</p>
+            <div className="fact">
+              <span>
+                <RunStateMark phase={runPhase(run)} /> <span className="quiet">{describeRunMoment(run)}</span>
+              </span>
+              {run.summary || run.status ? (
+                <PlainText text={run.summary || run.status} className="detail-lead" renderMention={drawMention} />
+              ) : (
+                <p className="quiet">{isLive(run) ? "It hasn't said what it's doing yet." : "It left no summary."}</p>
+              )}
+            </div>
+            {run.task && (
+              <div className="fact">
+                <span className="fact-caption">asked</span>
+                <PlainText text={run.task} className="detail-lead" renderMention={drawMention} />
+              </div>
             )}
             {notes.length > 0 && (
               <ol className="comment-thread">
@@ -159,6 +177,11 @@ export function RunDetail({ run, entries, onDeleted }: Props) {
           </div>
         </div>
       </LabelRow>
+      {logOpen && (
+        <LabelRow rule="single" label="Log">
+          <RunLogView run={run} />
+        </LabelRow>
+      )}
       <LabelRow rule="single" label={`Entries it added (${added.length})`}>
         {added.length === 0 && <p className="quiet">None.</p>}
         <div className="related-list">

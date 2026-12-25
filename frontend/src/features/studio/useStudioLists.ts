@@ -18,6 +18,9 @@
  * in the section line fill in just after. `refresh` asks again for one list
  * alone (answering a question changes only the waiting count).
  *
+ * The runs are the exception: they're kept, and asked for again every few
+ * seconds, by entries/runsNow.ts, so what's running is always current.
+ *
  * Used by StudioPage.
  */
 
@@ -27,12 +30,12 @@ import { fetchAssistants } from "../../api/assistantsApi";
 import { fetchBoards } from "../../api/boardsApi";
 import { fetchWaitingCount } from "../../api/commentsApi";
 import { fetchEntries } from "../../api/entriesApi";
-import { fetchRuns } from "../../api/runsApi";
 import { fetchTags } from "../../api/tagsApi";
 import type { Addon } from "../../types/addon";
 import type { Assistant } from "../../types/assistant";
 import type { Board, Entry, Tag } from "../../types/entry";
 import type { Run } from "../../types/run";
+import { askForRuns, forgetRuns, useRunsNow } from "../entries/runsNow";
 import { useOnEntrySaved } from "./entrySavedEvent";
 
 interface StudioLists {
@@ -69,7 +72,7 @@ const FETCHES: { [K in StudioList]: () => Promise<StudioLists[K]> } = {
   tags: fetchTags,
   addons: fetchAddons,
   assistants: fetchAssistants,
-  runs: fetchRuns,
+  runs: askForRuns,
   waiting: fetchWaitingCount,
 };
 const ALL_LISTS = Object.keys(FETCHES) as StudioList[];
@@ -111,11 +114,13 @@ export function useStudioLists(signedIn: boolean, first: StudioList[]) {
       reload();
     } else {
       signIns += 1;
+      forgetRuns();
       kept = NOTHING_YET;
       setLists(NOTHING_YET);
     }
   }, [signedIn, reload]);
   useOnEntrySaved(reload);
 
-  return { ...lists, reload, refresh };
+  // The runs keep themselves fresh, so what's running shows without reloading the page.
+  return { ...lists, runs: useRunsNow({ on: signedIn }), reload, refresh };
 }

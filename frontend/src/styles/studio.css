@@ -146,31 +146,95 @@ button.studio-card {
   }
 }
 
-/* ---- The studio's settings (StudioSettings): a caption over each, a line apart ---- */
-.settings-list {
+/* ---- The studio's settings (StudioSettings) ----
+   Sections (owner, phone, models), each opened by a hairline (PageSection), a
+   line apart. Each setting is one row on the page's 12 columns: its name on
+   1–2, its field on 3–6, what it does on 7–12, quiet, so the names, fields and
+   notes line up down the page. A section's note keeps to columns 1–6, a
+   readable measure. On a phone a row stacks: name, field, note. */
+.settings {
+  display: flex;
+  flex-direction: column;
   gap: var(--line);
 }
 
-/* A job's model (ModelSettings): an underlined field the width of a long one, what the job does under it. */
-.model-setting {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+.setting-note {
+  max-width: 50%;
+  margin: 0 0 calc(var(--line) / 2);
+  line-height: var(--line);
+  color: var(--ink-soft);
 }
 
-.model-setting input {
-  width: var(--field-width-long);
-  max-width: 100%;
+.setting-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  align-items: start;
+  margin: 0;
+}
+
+/* Every part of a row is a whole number of lines tall, whatever size its words. */
+.setting-row > * {
+  line-height: var(--line);
+}
+
+.setting-row + .setting-row {
+  margin-top: calc(var(--line) / 2);
+}
+
+.setting-name {
+  grid-column: 1 / span 2;
+  font-size: var(--size-small);
+  letter-spacing: var(--tracking-small);
+  color: var(--ink-soft);
+}
+
+.setting-field {
+  grid-column: 3 / span 4;
+  display: flex;
+  align-items: start;
+  gap: var(--gutter);
+  min-width: 0;
+}
+
+.setting-field input {
+  flex: 1;
+  min-width: 0;
+  height: var(--line);
+  padding: 0;
   box-shadow: var(--underline-faint);
 }
 
-.model-setting input:focus {
+.setting-field input:focus {
   box-shadow: var(--underline);
 }
 
-/* ---- The studio's "now" (StudioNow): its three sections a line apart ---- */
+.setting-field input::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.6;
+}
 
-.studio-now {
+.setting-about {
+  grid-column: 7 / span 6;
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 720px) {
+  .setting-note {
+    max-width: none;
+  }
+
+  .setting-name,
+  .setting-field,
+  .setting-about {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Page sections stacked, a line apart (StudioNow, the runs' groups) ---- */
+
+.page-sections {
   display: flex;
   flex-direction: column;
   gap: var(--line);
@@ -257,14 +321,6 @@ button.studio-card {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.assistant-glyph.is-inline {
-  display: inline-block;
-  width: var(--line);
-  height: var(--line);
-  vertical-align: top;
-  margin-right: calc(var(--grid-square) / 2);
 }
 
 .assistant-glyph.studio-card-glyph {

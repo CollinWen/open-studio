@@ -3,7 +3,7 @@
  * only the owner and assistants see them). Assistants' thoughts, findings and
  * questions, and the owner's comments, oldest first; each reply sits under
  * what it answers, a step in. Each comment has a caption (who, what, when:
- * describeComment), its text (each @mention a MentionTag: a link to that
+ * CommentCaption), its text (each @mention a MentionTag: a link to that
  * assistant's page, with who it is on hover), and "reply" and "delete". An open question
  * says it's waiting on you, in full ink. At the foot, a field to comment.
  *
@@ -16,19 +16,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { isOwnerSignedIn } from "../../api/ownerSignIn";
 import { deleteComment, fetchComments } from "../../api/commentsApi";
 import { PlainText } from "../../components/PlainText";
 import type { Comment } from "../../types/comment";
 import { CommentForm } from "./CommentForm";
-import { describeComment } from "./describeComment";
+import { CommentCaption } from "./CommentCaption";
 import { MentionTag } from "./MentionTag";
+import { useRunsNow } from "./runsNow";
 import { useAssistantDirectory } from "./useAssistantDirectory";
 
 export function EntryComments({ entryId }: { entryId: string }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const assistants = useAssistantDirectory();
-  const drawMention = (name: string) => <MentionTag name={name} assistants={assistants} />;
+  const runs = useRunsNow({ on: isOwnerSignedIn(), askFirst: true }) ?? [];
+  const drawMention = (name: string) => <MentionTag name={name} assistants={assistants} runs={runs} />;
 
   const { hash } = useLocation();
 
@@ -49,7 +52,9 @@ export function EntryComments({ entryId }: { entryId: string }) {
 
   const drawThread = (comment: Comment) => (
     <li key={comment.id} className={comment.open ? "comment is-open" : "comment"}>
-      <p className="comment-caption">{describeComment(comment)}</p>
+      <p className="comment-caption">
+        <CommentCaption comment={comment} assistants={assistants} runs={runs} />
+      </p>
       <PlainText text={comment.text} className="comment-text" renderMention={drawMention} />
       <p className="word-list comment-actions">
         <button type="button" className="quiet" onClick={() => setReplyingTo(comment.id)}>
