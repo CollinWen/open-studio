@@ -21,7 +21,7 @@ from app.features.skills.schemas import SkillOut
 from app.features.skills.skill_sources import Skill, SkillSourceError, read_source
 
 # Every run gets these, beside its assistant's own (runs/run_kit.py), so they're never offered or chosen.
-BASE_SKILLS = ("open-studio", "studio-collaborator", "reporting-run-status", "navigating-boards", "standard-technical-english")
+BASE_SKILLS = ("open-studio", "studio-collaborator", "reporting-run-status", "navigating-boards", "standard-technical-english", "self-learning")
 # Every lead's run gets this one too (assistants/lead_rules.py).
 LEAD_SKILL = "leading-assistants"
 

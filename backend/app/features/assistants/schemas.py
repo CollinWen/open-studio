@@ -81,6 +81,17 @@ class ChosenSkillOut(BaseModel):
     reason: str
 
 
+class LessonOut(BaseModel):
+    """One thing an assistant learned and saved for its own later runs (lessons.py)."""
+
+    id: str
+    text: str
+    # What happened that taught it this.
+    because: str
+    run_id: str
+    saved_at: datetime
+
+
 class AssistantListed(BaseModel):
     """An assistant as a list shows it: everything but its manifest (long, and read only on its own page)."""
 
@@ -101,6 +112,8 @@ class AssistantListed(BaseModel):
     addons: list[str]
     # The owner's instructions for its add-ons. Only the owner sees them; everyone else gets {}.
     addon_instructions: dict[str, str]
+    # What it has learned, in its own words. Only the owner sees it; everyone else gets [].
+    lessons: list[LessonOut]
     last_seen_at: datetime | None
     created_at: datetime
     # Boards it's signed on to (from each board's assistants list).

@@ -5,7 +5,7 @@ prompt, its AGENTS.md, its skills, how to reach the studio), the studio's
 addresses for the harness's environment, and the command that starts the
 harness there with only the run's tools, with git's commit author set to
 the assistant. The skills are the run's
-(open-studio, studio-collaborator, reporting-run-status, navigating-boards, standard-technical-english and its assistant's), read from
+(open-studio, studio-collaborator, reporting-run-status, navigating-boards, standard-technical-english, self-learning and its assistant's), read from
 the assistant resources, files and all.
 
 Holds no secret: the token stays in the sandbox's OPEN_STUDIO_TOKEN. The

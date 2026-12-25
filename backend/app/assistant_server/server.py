@@ -9,7 +9,8 @@ instead of raw HTTP calls.
 It answers each request on its own (no sessions kept between calls), so it
 keeps working with many assistants at once and with more than one backend machine.
 The tools are in board_tools.py, read_tools.py, write_tools.py,
-chain_tools.py, comment_tools.py, team_tools.py (who the other assistants are), run_tools.py, addon_tools.py (add-ons
+chain_tools.py, comment_tools.py, team_tools.py (who the other assistants are), run_tools.py, lesson_tools.py (what an
+assistant learns for its later runs), addon_tools.py (add-ons
 that run through the studio, such as email) and lead_tools.py (a lead managing
 the assistants it leads); how to use them well is in
 skills/open-studio/SKILL.md. Mounted by main.py.
@@ -26,6 +27,7 @@ from app.assistant_server.board_tools import register_board_tools
 from app.assistant_server.chain_tools import register_chain_tools
 from app.assistant_server.comment_tools import register_comment_tools
 from app.assistant_server.lead_tools import register_lead_tools
+from app.assistant_server.lesson_tools import register_lesson_tools
 from app.assistant_server.read_tools import register_read_tools
 from app.assistant_server.run_tools import register_run_tools
 from app.assistant_server.addon_tools import register_addon_tools
@@ -62,6 +64,7 @@ register_chain_tools(studio_mcp)
 register_comment_tools(studio_mcp)
 register_team_tools(studio_mcp)
 register_run_tools(studio_mcp)
+register_lesson_tools(studio_mcp)
 register_addon_tools(studio_mcp)
 register_lead_tools(studio_mcp)
 

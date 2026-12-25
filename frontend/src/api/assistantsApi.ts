@@ -4,7 +4,7 @@
  * assistant's manifest, and, for the owner, adding,
  * changing (description, manifest, boards, skills, add-ons and the
  * instructions for each), having the studio choose its skills again, its triggers (what starts a run for it on its own),
- * pausing and removing assistants, and every assistant as assistants.yaml. Assistants have no token of
+ * pausing and removing assistants, removing a lesson one saved, and every assistant as assistants.yaml. Assistants have no token of
  * their own: tokens are runs (runsApi.ts).
  */
 
@@ -55,6 +55,10 @@ export const chooseSkillsAgain = (name: string) =>
   backendRequest<Assistant>(`${assistantPath(name)}/choose-skills`, { method: "POST" });
 
 export const removeAssistant = (name: string) => backendRequest<void>(assistantPath(name), { method: "DELETE" });
+
+/** Remove a lesson it saved for itself: its next run starts without it. */
+export const removeLesson = (name: string, id: string) =>
+  backendRequest<void>(`${assistantPath(name)}/lessons/${id}`, { method: "DELETE" });
 
 /** Every assistant as assistants.yaml (no tokens), as text, for the owner to download. */
 export const fetchAssistantsYaml = () => backendRequest<string>("/api/assistants/export", { asText: true });

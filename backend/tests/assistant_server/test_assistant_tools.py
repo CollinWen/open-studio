@@ -46,6 +46,8 @@ def test_tools_are_listed(running_client):
         "get_my_run",
         "set_run_session",
         "finish_run",
+        "save_lesson",
+        "forget_lesson",
     } <= names
 
 
@@ -175,3 +177,14 @@ def test_an_assistant_sees_its_teammates_and_hands_one_a_question(running_client
     assert asked["structuredContent"]["mentions"] == ["archivist"]
     inbox = _tool(running_client, "read_comments", {"mentioning": "archivist", "words": text}, ARCHIVIST_HEADERS)
     assert [comment["text"] for comment in inbox["structuredContent"]["result"]] == [text]
+
+
+def test_an_assistant_saves_a_lesson_and_forgets_it(running_client):
+    lesson = {"lesson": "Check the exported file opens.", "because": "It didn't, twice."}
+    saved = _tool(running_client, "save_lesson", lesson, ARCHIVIST_HEADERS)
+    assert not saved["isError"]
+    lesson_id = saved["structuredContent"]["result"][-1]["id"]
+    refused = _tool(running_client, "save_lesson", lesson)
+    assert refused["isError"]
+    forgotten = _tool(running_client, "forget_lesson", {"lesson_id": lesson_id, "because": "fixed"}, ARCHIVIST_HEADERS)
+    assert not forgotten["isError"] and forgotten["structuredContent"]["result"] == []
