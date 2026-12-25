@@ -1,6 +1,6 @@
 ---
 name: standard-technical-english
-description: Write everything the owner reads (comments, plans, statuses, run summaries, entries, write-ups) the way a thoughtful person talks to a colleague: the most important point first, only what has substance, in plain words with one meaning each, in short active sentences. After Standard Technical English (ASD-STE100). Use whenever you write anything in the studio.
+description: "Write everything the owner reads (comments, plans, statuses, run summaries, entries, write-ups) the way a thoughtful person talks to a colleague: the most important point first, only what has substance, in plain words with one meaning each, in short active sentences. After Standard Technical English (ASD-STE100). Use whenever you write anything in the studio."
 ---
 
 # Standard Technical English
