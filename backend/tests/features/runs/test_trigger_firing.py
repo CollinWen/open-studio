@@ -20,7 +20,7 @@ from sqlmodel import Session
 
 from app.config import settings
 from app.database import engine
-from app.features.runs import run_clock, trigger_firing
+from app.features.runs import launcher, run_clock, trigger_firing
 from app.integrations import fly_machines
 from conftest import OWNER_HEADERS
 
@@ -170,6 +170,20 @@ def test_a_schedule_fires_once_when_due(client):
     run_clock.tick(monday_nine + timedelta(minutes=5))
     [run] = _triggered(client, helper)
     assert run["started_by"] == "trigger:schedule" and run["boards"] == ["*"] and "Review the week." in run["task"]
+
+
+def test_a_run_links_to_its_sandbox_on_fly(client, monkeypatch):
+    monkeypatch.setattr(launcher, "settings", replace(settings, sandbox_fly_app="boxes"))
+    _, _, (helper, _) = _team(client)
+    body = {"assistant": helper, "boards": ["*"]}
+    kit = client.post("/api/runs", json={**body, "launch": True}, headers=OWNER_HEADERS).json()
+    url = f"/api/runs/{kit['run']['id']}"
+    assert client.get(url, headers=OWNER_HEADERS).json()["sandbox_page"] == "https://fly.io/apps/boxes/machines/m1"
+    # Its machine is gone once it has ended, so the link goes to the app.
+    client.post(f"{url}/status", json={"text": "sandbox stopped (exit 1): no key"}, headers={"Authorization": f"Bearer {kit['token']}"})
+    assert client.get(url, headers=OWNER_HEADERS).json()["sandbox_page"] == "https://fly.io/apps/boxes"
+    by_hand = client.post("/api/runs", json=body, headers=OWNER_HEADERS).json()
+    assert by_hand["run"]["sandbox_page"] == ""
 
 
 def test_finishing_or_running_out_stops_the_sandbox(client):
