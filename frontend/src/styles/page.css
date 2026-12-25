@@ -208,13 +208,10 @@
   text-decoration: none;
 }
 
-/* The page is at least as tall as the window, and main takes up the slack,
-   so on a short page the footer sits at the bottom of the screen instead of
-   halfway up; on a long one it simply comes after everything. */
+/* The header, the page body and the footer, one above the other. The body
+   (main, below) holds at least the rest of the first screen, so the footer
+   always starts below it. */
 #root {
-  /* Rounded down to whole squares, so a footer pushed to the bottom of a
-     short page still lands on the graph paper. */
-  min-height: round(down, 100vh, var(--grid-square));
   display: flex;
   flex-direction: column;
 }
