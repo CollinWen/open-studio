@@ -2,7 +2,7 @@
 Run removal: deleting a run from the record, and deciding what happens to
 what it did.
 
-A run's own record (its plans and changes) always goes with it. What it
+A run's own record (its plans, changes and log) always goes with it. What it
 added to the studio is the owner's to choose: keep it (its entries and
 comments stay where they are, no longer tied to a run), or delete it too
 (the entries it added, with their comments and links, and the comments it
@@ -17,7 +17,7 @@ from sqlmodel import Session
 
 from app.features.comments import service as comments_service
 from app.features.entries import service as entries_service
-from app.features.runs import launcher, run_notes
+from app.features.runs import launcher, run_log, run_notes
 from app.features.runs.models import Run
 
 
@@ -35,5 +35,6 @@ def delete_run(db: Session, run: Run, with_what_it_added: bool) -> None:
         comments_service.unlink_run_comments(db, run.id)
         entries_service.unlink_run_entries(db, run.id)
     run_notes.delete_run_notes(db, run.id)
+    run_log.delete_log(db, run.id)
     db.delete(run)
     db.commit()

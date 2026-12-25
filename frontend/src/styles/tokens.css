@@ -26,6 +26,8 @@
   /* The controls' one accent: a vibrant reddish orange (auburn leaning to
      orange) for what's picked. */
   --accent: #d9481c;
+  /* Behind the name of an assistant that's running (assistants.css). */
+  --accent-wash: color-mix(in srgb, var(--accent) 24%, transparent);
 
   --font: "Inter Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
 
@@ -119,6 +121,8 @@
   --motion-standard: 350ms;
   --motion-exit: 250ms;
   --motion-ambient: 1600ms;
+  /* One slow breath in or out: something is running (assistants.css). */
+  --motion-breath: 2400ms;
   --stagger: 30ms;
   --arrive-distance: 12px;
   --sheet-drop: 24px;
@@ -131,8 +135,8 @@
   /* Text fields' widths, in whole squares: a search, a longer field. */
   --field-width: calc(18 * var(--grid-square));
   --field-width-long: calc(29 * var(--grid-square));
-  /* The card that says who an @mention is, on hover (MentionTag). */
-  --mention-card-width: calc(24 * var(--grid-square));
+  /* The card that says who an assistant is, on hover (AssistantPeek). */
+  --peek-width: calc(30 * var(--grid-square));
   --dot-small: 6px;
   --dot-medium: 10px;
   --dot-large: 15px;

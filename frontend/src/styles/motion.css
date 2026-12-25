@@ -153,6 +153,14 @@ main {
     animation-direction: reverse;
   }
 
+  /* What's running holds still, in the accent. */
+  .is-running > .run-state-square,
+  .is-running.assistant-tag-name::before,
+  .is-running.mention-tag::before,
+  .is-running.comment-author::before {
+    animation: none;
+  }
+
   /* The mark holds still, every dot lit; the word still says what's happening. */
   .studio-mark.is-playing rect,
   .site-footer-sign:hover .studio-mark rect {

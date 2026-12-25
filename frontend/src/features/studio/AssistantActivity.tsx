@@ -1,7 +1,7 @@
 /**
  * AssistantActivity: the "activity" frame of an assistant's page, what it has
- * been doing, latest first: now (paused, idle, or each live run linked by its
- * status), then its latest runs (RunList, live ones first) and its latest
+ * been doing, latest first: now (paused, idle, or each open run linked by its
+ * status, with how it stands), then its latest runs (RunList, open ones first) and its latest
  * comments (CommentList), each with a link to all of them.
  *
  * Used by AssistantDetail, which passes its runs; this loads its comments.
@@ -14,9 +14,9 @@ import { PageSection } from "../../components/PageSection";
 import type { Assistant } from "../../types/assistant";
 import type { Comment } from "../../types/comment";
 import type { Run } from "../../types/run";
-import { formatTimeAgo } from "../entries/formatTimeAgo";
+import { describeRunMoment, isGoing, isLive, runPhase } from "../entries/runPhase";
+import { RunStateMark } from "../entries/RunStateMark";
 import { CommentList } from "./CommentList";
-import { isLive } from "./describeRunState";
 import { countRuns } from "./countRuns";
 import { RunList } from "./RunList";
 
@@ -25,12 +25,13 @@ const LATEST = 5;
 
 interface Props {
   assistant: Assistant;
+  assistants: Assistant[];
   /** Its runs, newest first, and those of them still live. */
   runs: Run[];
   live: Run[];
 }
 
-export function AssistantActivity({ assistant, runs, live }: Props) {
+export function AssistantActivity({ assistant, assistants, runs, live }: Props) {
   const [comments, setComments] = useState<Comment[] | null>(null);
   const name = encodeURIComponent(assistant.name);
   const liveFirst = [...runs].sort((a, b) => Number(isLive(b)) - Number(isLive(a)));
@@ -42,19 +43,20 @@ export function AssistantActivity({ assistant, runs, live }: Props) {
   }, [assistant.name]);
 
   return (
-    <PageSection id="activity" caption={assistant.active ? `Activity (${live.length} running)` : "Activity (paused)"}>
+    <PageSection id="activity" caption={assistant.active ? `Activity (${live.filter(isGoing).length} going)` : "Activity (paused)"}>
       <div className="setup-facts">
         <div className="fact">
           <span className="fact-caption">now</span>
           {!assistant.active ? (
             <p>Paused: its runs can't reach the studio, and nothing starts one.</p>
           ) : live.length === 0 ? (
-            <p className="quiet">Idle: no run is working.</p>
+            <p className="quiet">Idle: it has no open run.</p>
           ) : (
             live.map((run) => (
               <p key={run.id}>
-                <Link to={`/studio/runs/${run.id}`}>{run.status || run.state}</Link>
-                <span className="quiet"> · started {formatTimeAgo(run.started_at ?? run.created_at)}</span>
+                <RunStateMark phase={runPhase(run)} />{" "}
+                <Link to={`/studio/runs/${run.id}`}>{run.status || "no status yet"}</Link>
+                <span className="quiet"> · {describeRunMoment(run)}</span>
               </p>
             ))
           )}
@@ -68,7 +70,7 @@ export function AssistantActivity({ assistant, runs, live }: Props) {
               </Link>
             )}
           </span>
-          {runs.length ? <RunList runs={liveFirst.slice(0, LATEST)} compact /> : <p className="fact-note">None yet.</p>}
+          {runs.length ? <RunList runs={liveFirst.slice(0, LATEST)} assistants={assistants} compact ofOne /> : <p className="fact-note">None yet.</p>}
         </div>
         <div className="fact">
           <span className="fact-caption word-list">

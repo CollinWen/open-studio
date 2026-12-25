@@ -19,6 +19,7 @@ ALL_BOARDS = "*"
 HarnessName = Literal["pi", "claude_code"]
 SESSION_URL_MAX_LENGTH = 500
 TASK_MAX_LENGTH = 4000
+LOG_LINES_MAX_LENGTH = 20_000
 
 
 class RunCreate(BaseModel):
@@ -44,6 +45,19 @@ class RunStatus(BaseModel):
     """The assistant's one line on what its run is doing now."""
 
     text: str = Field(min_length=1, max_length=200)
+
+
+class RunLogLines(BaseModel):
+    """What the run's sandbox printed since it last sent something."""
+
+    text: str = Field(min_length=1, max_length=LOG_LINES_MAX_LENGTH)
+
+
+class RunLogOut(BaseModel):
+    text: str
+    # Whether older lines were dropped.
+    trimmed: bool
+    updated_at: datetime | None
 
 
 class RunSession(BaseModel):
@@ -94,8 +108,10 @@ class RunOut(BaseModel):
     # How many plans and comments it wrote.
     plans: int
     comments: int
-    # When it last did anything: started, wrote, added or finished.
+    # When it last did anything: called the studio (to the minute), wrote, added or finished.
     last_active_at: datetime
+    # When its sandbox last sent something to its log; null when it has none.
+    logged_at: datetime | None
 
 
 class HarnessSetup(BaseModel):

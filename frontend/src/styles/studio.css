@@ -232,9 +232,9 @@ button.studio-card {
   }
 }
 
-/* ---- The studio's "now" (StudioNow): its three sections a line apart ---- */
+/* ---- Page sections stacked, a line apart (StudioNow, the runs' groups) ---- */
 
-.studio-now {
+.page-sections {
   display: flex;
   flex-direction: column;
   gap: var(--line);
@@ -321,14 +321,6 @@ button.studio-card {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.assistant-glyph.is-inline {
-  display: inline-block;
-  width: var(--line);
-  height: var(--line);
-  vertical-align: top;
-  margin-right: calc(var(--grid-square) / 2);
 }
 
 .assistant-glyph.studio-card-glyph {

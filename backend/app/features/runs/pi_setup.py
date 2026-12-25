@@ -15,6 +15,9 @@ owner's pick for runs on the settings page (an OpenRouter id, passed with
 --provider openrouter); with none, Pi's own settings in ~/.pi/agent decide. Pi only reads a folder's .pi/ when it's trusted,
 hence --approve. Pi has no web tool of its own, so the web add-on reaches
 the web through bash (with the code add-on), or a Composio add-on searches.
+In print mode Pi says nothing until it's done, so where the sandbox keeps a
+log (OPEN_STUDIO_STREAM set, by sandbox/start-run.sh) it prints each step as a
+line of JSON instead, which sandbox/bin/studio-log makes readable.
 Used by sandbox_setup.py; claude_code_setup.py is the same for Claude Code.
 """
 
@@ -55,4 +58,4 @@ def start_command(prompt_file: str, mcp_url: str, services: list[str], model: st
     tools = ",".join(allowed_tools(services))
     # OpenRouter ids have a slash ("anthropic/claude-haiku-5.5"), so the provider is named apart.
     on_model = f"--provider openrouter --model {shlex.quote(model)} " if model else ""
-    return f'exec pi --approve --print {on_model}--tools {shlex.quote(tools)} "$(cat {shlex.quote(prompt_file)})"'
+    return f'exec pi --approve --print ${{OPEN_STUDIO_STREAM:+--mode json}} {on_model}--tools {shlex.quote(tools)} "$(cat {shlex.quote(prompt_file)})"'

@@ -134,6 +134,8 @@ MIGRATIONS: list[str] = [
     "ALTER TABLE addon ADD COLUMN repositories JSON NOT NULL DEFAULT '[]'",
     "ALTER TABLE board ADD COLUMN default_view VARCHAR NOT NULL DEFAULT 'medium'",
     "ALTER TABLE board ADD COLUMN default_sort VARCHAR NOT NULL DEFAULT 'recent'",
+    # When a run's token was last used (runs/live_runs.py). Its log is a new table, made on startup.
+    "ALTER TABLE run ADD COLUMN last_called_at DATETIME",
 ]
 
 

@@ -1,7 +1,7 @@
 /**
  * CommentList: comments as a Ledger: the entry each is on (a link to its
  * thread, /entry/<id>#comments, where the owner answers), then a caption
- * (who, what, when: describeComment) over the comment's first lines, then
+ * (who, what, when: CommentCaption) over the comment's first lines, then
  * its board. An open question, waiting on the owner, is set in full ink.
  * With `view` "grid", each comment is a card instead (StudioCard): the
  * entry it's on, the caption, then the comment, opening its thread.
@@ -24,7 +24,10 @@ import { Ledger } from "../../components/Ledger";
 import { LedgerRow } from "../../components/LedgerRow";
 import type { Comment } from "../../types/comment";
 import { CommentForm } from "../entries/CommentForm";
+import { CommentCaption } from "../entries/CommentCaption";
 import { describeComment } from "../entries/describeComment";
+import { useRunsNow } from "../entries/runsNow";
+import { useAssistantDirectory } from "../entries/useAssistantDirectory";
 import { boardPath } from "../grid/boardPath";
 import { StudioCard, StudioCards } from "./StudioCard";
 import type { StudioView } from "./StudioViewChoice";
@@ -47,6 +50,8 @@ export function CommentList({ comments, empty, view = "rows", onAnswered }: Prop
   // The question being answered here, and those answered since the list was shown.
   const [replying, setReplying] = useState<string | null>(null);
   const [answered, setAnswered] = useState<string[]>([]);
+  const assistants = useAssistantDirectory();
+  const runs = useRunsNow({ on: true }) ?? [];
 
   if (comments.length === 0) return <p className="quiet">{empty}</p>;
   if (view === "grid")
@@ -77,7 +82,8 @@ export function CommentList({ comments, empty, view = "rows", onAnswered }: Prop
               </Link>,
               <>
                 <span className="comment-said ledger-note">
-                  {justAnswered ? `${describeComment({ ...comment, open: false })} · answered just now` : describeComment(comment)}
+                  <CommentCaption comment={justAnswered ? { ...comment, open: false } : comment} assistants={assistants} runs={runs} />
+                  {justAnswered && " · answered just now"}
                 </span>
                 {!repeatsTitle(comment) && (
                   <span className={`comment-text ledger-note${replying === comment.id ? " is-whole" : ""}`}>

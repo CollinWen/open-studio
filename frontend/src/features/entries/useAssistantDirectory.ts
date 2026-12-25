@@ -5,7 +5,8 @@
  * comments asks the backend once. Empty until loaded, and for visitors
  * (only the owner reads assistants).
  *
- * Used by CommentForm, EntryComments and RunDetail.
+ * Used by CommentForm, EntryComments, CommentList and RunDetail. Who is running now is
+ * runsNow.ts, which keeps itself fresh.
  */
 
 import { useEffect, useState } from "react";
