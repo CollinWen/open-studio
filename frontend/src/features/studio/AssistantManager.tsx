@@ -88,7 +88,7 @@ export function AssistantManager({ assistants, boards, addons, runs, query, onSe
           </StudioCards>
         )}
         {view === "rows" && shown.length > 0 && (
-          <AssistantRows shown={shown} assistants={assistants} runs={runs} />
+          <AssistantRows shown={shown} assistants={assistants} runs={runs} onStartRun={windows.openTokenIssue} />
         )}
       </LabelRow>
       <AssistantWindows assistants={assistants} boards={boards} addons={addons} onChanged={onChanged} />
