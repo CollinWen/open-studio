@@ -1,7 +1,7 @@
 """
 Run kit: everything a harness needs to set an assistant to work on a run, in one
 reply. The token, the studio's MCP and API addresses (how to connect) and the
-prompt (who the assistant is: its manifest and skills; the run's boards,
+prompt (who the assistant is: its manifest, its lessons and skills; the run's boards,
 add-ons and end time; the rules every assistant works by) work with any
 harness: an MCP client, a box that calls an LLM with these tools, or plain
 HTTP. Per harness (Pi, Claude Code), `setups` holds one line to paste in an
@@ -80,6 +80,15 @@ def _task_section(run: Run) -> str:
             "Do that, within your manifest; when it's done, finish the run.")
 
 
+def _lessons_section(assistant: Assistant) -> str:
+    """What the assistant saved for itself, or nothing at all when it has saved none."""
+    if not assistant.lessons:
+        return ""
+    lines = "\n".join(f"- [{lesson['id']}] {lesson['text']}" for lesson in assistant.lessons)
+    return ("\nLessons you saved for yourself in earlier runs. Follow them, unless the owner, your manifest\n"
+            f"or a board's brief says otherwise (the self-learning skill: changing them):\n{lines}\n")
+
+
 def build_prompt(run: Run, assistant: Assistant, api_url: str) -> str:
     """The run's instructions, given to the model as its first message."""
     addons = ", ".join(run_addon_names(run, assistant)) or "none"
@@ -100,7 +109,7 @@ work and interests, split into boards), on run {run.id}.
 
 Your manifest, from the owner: what you're for and how you work.
 {assistant.manifest.strip() or "(none yet: work as the boards' briefs ask)"}
-
+{_lessons_section(assistant)}
 Boards: {boards}. {first_read}
 Add only what fits a board's brief, building on what's already there.
 {_task_section(run)}

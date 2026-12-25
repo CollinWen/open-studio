@@ -11,6 +11,8 @@
  *   team       who leads it and whom it leads, as a tree with what each is
  *              doing (AssistantRows), when it's on a team
  *   manifest   its standing job, the one long text (AssistantManifest)
+ *   lessons    what it saved for its own later runs, when it has saved any
+ *              (AssistantLessons)
  *   activity   what it's doing and has done: now, its latest runs and
  *              comments (AssistantActivity)
  *
@@ -32,6 +34,7 @@ import type { Assistant, Trigger } from "../../types/assistant";
 import type { Board } from "../../types/entry";
 import type { Run } from "../../types/run";
 import { AssistantActivity } from "./AssistantActivity";
+import { AssistantLessons } from "./AssistantLessons";
 import { AssistantManifest } from "./AssistantManifest";
 import { liveRunsOf } from "../entries/assistantNow";
 import { AssistantRows } from "./AssistantRows";
@@ -119,6 +122,7 @@ export function AssistantDetail({ assistant, assistants, boards, addons, runs, o
               </PageSection>
             )}
             <AssistantManifest key={assistant.id} assistant={assistant} onChanged={onChanged} />
+            {assistant.lessons.length > 0 && <AssistantLessons assistant={assistant} onChanged={onChanged} />}
             <AssistantActivity assistant={assistant} assistants={assistants} runs={itsRuns} live={live} />
           </div>
         </div>
