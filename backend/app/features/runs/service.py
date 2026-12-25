@@ -248,6 +248,7 @@ def _describe(
         comments=comments.count if comments else 0,
         last_active_at=max(_aware(moment) for moment in moments if moment is not None),
         logged_at=logged_at,
+        sandbox_page=launcher.sandbox_page(run, going=is_live(run) and not run.status.startswith("sandbox stopped")),
     )
 
 

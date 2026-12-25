@@ -5,7 +5,7 @@
  * you've scrolled up to read. A run whose harness keeps no log (one run by
  * hand, outside the sandbox image) says so.
  *
- * Used by RunDetail, at #log. The lines are written by sandbox/bin/studio-log.
+ * Used by RunDetail, only while its address ends in #log. The lines are written by sandbox/bin/studio-log.
  * Looks: .run-log in styles/assistants.css.
  */
 

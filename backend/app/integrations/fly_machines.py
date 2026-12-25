@@ -1,7 +1,7 @@
 """
 Fly Machines client: starts one machine in a Fly app from an image, with
 some environment variables, set to destroy itself when its program exits
-and never to restart; and destroys one. The app's own Fly secrets are given to the machine
+and never to restart; destroys one; and gives the address of its page on fly.io. The app's own Fly secrets are given to the machine
 by Fly, so keys set there never pass through here.
 
 Knows nothing about runs or assistants: runs/launcher.py decides what to start.
@@ -16,6 +16,7 @@ import truststore
 from app.config import settings
 
 TIMEOUT_SECONDS = 30
+DASHBOARD_URL = "https://fly.io"
 
 _ssl_context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 
@@ -26,6 +27,11 @@ class FlyMachinesError(Exception):
 
 def is_configured() -> bool:
     return bool(settings.fly_api_token and settings.sandbox_fly_app)
+
+
+def dashboard_url(app: str, machine_id: str = "") -> str:
+    """The page on fly.io for an app, or for one of its machines; both lead to its logs."""
+    return f"{DASHBOARD_URL}/apps/{app}" + (f"/machines/{machine_id}" if machine_id else "")
 
 
 def start_machine(app: str, image: str, env: dict[str, str], name: str, memory_mb: int, region: str = "") -> str:
