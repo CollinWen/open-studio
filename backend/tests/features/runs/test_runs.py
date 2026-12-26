@@ -17,6 +17,7 @@ import uuid
 from datetime import datetime, timezone
 
 from conftest import ASSISTANT_BOARD, OWNER_HEADERS, SCOUT_HEADERS, issue_token
+from app.features.runs import service
 
 NINETY_DAYS = 90 * 24 * 60
 
@@ -232,6 +233,17 @@ def test_the_list_counts_what_each_run_did_on_its_own(client):
     nothing = listed[quiet["run"]["id"]]
     assert (nothing["added"], nothing["plans"], nothing["comments"]) == ([], 0, 0)
     assert client.get(f"/api/runs/{busy['run']['id']}", headers=OWNER_HEADERS).json()["plans"] == 3
+
+
+def test_older_runs_come_a_page_at_a_time(client, monkeypatch):
+    monkeypatch.setattr(service, "LIST_LIMIT", 2)
+    name, _ = _add_assistant(client)  # Its first run.
+    newest = [_start(client, name).json()["run"]["id"] for _ in range(2)][::-1]
+
+    first = client.get("/api/runs", params={"assistant": name}, headers=OWNER_HEADERS).json()
+    assert [run["id"] for run in first] == newest
+    older = client.get("/api/runs", params={"assistant": name, "before": first[-1]["created_at"]}, headers=OWNER_HEADERS).json()
+    assert len(older) == 1 and older[0]["id"] not in newest
 
 
 def test_a_runs_plans_and_comments_stay_on_its_board(client):

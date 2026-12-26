@@ -5,7 +5,7 @@ Run endpoints:
                                session), with an optional task; its kit (with the
                                token) comes back once; with "launch", its sandbox
                                is started on Fly too (owner only)
-  GET  /api/runs?assistant=        runs, newest first (owner only)
+  GET  /api/runs?assistant=&before=  runs, newest first, a page at a time (owner only)
   GET  /api/runs/notes?run=&assistant=&board=&before=
                                runs' plans, newest first (the owner and assistants)
   GET  /api/runs/{id}          one run: its boards, add-ons, state, scopes, what it added
@@ -78,8 +78,8 @@ def start_run(data: RunCreate, request: Request, viewer: Viewer = Depends(curren
 
 
 @router.get("", response_model=list[RunOut], dependencies=[Depends(require_owner)])
-def list_runs(assistant: str | None = None, db: Session = Depends(get_db)):
-    return service.list_runs(db, assistant)
+def list_runs(assistant: str | None = None, before: datetime | None = None, db: Session = Depends(get_db)):
+    return service.list_runs(db, assistant, before)
 
 
 @router.get("/notes", response_model=list[RunNoteOut])
