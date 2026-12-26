@@ -205,11 +205,13 @@ def can_see_run(viewer: Viewer, run: Run) -> bool:
     return viewer.is_owner or (viewer.is_assistant and viewer.run_id == run.id)
 
 
-def list_runs(db: Session, assistant: str | None = None) -> list[RunOut]:
-    """Newest first."""
+def list_runs(db: Session, assistant: str | None = None, before: datetime | None = None) -> list[RunOut]:
+    """Newest first, LIST_LIMIT at most; `before` (the oldest one already shown) gives the next ones."""
     query = select(Run).order_by(Run.created_at.desc()).limit(LIST_LIMIT)
     if assistant:
         query = query.where(Run.assistant == assistant)
+    if before:
+        query = query.where(Run.created_at < before)
     return describe_runs(db, list(db.exec(query)))
 
 

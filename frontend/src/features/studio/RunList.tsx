@@ -4,7 +4,9 @@
  * (formatRunName), not its id: tall rows (RunRows) in three groups, those
  * going now first, then those still open but quiet (nothing heard for a
  * while), then those that ended; or with ?view=grid cards (RunCard) in the same
- * groups. A search over its assistant, id, status and summary narrows them. Every
+ * groups. The studio holds only the newest runs; "more" under the list brings
+ * older ones a page at a time (useOlderRuns). A search over its assistant, id,
+ * status and summary narrows the ones brought so far. Every
  * run opens its own page (/studio/runs/<id>, RunDetail), with its log,
  * plans, comments, entries and session link.
  *
@@ -20,6 +22,7 @@ import { ControlBand } from "../../components/ControlBand";
 import { LabelRow } from "../../components/LabelRow";
 import { PageSection } from "../../components/PageSection";
 import { SearchField } from "../../components/SearchField";
+import { LoadingWord } from "../../components/LoadingWord";
 import { WordChoice } from "../../components/WordChoice";
 import type { Run } from "../../types/run";
 import type { Assistant } from "../../types/assistant";
@@ -29,6 +32,7 @@ import { RunCard } from "./RunCard";
 import { RunRows } from "./RunRows";
 import { StudioCards } from "./StudioCard";
 import { StudioViewChoice, useStudioView } from "./StudioViewChoice";
+import { useOlderRuns } from "./useOlderRuns";
 
 /** The runs by how they stand, each group in the order they came. */
 function groupRuns(runs: Run[]): [string, Run[]][] {
@@ -58,16 +62,18 @@ interface Props {
   onSearch?: (words: string) => void;
 }
 
-export function RunList({ runs, assistants, allRuns = runs, assistant, compact = false, ofOne = false, query = "", onSearch }: Props) {
+export function RunList({ runs: newest, assistants, allRuns = newest, assistant, compact = false, ofOne = false, query = "", onSearch }: Props) {
   const view = useStudioView();
   const [, setParams] = useSearchParams();
+  const older = useOlderRuns(newest, assistant);
+  const runs = compact ? newest : older.runs;
   const shown = runs.filter((run) => matchesSearch(query, run.assistant, run.id, run.status, run.summary));
 
   const list =
     runs.length === 0 ? (
       <p className="quiet">No runs yet. Issue a token from an assistant's page to start one.</p>
     ) : shown.length === 0 ? (
-      <p className="quiet">No run matches that.</p>
+      <p className="quiet">{older.hasMore ? `None of the newest ${runs.length} runs matches that; more brings older ones.` : "No run matches that."}</p>
     ) : compact ? (
       <RunRows runs={shown} assistants={assistants} allRuns={allRuns} ofOne={ofOne} />
     ) : (
@@ -119,7 +125,15 @@ export function RunList({ runs, assistants, allRuns = runs, assistant, compact =
           </div>
         }
       />
-      <LabelRow wide>{list}</LabelRow>
+      <LabelRow wide>
+        {list}
+        {older.hasMore && !older.loading && (
+          <button type="button" className="quiet" onClick={older.more}>
+            more
+          </button>
+        )}
+        {older.loading && <LoadingWord />}
+      </LabelRow>
     </>
   );
 }
