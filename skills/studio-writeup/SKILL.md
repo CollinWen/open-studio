@@ -123,7 +123,9 @@ times). Any geometry is kept: `viewBox`, coordinates, `d`, `points`,
 
 - Pictures go in the file: `<img src="data:image/png;base64,...">` (png, jpeg,
   gif or webp), inside a `figure` with a `figcaption`. A picture from a web
-  address is removed. The whole write-up must be under 5 MB.
+  address is removed. A picture whose data is cut short or damaged refuses the
+  whole write-up, so never type one out by hand: draw it as SVG, or upload the
+  file (`studio-upload`) and add it to the entry's own media. The whole write-up must be under 5 MB.
 - Links: `a href` to `https://`, `http://` or `mailto:` (they open in a new
   tab), `#an-id` on the same page, or `/entry/<id>` for another entry in the
   studio (it opens on the studio's own page). Link what the page mentions to

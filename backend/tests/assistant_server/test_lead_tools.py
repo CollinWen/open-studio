@@ -119,13 +119,14 @@ def test_a_lead_starts_a_run_for_an_assistant_it_leads(running_client, lead, mon
 
 
 def test_a_lead_starts_a_run_with_only_the_add_ons_it_has_too(running_client, lead, monkeypatch):
-    """The owner hands a lead an assistant with web; the lead has none, so its run for it gets none.
-    Once the owner gives the lead web too, the next run it starts gets it."""
+    """The owner hands a lead an assistant with web and code; the lead has none, so its run for it gets
+    none. With web alone the lead is refused, since web does nothing in Pi without a shell; once the
+    owner gives the lead both, the next run it starts gets both."""
     monkeypatch.setattr(fly_machines, "is_configured", lambda: True)
     monkeypatch.setattr(fly_machines, "start_machine", lambda *args, **kwargs: "m1")
     monkeypatch.setattr(lead_service, "settings", replace(settings, public_api_url="https://api.example.com"))
     helper = _name("searcher")
-    running_client.post("/api/assistants", json={"name": helper, "boards": [lead["board"]], "addons": ["web"]}, headers=OWNER_HEADERS)
+    running_client.post("/api/assistants", json={"name": helper, "boards": [lead["board"]], "addons": ["web", "code"]}, headers=OWNER_HEADERS)
     running_client.patch(f"/api/assistants/{helper}", json={"led_by": lead["name"]}, headers=OWNER_HEADERS)
 
     run = _ok(_tool(running_client, "start_assistant_run", {"name": helper, "task": "search for me"}, lead["headers"]))
@@ -133,5 +134,9 @@ def test_a_lead_starts_a_run_with_only_the_add_ons_it_has_too(running_client, le
 
     running_client.post(f"/api/runs/{run['id']}/finish", json={"summary": "done"}, headers=OWNER_HEADERS)
     running_client.patch(f"/api/assistants/{lead['name']}", json={"addons": ["web"]}, headers=OWNER_HEADERS)
+    refused = _tool(running_client, "start_assistant_run", {"name": helper, "task": "web alone"}, lead["headers"])
+    assert "web does nothing in Pi without a shell" in str(refused)
+
+    running_client.patch(f"/api/assistants/{lead['name']}", json={"addons": ["web", "code"]}, headers=OWNER_HEADERS)
     run = _ok(_tool(running_client, "start_assistant_run", {"name": helper, "task": "now with the web"}, lead["headers"]))
-    assert run["addons"] == ["web"] and "addon:web" in run["scopes"]
+    assert run["addons"] == ["web", "code"] and "addon:web" in run["scopes"]

@@ -171,6 +171,7 @@ def start_led_run(db: Session, viewer: Viewer, name: str, task: str) -> Run:
                 db, assistant, boards, lead_rules.addons_for_led_run(lead, assistant), settings.trigger_run_minutes,
                 f"{STARTED_BY_LEAD}{lead.name}",
                 f"From your lead, @{lead.name}:\n{task.strip()}", depth,
+                harness=settings.sandbox_harness,
             )
         except runs_service.RunNotAllowedError as error:
             raise LeadNotAllowedError(str(error)) from error

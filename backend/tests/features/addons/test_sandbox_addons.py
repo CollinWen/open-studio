@@ -2,11 +2,10 @@
 Tests for the one list of the sandbox's own add-ons: each says what it
 turns on in every harness and has a guide; every studio has each of them
 from the start (browser among them); a run with browser may run
-studio-shot in Claude Code, and in Pi without code its AGENTS.md says the
-browser needs a shell; every run may run studio-upload in Claude Code.
+studio-shot in Claude Code, and in Pi without code it gets no sandbox, told that
+the browser needs a shell (its AGENTS.md says so too); every run may run studio-upload in Claude Code.
 """
 
-import base64
 import uuid
 
 from conftest import ASSISTANT_BOARD, OWNER_HEADERS
@@ -35,6 +34,7 @@ def test_browser_is_built_in_and_reaches_both_harnesses(client):
     claude = client.get(f"/api/runs/{run['id']}/sandbox?harness=claude_code", headers=OWNER_HEADERS).json()
     assert {"Bash(studio-shot:*)", "Bash(studio-upload:*)"} <= set(claude["allowed_tools"])
     assert "Bash " not in claude["command"].split("--allowedTools")[1] + " "
-    pi = client.get(f"/api/runs/{run['id']}/sandbox?harness=pi", headers=OWNER_HEADERS).json()
-    agents_md = next(base64.b64decode(f["content_base64"]).decode() for f in pi["files"] if f["path"] == "AGENTS.md")
-    assert "so in Pi there is no browser" in agents_md and "bash" not in pi["allowed_tools"]
+    pi = client.get(f"/api/runs/{run['id']}/sandbox?harness=pi", headers=OWNER_HEADERS)
+    assert pi.status_code == 409 and "browser does nothing in Pi without a shell" in pi.json()["detail"]
+    agents_md = client.get(f"/api/assistants/{name}/agents-md", headers=OWNER_HEADERS).text
+    assert "so in Pi there is no browser" in agents_md

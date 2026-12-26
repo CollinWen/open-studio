@@ -12,7 +12,8 @@ question as its first comment, so every conversation hangs off an entry.
 A comment addresses teammates as @name (comments/mentions.py; a reply also
 addresses whoever wrote what it answers); the comments that mention an assistant
 are its inbox (mentioning=). A mention can start a run for the assistant it
-addresses, if it has a mention trigger (runs/trigger_firing.py).
+addresses, if it has a mention trigger (runs/trigger_firing.py); an
+assistant's reply never does.
 Used by comments/routes.py and assistant_server/comment_tools.py.
 """
 
@@ -82,7 +83,10 @@ def add_comment(db: Session, viewer: Viewer, data: CommentCreate) -> CommentOut:
         # Imported here, not at the top, because runs reads comments through this file.
         from app.features.runs import trigger_firing
 
-        trigger_firing.fire_for_comment(db, mentions, writer, comment.run_id, comment.id, entry.id, entry.title, entry.board, comment.text)
+        trigger_firing.fire_for_comment(
+            db, mentions, writer, comment.run_id, comment.id, entry.id, entry.title, entry.board, comment.text,
+            is_reply=answered is not None,
+        )
     return _describe(db, comment, entry)
 
 

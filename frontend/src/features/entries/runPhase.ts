@@ -7,7 +7,7 @@
  *   starting        issued, nothing heard yet
  *   running         working: it called the studio in the last QUIET_AFTER minutes
  *   quiet           still open, but not heard from for longer than that
- *   didn't start    the studio couldn't start its sandbox
+ *   didn't start    the studio couldn't start its sandbox, or its add-ons can't work there
  *   stopped early   its sandbox ended before the assistant finished the run
  *   done            finished
  *   ran out         its time ran out first
@@ -27,9 +27,10 @@ const QUIET_AFTER = 15 * 60_000;
 const SANDBOX_STOPPED = "sandbox stopped";
 
 export function runPhase(run: Run, now = Date.now()): RunPhase {
+  // First: a trigger's run whose add-ons can't work is ended without ever starting.
+  if (!run.started_at && run.launched_on.startsWith("failed")) return "didn't start";
   if (run.state === "done") return "done";
   if (run.status.startsWith(SANDBOX_STOPPED)) return "stopped early";
-  if (!run.started_at && run.launched_on.startsWith("failed")) return "didn't start";
   if (run.state === "expired") return "ran out";
   // A token issued and never used is no more "starting" after a while than an unheard one is running.
   if (now - parseServerTime(run.last_active_at).getTime() >= QUIET_AFTER) return "quiet";

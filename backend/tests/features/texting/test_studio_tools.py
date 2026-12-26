@@ -8,6 +8,10 @@ on as the owner; and a run can't start by text without PUBLIC_API_URL.
 
 import json
 
+from sqlmodel import Session
+
+from app.database import engine
+from app.features.assistants import service as assistants_service
 from app.features.capture.schemas import CapturedLink
 from app.features.entries.schemas import MediaItem
 from app.features.texting import changing_tools
@@ -76,7 +80,9 @@ def test_a_long_list_is_cut_short_and_still_reads_as_json():
 
 def test_the_lists_read_as_the_owner():
     assert any(board["slug"] == "home" for board in listed("list_boards"))
-    assert any(assistant["name"] == "scout" for assistant in listed("list_assistants"))
+    with Session(engine) as db:
+        latest = assistants_service.list_assistants(db)[0].name
+    assert listed("list_assistants")[0]["name"] == latest  # A long list keeps its first ones.
     assert all(run["assistant"] == "scout" for run in listed("list_runs", assistant="scout"))
     assert isinstance(listed("list_open_questions"), list)
     assert len(listed("list_recent_entries", limit=3)) == 3

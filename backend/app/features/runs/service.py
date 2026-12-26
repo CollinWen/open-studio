@@ -9,6 +9,8 @@ The rules for what a run may be given:
   - the assistant must be active and signed on to each of the run's boards (or
     the run reaches all its boards, "*")
   - its add-ons must be its assistant's (all of them, unless the owner picks fewer)
+  - each add-on must work in the harness it runs in (addon_check.py): checked when the
+    studio starts its sandbox, and when a sandbox started by hand asks for its setup
   - its token works for RUN_MINUTES (or as asked, up to RUN_MINUTES_MAX)
   - its session link may only go to a site in SESSION_LINK_SITES, and only
     while the run is live
@@ -44,6 +46,7 @@ from app.features.comments import service as comments_service
 from app.features.entries import service as entries_service
 from app.features.model_settings.current_models import model_for
 from app.features.runs import launcher, run_log, run_notes
+from app.features.runs.addon_check import explain_addons_that_cannot_work
 from app.features.runs.models import Run
 from app.features.runs.run_kit import build_kit, build_prompt, run_addon_names, run_skill_names
 from app.features.runs.sandbox_setup import build_sandbox_setup
@@ -62,6 +65,10 @@ class RunNotAllowedError(Exception):
     """The run asks for something its starter or its assistant may not have."""
 
 
+class AddonsCannotWorkError(RunNotAllowedError):
+    """One of the run's add-ons has nothing that works in its harness."""
+
+
 class SessionSiteNotAllowedError(RunNotAllowedError):
     """A session link goes to a site not in SESSION_LINK_SITES."""
 
@@ -78,7 +85,10 @@ def start_run(db: Session, data: RunCreate, starter: Viewer, api_url: str) -> tu
     minutes = data.minutes or (settings.trigger_run_minutes if data.launch else settings.run_minutes)
     if data.launch and minutes > settings.launched_run_minutes_max:
         raise RunNotAllowedError(f"A run the studio starts lasts at most {settings.launched_run_minutes_max} minutes")
-    run, token = issue_run(db, assistant, data.boards, data.addons, minutes, starter.added_by, data.task)
+    run, token = issue_run(
+        db, assistant, data.boards, data.addons, minutes, starter.added_by, data.task,
+        harness=settings.sandbox_harness if data.launch else None,
+    )
     if data.launch:
         launcher.launch_run(run.id, token, _public(api_url))
         db.refresh(run)
@@ -94,12 +104,16 @@ def issue_run(
     started_by: str,
     task: str = "",
     depth: int = 0,
+    harness: str | None = None,
 ) -> tuple[Run, str]:
     """A run for an active assistant, checked against what it has: the owner's start_run, or a
-    trigger (trigger_firing.py) acting for the owner. Returns it with its token."""
+    trigger (trigger_firing.py) acting for the owner. Returns it with its token. With the
+    harness it will start in, its add-ons must all work there."""
     assistant_viewer = Viewer(role="assistant", assistant_name=assistant.name)
     boards = _checked_boards(db, assistant_viewer, boards)
     addons = _checked_addons(db, assistant, addons)
+    if harness:
+        _check_addons_work(db, addons, harness)
     if minutes > settings.run_minutes_max:
         raise RunNotAllowedError(f"A token can last at most {settings.run_minutes_max // (24 * 60)} days")
     if not settings.run_token_secret:
@@ -142,6 +156,7 @@ def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> San
     api_url = _public(api_url)
     skills = run_skill_names(assistant)
     names = run_addon_names(run, assistant)
+    _check_addons_work(db, names, harness)
     addons = [addons_service.describe_addon(addon) for addon in addons_service.find_addons(db, names)]
     reach = assistants_service.assistant_boards(db, assistant) if run.boards == [ALL_BOARDS] else run.boards
     its_boards = assistants_service.assistant_boards(db, assistant)
@@ -320,6 +335,12 @@ def _checked_addons(db: Session, assistant: Assistant, asked: list[str] | None) 
     if missing:
         raise RunNotAllowedError(f"{assistant.name} doesn't have the add-ons: {', '.join(missing)}")
     return list(dict.fromkeys(asked))
+
+
+def _check_addons_work(db: Session, names: list[str], harness: str) -> None:
+    problem = explain_addons_that_cannot_work(addons_service.find_addons(db, names), harness)
+    if problem:
+        raise AddonsCannotWorkError(problem)
 
 
 def _public(api_url: str) -> str:
