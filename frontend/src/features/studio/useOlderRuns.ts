@@ -2,7 +2,10 @@
  * useOlderRuns: the runs older than the newest ones the studio holds, a page
  * (RUNS_LISTED) at a time, so the runs list can reach every run, not only the
  * newest. `more` asks for the next page; `hasMore` stays true while each page
- * came back full. Starts over when the list changes to another assistant.
+ * came back full. Every run shown stays shown: the studio refreshes its newest
+ * runs while you read, and a run pushed out of them by new ones is kept here
+ * rather than lost between the two lists. Starts over when the list changes
+ * to another assistant.
  *
  * Used by RunList, under its list ("more").
  */
@@ -12,7 +15,7 @@ import { fetchRuns, RUNS_LISTED } from "../../api/runsApi";
 import type { Run } from "../../types/run";
 
 interface OlderRuns {
-  /** The newest runs, then every older page asked for, without repeats. */
+  /** The newest runs, then every run shown before, without repeats. */
   runs: Run[];
   hasMore: boolean;
   loading: boolean;
@@ -33,7 +36,8 @@ export function useOlderRuns(newest: Run[], assistant?: string): OlderRuns {
     if (!oldest || loading) return;
     setLoading(true);
     fetchRuns(assistant, oldest.created_at)
-      .then((page) => setOlder({ assistant, runs: [...own.runs, ...page], full: page.length === RUNS_LISTED }))
+      // Everything on screen, not only the older pages: newest runs can't fall out between refreshes.
+      .then((page) => setOlder({ assistant, runs: [...runs, ...page], full: page.length === RUNS_LISTED }))
       .catch(console.error)
       .finally(() => setLoading(false));
   };
