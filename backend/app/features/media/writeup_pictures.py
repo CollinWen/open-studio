@@ -1,6 +1,6 @@
 """
-Write-up pictures: finds the pictures in a write-up that can't be shown, so a
-page whose drawings are broken is refused instead of stored. Pictures are
+Write-up pictures: takes out the pictures in a write-up (so a run can be shown
+them), and finds the ones that can't be shown, so a page whose drawings are broken is refused instead of stored. Pictures are
 written into the file as base64, and an assistant that types one out by hand
 easily drops a few characters.
 
@@ -36,6 +36,17 @@ def find_broken_pictures(html: str) -> list[str]:
         words = f' ("{unescape(label[1])[:LABEL_MAX_LENGTH]}")' if label and label[1] else ""
         broken.append(f"picture {number}{words}")
     return broken
+
+
+def list_whole_pictures(html: str) -> list[tuple[bytes, str]]:
+    """Each embedded picture that can be shown: its bytes and its alt text."""
+    pictures = []
+    for tag in PICTURE_TAG.findall(html):
+        data, label = PICTURE_DATA.search(tag), PICTURE_LABEL.search(tag)
+        content = _decode(data[1]) if data else b""
+        if _is_whole_picture(content):
+            pictures.append((content, unescape(label[1]) if label else ""))
+    return pictures
 
 
 def _decode(text: str) -> bytes:

@@ -15,7 +15,7 @@ import logging
 from dataclasses import dataclass
 
 from app.config import settings
-from app.features.media.writeup_pictures import find_broken_pictures
+from app.features.media.writeup_pictures import find_broken_pictures, list_whole_pictures
 from app.features.media.writeup_sanitizer import sanitize_writeup
 from app.integrations.media_storage import is_stored_writeup_url, read_stored_writeup, save_writeup_file
 
@@ -71,3 +71,18 @@ def read_writeup_text(media: list[dict]) -> str:
         except Exception:
             log.exception("Couldn't read the write-up at %s", url)
     return "\n".join(text for text in texts if text)
+
+
+def read_writeup_pictures(media: list[dict]) -> list[tuple[bytes, str]]:
+    """The pictures inside an entry's write-ups, each with its alt text (for runs/run_pictures.py).
+    A write-up that can't be read is skipped."""
+    pictures = []
+    for item in media:
+        url = item.get("url", "")
+        if item.get("type") != "html" or not is_stored_writeup_url(url):
+            continue
+        try:
+            pictures += list_whole_pictures(sanitize_writeup(read_stored_writeup(url)).html)
+        except Exception:
+            log.exception("Couldn't read the write-up at %s", url)
+    return pictures

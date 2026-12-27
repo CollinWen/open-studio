@@ -1,8 +1,8 @@
 """
 Run kit: everything a harness needs to set an assistant to work on a run, in one
 reply. The token, the studio's MCP and API addresses (how to connect) and the
-prompt (who the assistant is: its manifest and skills; the run's boards,
-add-ons and end time; the rules every assistant works by) work with any
+prompt (who the assistant is: its manifest and skills; the run's boards and
+what they hold (board_overview.py), add-ons and end time; the rules every assistant works by) work with any
 harness: an MCP client, a box that calls an LLM with these tools, or plain
 HTTP. Per harness (Pi, Claude Code), `setups` holds one line to paste in an
 empty folder where that harness is installed: it fetches the run's sandbox
@@ -27,7 +27,7 @@ from app.features.skills.service import BASE_SKILLS, LEAD_SKILL, keep_known
 
 
 def build_kit(
-    run_out: RunOut, run: Run, assistant: Assistant, token: str, api_url: str, sandbox_services: list[str]
+    run_out: RunOut, run: Run, token: str, api_url: str, sandbox_services: list[str], prompt: str
 ) -> RunKit:
     api_url = api_url.rstrip("/")
     sandbox_url = f"{api_url}/api/runs/current/sandbox.sh"
@@ -43,7 +43,7 @@ def build_kit(
         token=token,
         mcp_url=f"{api_url}/mcp",
         api_url=api_url,
-        prompt=build_prompt(run, assistant, api_url),
+        prompt=prompt,
         sandbox_url=sandbox_url,
         setups=setups,
     )
@@ -82,18 +82,18 @@ def _task_section(run: Run, context: str) -> str:
             "Do that task, within your manifest; when it's done, finish the run.")
 
 
-def build_prompt(run: Run, assistant: Assistant, api_url: str, context: str = "") -> str:
-    """The run's instructions, given to the model as its first message. `context` is what its task
-    is about (task_context.py)."""
+def build_prompt(
+    run: Run, assistant: Assistant, api_url: str, overview: str = "", context: str = "", pictures: str = ""
+) -> str:
+    """The run's instructions, given to the model as its first message. `overview` is
+    what its boards hold (board_overview.py), `context` what its task is about (task_context.py),
+    `pictures` the ones it's shown (run_pictures.py)."""
     addons = ", ".join(run_addon_names(run, assistant)) or "none"
     if run.boards == [ALL_BOARDS]:
         boards = "every board you're signed on to (list_boards shows them)"
-        first_read = "For each board you work on, start with get_board_brief, then read_plans and read_comments for it."
         reach = "the boards you're signed on to"
     else:
         boards = ", ".join(run.boards)
-        first_read = "; ".join(f'get_board_brief("{slug}")' for slug in run.boards)
-        first_read = f"Start with {first_read}, then read_plans and read_comments for each."
         reach = f"{boards} only"
     session_sites = f" (on {', '.join(settings.session_link_sites)})" if settings.session_link_sites else ""
     skills = ", ".join(run_skill_names(assistant))
@@ -104,8 +104,12 @@ work and interests, split into boards), on run {run.id}.
 Your manifest, from the owner: what you're for and how you work.
 {assistant.manifest.strip() or "(none yet: work as the boards' briefs ask)"}
 
-Boards: {boards}. {first_read}
+Boards: {boards}. Start from the overview below, then read_plans and
+read_comments for each board you work on; open the pinned entries before you add anything.
 Add only what fits a board's brief, building on what's already there.
+
+{overview or "(No overview: call get_board_brief for each board first.)"}
+{pictures and chr(10) + pictures + chr(10)}
 {_task_section(run, context)}
 
 What you may use: the open-studio tools (add entries, link them and comment on them, on {reach}).

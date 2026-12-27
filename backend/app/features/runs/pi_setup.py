@@ -52,10 +52,13 @@ def allowed_tools(services: list[str]) -> list[str]:
     return [*TOOLS_ALWAYS, *harness_tools("pi", services), STUDIO_TOOLS]
 
 
-def start_command(prompt_file: str, mcp_url: str, services: list[str], model: str = "") -> str:
+def start_command(prompt_file: str, mcp_url: str, services: list[str], model: str = "", pictures: str = "") -> str:
     """The shell command that starts the assistant in Pi, from inside the run's folder, on this
-    OpenRouter model (or Pi's own default when empty)."""
+    OpenRouter model (or Pi's own default when empty). The pictures in the folder `pictures` are attached
+    to the prompt (@path); Pi leaves a note in their place for a model that can't see."""
     tools = ",".join(allowed_tools(services))
     # OpenRouter ids have a slash ("anthropic/claude-haiku-5.5"), so the provider is named apart.
     on_model = f"--provider openrouter --model {shlex.quote(model)} " if model else ""
-    return f'exec pi --approve --print ${{OPEN_STUDIO_STREAM:+--mode json}} {on_model}--tools {shlex.quote(tools)} "$(cat {shlex.quote(prompt_file)})"'
+    # Their names are the studio's own (run_pictures.py), so they have no spaces to split on.
+    attached = f"$(ls -d {pictures}/* 2>/dev/null | sed 's/^/@/') " if pictures else ""
+    return f'exec pi --approve --print ${{OPEN_STUDIO_STREAM:+--mode json}} {on_model}--tools {shlex.quote(tools)} {attached}"$(cat {shlex.quote(prompt_file)})"'

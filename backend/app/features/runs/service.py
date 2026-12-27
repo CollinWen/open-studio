@@ -46,8 +46,10 @@ from app.features.comments import service as comments_service
 from app.features.entries import service as entries_service
 from app.features.model_settings.current_models import model_for
 from app.features.runs import launcher, run_log, run_notes
+from app.features.runs.board_overview import describe_boards
 from app.features.runs.addon_check import explain_addons_that_cannot_work
 from app.features.runs.models import Run
+from app.features.runs.run_pictures import describe_pictures, pick_pictures
 from app.features.runs.run_kit import build_kit, build_prompt, run_addon_names, run_skill_names
 from app.features.runs.sandbox_setup import build_sandbox_setup
 from app.features.runs.schemas import ALL_BOARDS, RunCreate, RunKit, RunOut, SandboxSetup
@@ -146,7 +148,10 @@ def make_kit(db: Session, run: Run, token: str, api_url: str) -> RunKit:
     """The kit for a run just started: its token, where to connect, its prompt, and the
     line that sets up a sandbox for it."""
     assistant = _assistant_of(db, run)
-    return build_kit(describe_run(db, run), run, assistant, token, _public(api_url), _sandbox_services(db, run, assistant))
+    return build_kit(
+        describe_run(db, run), run, token, _public(api_url), _sandbox_services(db, run, assistant),
+        _write_prompt(db, run, assistant, _public(api_url)),
+    )
 
 
 def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> SandboxSetup:
@@ -161,17 +166,31 @@ def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> San
     names = run_addon_names(run, assistant)
     _check_addons_work(db, names, harness)
     addons = [addons_service.describe_addon(addon) for addon in addons_service.find_addons(db, names)]
-    reach = assistants_service.assistant_boards(db, assistant) if run.boards == [ALL_BOARDS] else run.boards
+    reach = _reach(db, run, assistant)
     its_boards = assistants_service.assistant_boards(db, assistant)
     agents_md = write_agents_md(
         run.assistant, assistant.id, assistant.description, run.boards, addons, assistant.addon_instructions, skills,
         assistants_service.teammates_of(db, assistant, reach),
         lead_rules.summarize_lead(db, assistant, its_boards) if run.lead else None, lead_rules.lead_name(db, assistant),
     )
-    prompt = build_prompt(run, assistant, api_url, describe_task_context(db, run))
+    pictures = pick_pictures(db, run, reach)
+    prompt = _write_prompt(db, run, assistant, api_url, describe_pictures(pictures))
     return build_sandbox_setup(
-        run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run, assistant), model_for("runs")
+        run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run, assistant), model_for("runs"),
+        pictures,
     )
+
+
+def _write_prompt(db: Session, run: Run, assistant: Assistant, api_url: str, pictures: str = "") -> str:
+    """The run's prompt as things stand now: its boards' overview and what its task is about. Only a
+    sandbox has the pictures in its folder, so only its prompt names them."""
+    overview = describe_boards(db, run, _reach(db, run, assistant))
+    return build_prompt(run, assistant, api_url, overview, describe_task_context(db, run), pictures)
+
+
+def _reach(db: Session, run: Run, assistant: Assistant) -> list[str]:
+    """The boards a run may work on, by name."""
+    return assistants_service.assistant_boards(db, assistant) if run.boards == [ALL_BOARDS] else run.boards
 
 
 def preview_agents_md(db: Session, assistant: Assistant) -> str:
