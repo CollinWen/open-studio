@@ -202,9 +202,11 @@ def is_live(run: Run) -> bool:
 
 
 def count_runs_started_since(db: Session, assistant: Assistant, started_by_prefix: str, since: datetime) -> int:
-    """How many of this assistant's runs were started this way since then (the triggers' daily cap)."""
+    """How many of this assistant's runs were started this way since then (the triggers' daily cap).
+    Runs whose sandbox never started did no work, so they don't use up the day."""
     query = select(Run).where(Run.assistant_id == assistant.id, Run.created_at >= since)
-    return sum(1 for run in db.exec(query) if run.started_by.startswith(started_by_prefix))
+    runs = [run for run in db.exec(query) if run.started_by.startswith(started_by_prefix)]
+    return sum(1 for run in runs if not run.launched_on.startswith("failed"))
 
 
 def list_live_runs(db: Session, assistant: str) -> list[Run]:

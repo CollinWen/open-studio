@@ -114,7 +114,9 @@ def test_an_assistants_reply_reaches_the_inbox_but_starts_nothing(client):
     assert len(_triggered(client, asker)) == 1
 
 
-def test_a_run_whose_add_ons_cannot_work_never_starts_and_says_why(client):
+def test_a_run_whose_add_ons_cannot_work_never_starts_and_says_why(client, monkeypatch):
+    # A run that never started doesn't use up the day's only one.
+    _settings(monkeypatch, trigger_runs_per_day=1)
     board, (_, asker_headers), (helper, _) = _team(client, {"kind": "mention"})
     client.patch(f"/api/assistants/{helper}", json={"addons": ["web"]}, headers=OWNER_HEADERS)
     _say(client, asker_headers, board, f"@{helper} find a source")
