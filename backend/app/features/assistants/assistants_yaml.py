@@ -2,7 +2,7 @@
 Assistants as YAML: every assistant written out as one assistants.yaml file, so the
 owner can see (and keep) the whole setup in one place: each assistant's id,
 description, manifest, whether it's active, its boards, skills (the owner's, the studio's choice and what's left out), add-ons
-the owner's instructions for each add-on, and its triggers (what starts a run
+the owner's instructions for each add-on, its model ("" for the studio's), and its triggers (what starts a run
 for it on its own, and how it should respond).
 
 Export only, for visibility; the database stays the truth, and nothing reads
@@ -38,6 +38,7 @@ def write_assistants_yaml(assistants: list[AssistantOut], triggers: dict[str, li
             f"    skills: {json.dumps(assistant.skills)}",
             f"    addons: {json.dumps(assistant.addons)}",
             f"    addon_instructions: {json.dumps(assistant.addon_instructions, ensure_ascii=False)}",
+            f"    model: {json.dumps(assistant.model)}",
             f"    chosen_skills: {json.dumps([skill.name for skill in assistant.chosen_skills])}",
             f"    skills_left_out: {json.dumps(assistant.skills_left_out)}",
             "    triggers:" if triggers.get(assistant.name) else "    triggers: []",

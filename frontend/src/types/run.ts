@@ -28,6 +28,8 @@ export interface Run {
   task: string;
   /** How many hand-offs led to it: 0 when the owner started it. */
   depth: number;
+  /** The model it uses in Pi; "" when the sandbox decides (or for a run from before this was kept). */
+  model: string;
   /** Where its sandbox was started ("fly:<machine id>"), or why it couldn't be ("failed: ..."). */
   launched_on: string;
   /** Its sandbox on Fly, where its logs are; "" when the studio didn't start one. */
@@ -84,6 +86,8 @@ export interface RunCreate {
   minutes: number;
   /** What this session is for, written into its prompt. */
   task?: string;
+  /** The model for this run only; leave out for its assistant's. */
+  model?: string;
   /** Start its sandbox now, on the studio's launcher (a Fly machine); such a run is short. */
   launch?: boolean;
 }

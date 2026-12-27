@@ -33,6 +33,7 @@ from app.features.assistants.schemas import AssistantCreate, AssistantOut, Assis
 from app.features.boards import service as boards_service
 from app.features.boards.models import Board
 from app.features.boards.schemas import BoardUpdate
+from app.features.model_settings.model_catalog import check_model
 from app.features.skills import service as skills_service
 
 
@@ -127,6 +128,8 @@ def update_assistant(db: Session, assistant: Assistant, changes: AssistantUpdate
         skills_service.check_skill_names(fields["skills"])
     if "skills_left_out" in fields:
         fields["skills_left_out"] = list(dict.fromkeys(fields["skills_left_out"]))
+    if "model" in fields:
+        fields["model"] = check_model("tools", fields["model"] or "")
     choose_again = bool(SETUP_FIELDS & set(fields))
     if "addons" in fields:
         addons_service.check_addon_names(db, fields["addons"])

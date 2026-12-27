@@ -92,6 +92,7 @@ export function RunDetail({ run, entries, onDeleted }: Props) {
     ["Time", describeRunLength(run) || "never started"],
     ["Boards", run.boards[0] === ALL_BOARDS ? "all its assistant's boards" : run.boards.join(", ")],
     ["Add-ons", run.addons.join(", ") || "none"],
+    ...(run.model ? [["Model", run.launched_on ? run.model : `${run.model}, if it runs in Pi`] as [string, ReactNode]] : []),
     ...(run.launched_on ? [["Sandbox", run.launched_on] as [string, ReactNode]] : []),
   ];
 

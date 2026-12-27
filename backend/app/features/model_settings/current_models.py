@@ -55,7 +55,7 @@ JOBS: dict[str, ModelJob] = {
         ),
         ModelJob(
             "runs",
-            "The model an assistant's run uses in Pi, on OpenRouter. Empty: the sandbox's own default.",
+            "The model an assistant's run uses in Pi, unless its page picks another. Empty: the sandbox's own default.",
             "tools",
             lambda: settings.sandbox_model,
         ),

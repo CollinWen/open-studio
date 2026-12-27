@@ -6,7 +6,8 @@
  * TextEditor; what this session is for, written into its prompt; empty: you
  * tell it in its harness), the boards it may reach (all its boards, which
  * follows the assistant's boards later, or some of them), the add-ons it may use
- * (all its assistant's unless you pick fewer) and how long it lasts. The main
+ * (all its assistant's unless you pick fewer), the model for this run only
+ * (its assistant's, or the studio's, unless you pick one) and how long it lasts. The main
  * button, a solid ink square, says what happens: "start" or "issue token".
  * The kit comes back to onIssued either way.
  *
@@ -20,7 +21,9 @@ import { TextEditor } from "../../components/TextEditor";
 import { WordChoice } from "../../components/WordChoice";
 import type { Assistant } from "../../types/assistant";
 import { ALL_BOARDS, type RunKit } from "../../types/run";
+import { ModelField } from "./ModelField";
 import { DEFAULT_LAUNCHED_LENGTH, DEFAULT_TOKEN_LENGTH, LAUNCHED_LENGTHS, TOKEN_LENGTHS } from "./tokenLengths";
+import { describeDefaultModel, useRunsModel } from "./useRunsModel";
 
 interface Props {
   assistant: Assistant;
@@ -43,6 +46,8 @@ export function TokenForm({ assistant, onIssued, onCancel }: Props) {
     setMinutes((onLauncher ? DEFAULT_LAUNCHED_LENGTH : DEFAULT_TOKEN_LENGTH).minutes);
   };
   const [task, setTask] = useState("");
+  const [model, setModel] = useState("");
+  const runsModel = useRunsModel();
   const [status, setStatus] = useState("");
 
   const toggleBoard = (slug: string) => {
@@ -59,7 +64,7 @@ export function TokenForm({ assistant, onIssued, onCancel }: Props) {
 
   const issue = () => {
     setStatus(ISSUING);
-    issueToken({ assistant: assistant.name, boards, minutes, task: task.trim(), launch, ...(addons ? { addons } : {}) })
+    issueToken({ assistant: assistant.name, boards, minutes, task: task.trim(), model: model.trim(), launch, ...(addons ? { addons } : {}) })
       .then(onIssued)
       .catch((error) => setStatus(error instanceof Error ? error.message : String(error)));
   };
@@ -105,6 +110,17 @@ export function TokenForm({ assistant, onIssued, onCancel }: Props) {
           ))}
         </p>
       )}
+      <label className="fact">
+        <span className="fact-caption">{launch ? "model" : "model, if you run it in Pi"}</span>
+        <ModelField
+          id="run-model"
+          label="the model for this run"
+          value={model}
+          placeholder={assistant.model ? `its own: ${assistant.model}` : describeDefaultModel(runsModel)}
+          choices={runsModel?.choices ?? []}
+          onType={setModel}
+        />
+      </label>
       <p className="word-list" role="group" aria-label="how long it lasts">
         <span className="quiet">lasts</span>
         {lengths.map((length) => (

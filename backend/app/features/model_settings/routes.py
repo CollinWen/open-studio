@@ -10,6 +10,7 @@ from sqlmodel import Session
 
 from app.auth.owner_auth import require_owner
 from app.database import get_db
+from app.features.model_settings.model_catalog import ModelNotOfferedError
 from app.features.model_settings import service
 from app.features.model_settings.schemas import ModelJobOut, ModelPick
 
@@ -27,5 +28,5 @@ def pick_model(job: str, pick: ModelPick, db: Session = Depends(get_db)):
         return service.pick_model(db, job, pick.model)
     except service.UnknownJobError:
         raise HTTPException(status_code=404, detail=f"No job called {job}")
-    except service.ModelNotOfferedError as error:
+    except ModelNotOfferedError as error:
         raise HTTPException(status_code=400, detail=str(error))

@@ -6,6 +6,7 @@
  * press enter or click away; emptying the field puts the job back on its
  * default. When OpenRouter's list can't be read, the section says so once.
  *
+ * One assistant's own model is picked on its page (AssistantModel).
  * Used by StudioSettings. The jobs and their lists come from the backend
  * (features/model_settings/).
  */
@@ -15,6 +16,7 @@ import { fetchModelJobs, pickModel } from "../../api/modelSettingsApi";
 import { LoadingWord } from "../../components/LoadingWord";
 import { PageSection } from "../../components/PageSection";
 import type { ModelJob } from "../../types/modelSetting";
+import { ModelField } from "./ModelField";
 
 export function ModelSettings() {
   const [jobs, setJobs] = useState<ModelJob[] | null>(null);
@@ -66,30 +68,15 @@ function ModelJobField({ job: first }: { job: ModelJob }) {
         {job.job}
       </label>
       <div className="setting-field">
-        <input
+        <ModelField
           id={`${listId}-field`}
-          list={listId}
+          label={`${job.job} model`}
           value={model}
           placeholder={fallback}
-          aria-label={`${job.job} model`}
-          onChange={(event) => {
-            setModel(event.target.value);
-            // A pick from the list arrives without a typing kind; save it then. Typed ids wait for
-            // enter or a click away, so "openai/gpt-4o" isn't saved on the way to "openai/gpt-4o-mini".
-            const typing = (event.nativeEvent as InputEvent).inputType;
-            const picked = !typing || typing === "insertReplacementText";
-            if (picked && job.choices.some((choice) => choice.id === event.target.value)) save(event.target.value);
-          }}
-          onBlur={() => save(model)}
-          onKeyDown={(event) => event.key === "Enter" && save(model)}
+          choices={job.choices}
+          onType={setModel}
+          onPick={save}
         />
-        <datalist id={listId}>
-          {job.choices.map((choice) => (
-            <option key={choice.id} value={choice.id}>
-              {choice.common ? `${choice.name} · common` : choice.name}
-            </option>
-          ))}
-        </datalist>
       </div>
       <p className="setting-about">
         {job.explains}

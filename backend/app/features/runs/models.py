@@ -55,6 +55,9 @@ class Run(SQLModel, table=True):
     task: str = ""
     # The entry a trigger started it about, if any: its prompt then says what's there (task_context.py).
     about_entry_id: str = ""
+    # The OpenRouter model it uses in Pi, settled when it was issued: picked for this run, else its
+    # assistant's, else the studio's for runs. Empty: the sandbox's own (or a run from before this).
+    model: str = ""
     # How many hand-offs led to it: 0 when the owner started it; a run started by a comment or
     # entry from a run of depth d has d + 1. Triggers stop at TRIGGER_DEPTH_MAX.
     depth: int = 0

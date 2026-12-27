@@ -55,6 +55,8 @@ class AssistantUpdate(BaseModel):
     # All its add-ons at once; instructions for add-ons it no longer has are dropped.
     addons: list[AddonName] | None = None
     addon_instructions: dict[AddonName, Instructions] | None = None
+    # The model its runs use in Pi (an OpenRouter id); "" for the studio's model for runs.
+    model: str | None = Field(default=None, max_length=200)
     # Its lead grant (assistants/lead_rules.py): turned on, the boards it leads, what it may do.
     lead: bool | None = None
     lead_boards: list[str] | None = None
@@ -101,6 +103,8 @@ class AssistantListed(BaseModel):
     addons: list[str]
     # The owner's instructions for its add-ons. Only the owner sees them; everyone else gets {}.
     addon_instructions: dict[str, str]
+    # The model its runs use in Pi; "" for the studio's model for runs.
+    model: str
     last_seen_at: datetime | None
     created_at: datetime
     # Boards it's signed on to (from each board's assistants list).

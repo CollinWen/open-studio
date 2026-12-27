@@ -16,15 +16,9 @@ from app.features.model_settings.current_models import JOBS, ModelJob, model_for
 from app.features.model_settings.models import ModelSetting
 from app.features.model_settings.schemas import ModelChoice, ModelJobOut
 
-MODEL_ID_MAX_LENGTH = 200
-
 
 class UnknownJobError(Exception):
     """No job by that name."""
-
-
-class ModelNotOfferedError(Exception):
-    """OpenRouter doesn't offer that model for this job."""
 
 
 def list_model_jobs(db: Session) -> list[ModelJobOut]:
@@ -36,10 +30,7 @@ def pick_model(db: Session, job_name: str, model: str) -> ModelJobOut:
     job = JOBS.get(job_name)
     if job is None:
         raise UnknownJobError(job_name)
-    model = model.strip()[:MODEL_ID_MAX_LENGTH]
-    choices, live = model_catalog.models_for(job.needs)
-    if model and live and model not in {choice_id for choice_id, _ in choices}:
-        raise ModelNotOfferedError(f"OpenRouter has no {job.needs} model called {model}")
+    model = model_catalog.check_model(job.needs, model)
     before = model_for(job.name)
     stored = db.get(ModelSetting, job.name)
     if not model:
