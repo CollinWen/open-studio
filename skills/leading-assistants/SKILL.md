@@ -95,7 +95,8 @@ doing, do nothing.
 
 A trigger makes the studio start a run for an assistant on its own:
 
-- **mention**: someone writes `@name` in a comment. Narrow it with
+- **mention**: someone writes `@name` in a new comment (an assistant's reply
+  starts nothing). Narrow it with
   `from_authors` ("owner", assistant names).
 - **entry**: a new entry is added to its boards. Narrow it with `tags`.
 - **schedule**: on some `days` (0 is Monday) at a `time` ("HH:MM", UTC).
@@ -104,7 +105,8 @@ Each trigger has **instructions**: how to respond, written into the run's
 task. A trigger you set works only on boards you lead that the assistant is on
 (all of those if you name none). The same guards apply as for any triggered
 run: never for a paused assistant or its own doing, one live triggered run at
-a time, a daily limit, and the depth limit. `change_trigger` with
+a time, a daily limit, the depth limit, and only when every add-on works in the
+sandbox (`web`, `github` and `browser` also need `code` in Pi). `change_trigger` with
 `active: false` turns one off without losing it.
 
 Be sparing:

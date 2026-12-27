@@ -134,7 +134,7 @@ def test_a_token_reaches_only_its_boards(client):
     assert _start(client, name, boards=["third"]).status_code == 403
     kit = _start(client, name, boards=[ASSISTANT_BOARD, "second"]).json()
     assert kit["run"]["scopes"] == ["addon:web", f"board:{ASSISTANT_BOARD}", "board:second"]
-    assert f'get_board_brief("{ASSISTANT_BOARD}"); get_board_brief("second")' in kit["prompt"]
+    assert f"## {ASSISTANT_BOARD} (" in kit["prompt"] and "## second (" in kit["prompt"] and "## third" not in kit["prompt"]
     for board in (ASSISTANT_BOARD, "second"):
         assert client.post("/api/entries", json=_entry(board), headers=_bearer(kit)).status_code == 200
 

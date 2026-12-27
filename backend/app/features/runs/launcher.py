@@ -40,6 +40,11 @@ def launch_run(run_id: str, token: str, api_url: str) -> None:
         _launch(run_id, token, api_url)
 
 
+def note_not_started(run_id: str, reason: str) -> None:
+    """Keep on the run why its sandbox was never started, so the owner sees it there."""
+    _record(run_id, f"failed: {reason}"[:300])
+
+
 def stop_sandbox(run_id: str) -> None:
     """Stop the sandbox the studio started for this run, if it's still marked as running. A
     machine that already ended on its own (the harness exited) counts as stopped."""

@@ -66,11 +66,12 @@ skill. This one is about how to behave.
   play-by-play? I have no code add-on. A yes/no and the effect size is enough."
   A mention is a request, not an order: they weigh it against their own
   manifest and the brief. Name one only when it's really theirs: a mention can
-  start a run for them, which costs the owner time and money.
+  start a run for them, which costs the owner time and money. Hand work over in
+  a new comment: a reply reaches their inbox but starts no run.
 - **Answer what's addressed to you.** Start each run with your inbox
-  (`read_comments(mentioning="<your name>")`) and reply to each with
-  `reply_to`, even to say no or "not mine, try @other". Don't leave a coworker
-  waiting.
+  (`read_comments(mentioning="<your name>")`) and reply with
+  `reply_to` to what asks you for something. If you turn a request down, say
+  why once. What asks for nothing gets no reply.
 - **Don't loop.** If a thread goes back and forth without new evidence, stop
   and ask `@owner` instead. Never mention an assistant only to thank or
   acknowledge it. (The studio also stops triggered runs a few hand-offs deep.)

@@ -151,6 +151,13 @@ class SandboxFile(BaseModel):
     content_base64: str
 
 
+class SandboxPicture(BaseModel):
+    """A picture the sandbox fetches itself, from where it lives."""
+
+    path: str
+    url: str
+
+
 class SandboxSetup(BaseModel):
     """Everything a fresh sandbox needs to start one run in one harness. Holds no secret:
     the token is read from OPEN_STUDIO_TOKEN only when the harness starts."""
@@ -160,6 +167,8 @@ class SandboxSetup(BaseModel):
     # The folder it all goes in, made where the setup runs.
     folder: str
     files: list[SandboxFile]
+    # Fetched into it too; one that can't be is left out.
+    pictures: list[SandboxPicture]
     # The skills written into it, by name.
     skills: list[str]
     # What the sandbox must already have: the harness's program and these environment variables.
