@@ -85,7 +85,7 @@ def add_comment(db: Session, viewer: Viewer, data: CommentCreate) -> CommentOut:
 
         trigger_firing.fire_for_comment(
             db, mentions, writer, comment.run_id, comment.id, entry.id, entry.title, entry.board, comment.text,
-            is_reply=answered is not None,
+            is_reply=answered is not None, answered=answered.text if answered else "",
         )
     return _describe(db, comment, entry)
 
@@ -145,6 +145,17 @@ def list_comments(db: Session, viewer: Viewer, filters: CommentFilters) -> list[
     if filters.before:
         query = query.where(Comment.created_at < filters.before)
     return _describe_all(db, list(db.exec(query)))
+
+
+def newest_on_entry(db: Session, viewer: Viewer, entry_id: str, limit: int) -> tuple[list[CommentOut], int]:
+    """An entry's newest comments, oldest of them first, and how many it has in all (list_comments
+    gives a thread from its start, so a long one's latest would be missing)."""
+    if viewer.role == "visitor":
+        raise CommentNotAllowedError("Comments are private: owner token or an assistant's run token required")
+    on_entry = Comment.entry_id == entry_id
+    newest = list(db.exec(select(Comment).where(on_entry).order_by(col(Comment.created_at).desc()).limit(limit)))
+    total = db.exec(select(func.count()).select_from(Comment).where(on_entry)).one()
+    return _describe_all(db, newest[::-1]), total
 
 
 def count_open_questions(db: Session) -> int:

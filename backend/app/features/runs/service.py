@@ -51,6 +51,7 @@ from app.features.runs.models import Run
 from app.features.runs.run_kit import build_kit, build_prompt, run_addon_names, run_skill_names
 from app.features.runs.sandbox_setup import build_sandbox_setup
 from app.features.runs.schemas import ALL_BOARDS, RunCreate, RunKit, RunOut, SandboxSetup
+from app.features.runs.task_context import describe_task_context
 
 LIST_LIMIT = 100
 SUMMARY_MAX_LENGTH = 4000
@@ -105,6 +106,7 @@ def issue_run(
     task: str = "",
     depth: int = 0,
     harness: str | None = None,
+    about_entry_id: str = "",
 ) -> tuple[Run, str]:
     """A run for an active assistant, checked against what it has: the owner's start_run, or a
     trigger (trigger_firing.py) acting for the owner. Returns it with its token. With the
@@ -126,6 +128,7 @@ def issue_run(
         addons=addons,
         started_by=started_by,
         task=task.strip(),
+        about_entry_id=about_entry_id,
         depth=depth,
         lead=assistant.lead,
         expires_at=datetime.now(timezone.utc) + timedelta(minutes=minutes),
@@ -165,7 +168,7 @@ def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> San
         assistants_service.teammates_of(db, assistant, reach),
         lead_rules.summarize_lead(db, assistant, its_boards) if run.lead else None, lead_rules.lead_name(db, assistant),
     )
-    prompt = build_prompt(run, assistant, api_url)
+    prompt = build_prompt(run, assistant, api_url, describe_task_context(db, run))
     return build_sandbox_setup(
         run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run, assistant), model_for("runs")
     )

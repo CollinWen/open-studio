@@ -9,7 +9,8 @@ empty folder where that harness is installed: it fetches the run's sandbox
 setup with the token (sandbox_setup.py) and starts the assistant there.
 
 The prompt holds what stays the same from run to run, and the run's task
-when it has one (the owner's note, or what set it off: trigger_firing.py); without one,
+when it has one (the owner's note, or what set it off: trigger_firing.py) with, for a run
+started about an entry, what's there (task_context.py); without a task,
 whatever runs the assistant says what to do this session.
 Used by runs/service.py.
 """
@@ -71,17 +72,19 @@ def _sandbox_line(token: str, script_url: str) -> str:
     )
 
 
-def _task_section(run: Run) -> str:
+def _task_section(run: Run, context: str) -> str:
     if not run.task:
         return ("What to do this session comes from whoever set you running; if nothing does,\n"
                 "work toward your manifest's objective.")
     starter = "the owner" if run.started_by == "owner" else "the studio (a trigger the owner set up)"
-    return (f"This session's task, from {starter}:\n{run.task}\n"
-            "Do that, within your manifest; when it's done, finish the run.")
+    about = f"\n{context}\n\n" if context else ""
+    return (f"This session's task, from {starter}:\n{run.task}\n{about}"
+            "Do that task, within your manifest; when it's done, finish the run.")
 
 
-def build_prompt(run: Run, assistant: Assistant, api_url: str) -> str:
-    """The run's instructions, given to the model as its first message."""
+def build_prompt(run: Run, assistant: Assistant, api_url: str, context: str = "") -> str:
+    """The run's instructions, given to the model as its first message. `context` is what its task
+    is about (task_context.py)."""
     addons = ", ".join(run_addon_names(run, assistant)) or "none"
     if run.boards == [ALL_BOARDS]:
         boards = "every board you're signed on to (list_boards shows them)"
@@ -103,7 +106,7 @@ Your manifest, from the owner: what you're for and how you work.
 
 Boards: {boards}. {first_read}
 Add only what fits a board's brief, building on what's already there.
-{_task_section(run)}
+{_task_section(run, context)}
 
 What you may use: the open-studio tools (add entries, link them and comment on them, on {reach}).
 Without MCP, the same actions are plain HTTP under {api_url}/api, with your token as
