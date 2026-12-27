@@ -19,6 +19,7 @@ export const CORE_SKILLS = [
   "reporting-run-status",
   "navigating-boards",
   "standard-technical-english",
+  "self-learning",
 ];
 
 /** A skill the studio chose for an assistant from its setup (backend assistants/skill_choice.py). */

@@ -4,6 +4,16 @@
 
 import type { ChosenSkill } from "./skill";
 
+/** One thing an assistant learned and saved for its own later runs (backend assistants/lessons.py). */
+export interface Lesson {
+  id: string;
+  text: string;
+  /** What happened that taught it this. */
+  because: string;
+  run_id: string;
+  saved_at: string;
+}
+
 /**
  * An assistant as the studio's lists hold it: everything but its manifest
  * (its standing job, written into every run's prompt), which is long and read
@@ -34,6 +44,8 @@ export interface Assistant {
   addons: string[];
   /** The owner's instructions for any of its add-ons, by add-on. Only the owner sees them; others get {}. */
   addon_instructions: Record<string, string>;
+  /** What it saved for its later runs, oldest first. Only the owner sees them; others get []. */
+  lessons: Lesson[];
   /** Its lead grant: whether it's a lead now, the boards it leads (of its own), what it may do there. */
   lead: boolean;
   lead_boards: string[];

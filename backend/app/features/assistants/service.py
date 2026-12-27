@@ -5,7 +5,7 @@ for each add-on). What starts runs for an assistant on its own is its triggers
 (assistants/triggers.py); what it's doing now is its runs' status. An assistant's
 skills must be in the skill catalog (skills/service.py) and its add-ons
 defined (addons/service.py), so a run can always set them up. Its
-instructions are shown only to the owner.
+instructions, and the lessons it saves for itself (lessons.py), are shown only to the owner.
 
 Which boards an assistant may add to is kept on each board, so setting an
 assistant's boards, and removing one, go through boards/service.py. Assistants have
@@ -84,6 +84,7 @@ def _describe(assistant: Assistant, for_owner: bool, names: dict[str, str], boar
     fields = assistant.model_dump()
     if not for_owner:
         fields["addon_instructions"] = {}
+        fields["lessons"] = []
     fields["led_by"] = names.get(assistant.led_by, "")
     fields["created_by"] = "owner" if assistant.created_by == "owner" else names.get(assistant.created_by) or "a removed lead"
     fields["skills_choosing"] = skill_choice.is_choosing(assistant.name)

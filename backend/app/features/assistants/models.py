@@ -9,7 +9,7 @@ may add to is kept on the board (boards/models.py, Board.assistants); its own
 short id, its manifest (its standing job), its skills (the owner's and the
 studio's choice), the add-ons it uses
 (defined once for the studio, addons/models.py) and the owner's
-instructions for each are kept here, and its triggers (what starts a run for it on its
+instructions for each, and the lessons it saved for itself are kept here, and its triggers (what starts a run for it on its
 own) in their own table below. What it's doing now is its runs' status, not its own.
 A lead's grant, and which lead manages an assistant, are kept here too
 (assistants/lead_rules.py).
@@ -65,6 +65,10 @@ class Assistant(SQLModel, table=True):
     # The owner's instructions for this assistant, by add-on name, in markdown: how they want it
     # used here, beside the add-on's own guide. Both go into each run's AGENTS.md.
     addon_instructions: dict = Field(default_factory=dict, sa_column=Column(JSON))
+
+    # What it has learned about how to work here, saved by itself for its later runs
+    # (assistants/lessons.py), each {"id", "text", "because", "run_id", "saved_at"}.
+    lessons: list[dict] = Field(default_factory=list, sa_column=Column(JSON))
 
     # A paused assistant can still read, like any visitor, but can't add or log anything.
     active: bool = True

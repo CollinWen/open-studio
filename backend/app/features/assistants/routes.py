@@ -16,6 +16,7 @@ Assistant endpoints:
                                     the studio's choice), add-ons or instructions, pause it,
                                     make it a lead (its lead grant) or hand it to one (led_by) (owner only)
   DELETE /api/assistants/{name}         remove it; its tokens stop working (owner only)
+  DELETE /api/assistants/{name}/lessons/{id}  remove a lesson it saved for itself (owner only)
 
 Besides the skills the owner gives, the studio chooses an assistant's skills from its setup
 (skill_choice.py). Skills must be in the assistant resources (GET /api/skills) and add-ons defined
@@ -33,7 +34,7 @@ from sqlmodel import Session
 from app.auth.owner_auth import require_owner
 from app.auth.viewer import Viewer, current_viewer
 from app.database import get_db
-from app.features.assistants import service, skill_choice, triggers
+from app.features.assistants import lessons, service, skill_choice, triggers
 from app.features.assistants.lead_rules import LeadNotAllowedError
 from app.features.assistants.assistants_yaml import write_assistants_yaml
 from app.features.assistants.models import Assistant
@@ -121,3 +122,11 @@ def update_assistant(name: str, changes: AssistantUpdate, db: Session = Depends(
 @router.delete("/{name}", status_code=204, dependencies=[Depends(require_owner)])
 def remove_assistant(name: str, db: Session = Depends(get_db)):
     service.remove_assistant(db, _found(name, db))
+
+
+@router.delete("/{name}/lessons/{lesson_id}", status_code=204, dependencies=[Depends(require_owner)])
+def remove_lesson(name: str, lesson_id: str, db: Session = Depends(get_db)):
+    try:
+        lessons.remove_lesson(db, _found(name, db), lesson_id)
+    except lessons.LessonNotAllowedError as error:
+        raise HTTPException(status_code=404, detail=str(error))

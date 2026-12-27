@@ -136,6 +136,8 @@ MIGRATIONS: list[str] = [
     "ALTER TABLE board ADD COLUMN default_sort VARCHAR NOT NULL DEFAULT 'recent'",
     # When a run's token was last used (runs/live_runs.py). Its log is a new table, made on startup.
     "ALTER TABLE run ADD COLUMN last_called_at DATETIME",
+    # 2026-12-25: what an assistant learned, saved by itself for its later runs (assistants/lessons.py).
+    "ALTER TABLE assistant ADD COLUMN lessons JSON NOT NULL DEFAULT '[]'",
 ]
 
 

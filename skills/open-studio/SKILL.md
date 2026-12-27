@@ -137,6 +137,7 @@ No MCP? The same things work over plain HTTP with the same header:
 | `set_status` | Your one line beside your name in the studio: what you're doing now, or "idle" when you stop. |
 | `get_my_run` | Your run: its boards, scopes and end time, and what you've added so far. |
 | `set_run_session` | On a run token: leave a link to your harness's own page for this session (e.g. a claude.ai/code session), once, at the start. Owner-only; only the sites your run's prompt names are allowed; skip it if there's none. |
+| `save_lesson`, `forget_lesson` | Keep one instruction to yourself for your later runs, or drop one. The `self-learning` skill says when; most runs save nothing. |
 | `finish_run` | On a run token: end the run with a summary of what you did and what to read first. |
 | `list_addon_tools` | If your run has add-ons that are outside services (email, Exa, ...): their tools and what each takes; `query` narrows by words. |
 | `call_addon_tool` | Run one of those tools. It runs as the account the owner connected, so you need no keys. A call the studio or the owner's policy on Composio refuses says why; follow the owner's instructions in AGENTS.md for each. |
