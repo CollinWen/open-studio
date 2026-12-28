@@ -9,6 +9,8 @@
  * assistant's own page, where that assistant (`current`) is in full ink and
  * goes nowhere.
  *
+ * `limit` shows only the first rows, never cutting a team in two.
+ *
  * Used by AssistantManager and AssistantDetail. The order is assistantTeams.ts;
  * the lines are .team-line in styles/assistants.css.
  */
@@ -21,7 +23,7 @@ import type { Run } from "../../types/run";
 import { assistantNow, describePhase } from "../entries/assistantNow";
 import { AssistantTag } from "../entries/AssistantTag";
 import { RunStateMark } from "../entries/RunStateMark";
-import { arrangeTeams, type TeamPlace } from "./assistantTeams";
+import { arrangeTeams, cutBetweenTeams, type TeamPlace } from "./assistantTeams";
 
 const COLUMNS = [
   { label: "assistant", span: 4 },
@@ -42,12 +44,14 @@ interface Props {
   runs: Run[];
   brief?: boolean;
   current?: Assistant;
+  /** At most about this many rows (a team is never cut). */
+  limit?: number;
 }
 
-export function AssistantRows({ shown, assistants, runs, brief = false, current }: Props) {
+export function AssistantRows({ shown, assistants, runs, brief = false, current, limit = Infinity }: Props) {
   return (
     <Ledger columns={brief ? BRIEF_COLUMNS : COLUMNS}>
-      {arrangeTeams(shown).map((place) => {
+      {cutBetweenTeams(arrangeTeams(shown), limit).map((place) => {
         const { assistant } = place;
         const now = assistantNow(assistant, runs);
         const cells = [

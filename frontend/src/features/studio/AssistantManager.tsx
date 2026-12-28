@@ -5,7 +5,10 @@
  * one file to download, no tokens). Below, every assistant as a tree of teams
  * (AssistantRows: each lead over those it leads, with who's running and on
  * what) or, with ?view=grid, cards
- * (AssistantCard). Each opens the assistant's own page (/studio/assistants/<id>,
+ * (AssistantCard). Teams with a run going come first, and the list shows
+ * ASSISTANTS_SHOWN at a time, with "more" under it, so hundreds of assistants
+ * stay a short page; the search still looks through every one.
+ * Each opens the assistant's own page (/studio/assistants/<id>,
  * AssistantDetail), where it's changed, paused, issued tokens and its runs and
  * comments are. A paused assistant fades.
  *
@@ -26,6 +29,7 @@ import type { Board } from "../../types/entry";
 import { SearchField } from "../../components/SearchField";
 import { AssistantCard } from "./AssistantCard";
 import { AssistantRows } from "./AssistantRows";
+import { arrangeTeams, cutBetweenTeams, runningTeamsFirst } from "./assistantTeams";
 import { matchesSearch } from "./matchesSearch";
 import { StudioCards } from "./StudioCard";
 import { AssistantWindows } from "./AssistantWindows";
@@ -43,16 +47,23 @@ interface Props {
   onChanged: () => void;
 }
 
+/** How many assistants the list shows before "more" (a team is never cut in two). */
+const ASSISTANTS_SHOWN = 50;
+
 export function AssistantManager({ assistants, boards, addons, runs, query, onSearch, onChanged }: Props) {
   const windows = useAssistantWindowParam();
   const view = useStudioView();
   const [message, setMessage] = useState("");
-  const shown = assistants.filter((assistant) => {
+  const [paging, setPaging] = useState({ query, limit: ASSISTANTS_SHOWN });
+  const limit = paging.query === query ? paging.limit : ASSISTANTS_SHOWN;
+  const matching = assistants.filter((assistant) => {
     const now = assistantNow(assistant, runs);
     return matchesSearch(
       query, assistant.name, assistant.id, describePhase(now), now.line, assistant.description, assistant.boards.join(" "), assistant.led_by,
     );
   });
+  const ordered = runningTeamsFirst(matching, runs);
+  const showing = view === "grid" ? Math.min(limit, ordered.length) : cutBetweenTeams(arrangeTeams(ordered), limit).length;
 
   const downloadYaml = () =>
     fetchAssistantsYaml()
@@ -79,16 +90,21 @@ export function AssistantManager({ assistants, boards, addons, runs, query, onSe
         }
       />
       <LabelRow wide>
-        {shown.length === 0 && <p className="quiet">{assistants.length ? "No assistant matches that." : "No assistants yet."}</p>}
+        {ordered.length === 0 && <p className="quiet">{assistants.length ? "No assistant matches that." : "No assistants yet."}</p>}
         {view === "grid" && (
           <StudioCards>
-            {shown.map((assistant) => (
+            {ordered.slice(0, limit).map((assistant) => (
               <AssistantCard key={assistant.id} assistant={assistant} assistants={assistants} runs={runs} />
             ))}
           </StudioCards>
         )}
-        {view === "rows" && shown.length > 0 && (
-          <AssistantRows shown={shown} assistants={assistants} runs={runs} />
+        {view === "rows" && ordered.length > 0 && (
+          <AssistantRows shown={ordered} assistants={assistants} runs={runs} limit={limit} />
+        )}
+        {showing < ordered.length && (
+          <button type="button" className="quiet" onClick={() => setPaging({ query, limit: limit + ASSISTANTS_SHOWN })}>
+            more
+          </button>
         )}
       </LabelRow>
       <AssistantWindows assistants={assistants} boards={boards} addons={addons} onChanged={onChanged} />
