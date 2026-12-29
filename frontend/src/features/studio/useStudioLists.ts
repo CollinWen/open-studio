@@ -26,11 +26,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchAddons } from "../../api/addonsApi";
-import { fetchAssistants } from "../../api/assistantsApi";
 import { fetchBoards } from "../../api/boardsApi";
 import { fetchWaitingCount } from "../../api/commentsApi";
 import { fetchEntries } from "../../api/entriesApi";
 import { fetchTags } from "../../api/tagsApi";
+import { askForAssistants } from "../entries/useAssistantDirectory";
 import type { Addon } from "../../types/addon";
 import type { Assistant } from "../../types/assistant";
 import type { Board, Entry, Tag } from "../../types/entry";
@@ -71,7 +71,8 @@ const FETCHES: { [K in StudioList]: () => Promise<StudioLists[K]> } = {
   boards: fetchBoards,
   tags: fetchTags,
   addons: fetchAddons,
-  assistants: fetchAssistants,
+  // The first time, the request the assistant directory may already have on its way; after that, a fresh one.
+  assistants: () => askForAssistants(kept.assistants !== null),
   runs: askForRuns,
   waiting: fetchWaitingCount,
 };

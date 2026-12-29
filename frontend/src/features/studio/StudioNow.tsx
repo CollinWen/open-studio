@@ -10,8 +10,9 @@
  *                    worth a look
  *
  * Built from what the studio already loads (the runs, the waiting count)
- * plus the newest few open questions, asked for alone; the studio mark holds
- * the screen until those are in, so "now" arrives whole. Used by StudioPage,
+ * plus the newest few open questions, asked for alone, at the same time as
+ * the runs rather than after them; the studio mark holds the screen until
+ * both are in, so "now" arrives whole. Used by StudioPage,
  * which updates the waiting count when a question is answered (onAnswered).
  */
 
@@ -34,7 +35,8 @@ const SHOWN = 5;
 const QUIET_DAYS = 7;
 
 interface Props {
-  runs: Run[];
+  /** null while the runs are on their way. */
+  runs: Run[] | null;
   assistants: Assistant[];
   waiting: number | null;
   /** Called after a question is answered here. */
@@ -50,13 +52,13 @@ export function StudioNow({ runs, assistants, waiting, onAnswered }: Props) {
       .catch(() => setQuestions([]));
   }, []);
 
+  // The studio mark holds the screen until the runs and the questions are both in, so "now" arrives whole
+  // instead of showing short and then pushing everything (the footer included) down.
+  if (runs === null || questions === null) return <LoadingMark />;
+
   const going = runs.filter(isGoing);
   const since = Date.now() - QUIET_DAYS * 24 * 60 * 60 * 1000;
   const quiet = runs.filter((run) => !isGoing(run) && runPhase(run) !== "quiet" && !run.summary.trim() && Date.parse(lastMoment(run)) >= since);
-
-  // The studio mark holds the screen until the questions are in too, so "now" arrives whole
-  // instead of showing short and then pushing everything (the footer included) down.
-  if (questions === null) return <LoadingMark />;
 
   return (
     <LabelRow wide>

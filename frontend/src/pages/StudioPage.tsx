@@ -156,9 +156,10 @@ export function StudioPage() {
     to: key === "now" ? "/studio" : `/studio/${key}`,
     count: counts[key],
   }));
-  // An older run's page waits for the run itself, asked for by its id.
+  // An older run's page waits for the run itself, asked for by its id. "now" holds its own studio mark
+  // (StudioNow), so its questions are asked for at once rather than after the runs.
   const loaded =
-    { now: runs, entries, boards, tags, addons, assistants, runs, comments: [], settings: [] }[section] !== null && run !== undefined;
+    { now: [], entries, boards, tags, addons, assistants, runs, comments: [], settings: [] }[section] !== null && run !== undefined;
 
   // Assistants were called agents until 2026-12-05; their old addresses still arrive.
   // Before "now", /studio was the entries list: an old link that searches or picks a view still goes there.
@@ -195,7 +196,7 @@ export function StudioPage() {
                 <p className="quiet">Nothing here: it may have been removed.</p>
               </LabelRow>
             )}
-            {section === "now" && runs && <StudioNow runs={runs} assistants={assistants ?? []} waiting={waiting} onAnswered={() => refresh("waiting")} />}
+            {section === "now" && <StudioNow runs={runs} assistants={assistants ?? []} waiting={waiting} onAnswered={() => refresh("waiting")} />}
             {section === "entries" && entries && (
               <EntryIndex
                 entries={entries}
