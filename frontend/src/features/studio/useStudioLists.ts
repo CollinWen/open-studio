@@ -30,7 +30,7 @@ import { fetchBoards } from "../../api/boardsApi";
 import { fetchWaitingCount } from "../../api/commentsApi";
 import { fetchEntries } from "../../api/entriesApi";
 import { fetchTags } from "../../api/tagsApi";
-import { askForAssistants } from "../entries/useAssistantDirectory";
+import { askForAssistants, forgetAssistantDirectory } from "../entries/useAssistantDirectory";
 import type { Addon } from "../../types/addon";
 import type { Assistant } from "../../types/assistant";
 import type { Board, Entry, Tag } from "../../types/entry";
@@ -71,8 +71,8 @@ const FETCHES: { [K in StudioList]: () => Promise<StudioLists[K]> } = {
   boards: fetchBoards,
   tags: fetchTags,
   addons: fetchAddons,
-  // The first time, the request the assistant directory may already have on its way; after that, a fresh one.
-  assistants: () => askForAssistants(kept.assistants !== null),
+  // The assistant directory's request when it's still on its way (asked at the same moment); otherwise a new one.
+  assistants: () => askForAssistants("on its way"),
   runs: askForRuns,
   waiting: fetchWaitingCount,
 };
@@ -116,6 +116,7 @@ export function useStudioLists(signedIn: boolean, first: StudioList[]) {
     } else {
       signIns += 1;
       forgetRuns();
+      forgetAssistantDirectory();
       kept = NOTHING_YET;
       setLists(NOTHING_YET);
     }
