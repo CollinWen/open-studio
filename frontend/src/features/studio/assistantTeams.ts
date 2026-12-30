@@ -4,10 +4,16 @@
  * no lead (or whose lead isn't in the list, as when a search leaves it out)
  * stands at the left edge.
  *
- * Used by AssistantRows (the assistants list, and the team on an assistant's page).
+ * Also: the teams with a run going now put first (runningTeamsFirst), and a
+ * list cut after so many rows without splitting a team (cutBetweenTeams).
+ *
+ * Used by AssistantRows (the assistants list, and the team on an assistant's page)
+ * and AssistantManager.
  */
 
 import type { Assistant } from "../../types/assistant";
+import type { Run } from "../../types/run";
+import { assistantNow } from "../entries/assistantNow";
 
 export interface TeamPlace {
   assistant: Assistant;
@@ -49,4 +55,19 @@ export function teamOf(assistant: Assistant, assistants: Assistant[]): Assistant
   const team = [top];
   for (const member of team) team.push(...assistants.filter((one) => one.led_by === member.name && !team.includes(one)));
   return team;
+}
+
+/** The same assistants, every team with a run going now first, each in the order it came. */
+export function runningTeamsFirst(assistants: Assistant[], runs: Run[]): Assistant[] {
+  const busy = new Set<string>();
+  for (const assistant of assistants)
+    if (assistantNow(assistant, runs).going > 0) teamOf(assistant, assistants).forEach((one) => busy.add(one.id));
+  return [...assistants.filter((one) => busy.has(one.id)), ...assistants.filter((one) => !busy.has(one.id))];
+}
+
+/** The first `count` places, and then the rest of the team the last one is on, so no team is cut in two. */
+export function cutBetweenTeams(places: TeamPlace[], count: number): TeamPlace[] {
+  let end = Math.min(count, places.length);
+  while (end < places.length && places[end].depth > 0) end += 1;
+  return places.slice(0, end);
 }
