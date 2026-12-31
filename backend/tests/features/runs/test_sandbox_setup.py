@@ -62,7 +62,7 @@ def test_the_owner_and_the_runs_assistant_get_the_setup_and_no_one_else(client):
 
 def test_a_pi_setup_holds_the_prompt_the_skills_and_the_studio(client):
     instructions = {"web": "Prefer primary sources; quote the passage you rely on."}
-    _, kit = _assistant_with_run(client, skills=["studio-writeup"], addons=["web"], instructions=instructions)
+    _, kit = _assistant_with_run(client, skills=["studio-writeup"], addons=["web", "code"], instructions=instructions)
     setup = client.get(f"/api/runs/{kit['run']['id']}/sandbox", headers=_bearer(kit)).json()
     files = _files(setup)
     assert setup["folder"] == f"open-studio-run-{kit['run']['id']}"
@@ -72,7 +72,7 @@ def test_a_pi_setup_holds_the_prompt_the_skills_and_the_studio(client):
     assistant_id = kit["run"]["assistant_id"]
     assert agents_md.startswith(f"# What you have, {kit['run']['assistant']} ({assistant_id})\n\nFinds sources for the research board")
     assert "### web" in agents_md and "**What it is:** the web" in agents_md
-    assert "in Pi there is no web tool" in agents_md  # no code add-on, so no shell to reach the web
+    assert "in Pi there is no web tool" not in agents_md  # the code add-on gives it a shell to reach the web
     assert "Prefer primary sources; quote the passage you rely on." in agents_md
     assert f"You may add to and comment on: {ASSISTANT_BOARD}." in agents_md
     assert "## Your teammates" in agents_md and "**@archivist**" in agents_md
@@ -83,10 +83,14 @@ def test_a_pi_setup_holds_the_prompt_the_skills_and_the_studio(client):
     mcp = files[".pi/mcp.json"].decode()
     assert f'"url": "{kit["mcp_url"]}"' in mcp
     assert '"Bearer ${OPEN_STUDIO_TOKEN}"' in mcp and '"exposure": "direct"' in mcp
-    # No code add-on: Pi may read, but not run commands or write.
-    assert setup["allowed_tools"] == ["read", "grep", "find", "ls", "mcp__open_studio__*"]
     assert setup["program"] == "pi" and setup["env"] == ["OPEN_STUDIO_TOKEN"]
     assert kit["token"] not in str(setup)
+
+
+def test_without_the_code_add_on_pi_may_read_but_not_run_commands_or_write(client):
+    _, kit = _assistant_with_run(client)
+    setup = client.get(f"/api/runs/{kit['run']['id']}/sandbox", headers=_bearer(kit)).json()
+    assert setup["allowed_tools"] == ["read", "grep", "find", "ls", "mcp__open_studio__*"]
 
 
 def test_code_gives_pi_a_shell_and_claude_code_gets_its_own_folders(client):
@@ -117,8 +121,11 @@ def test_a_live_run_loses_what_its_assistant_loses_and_a_replaced_assistants_run
     url = f"/api/runs/{kit['run']['id']}/sandbox"
     assert "bash" in client.get(url, headers=_bearer(kit)).json()["allowed_tools"]
     client.patch(f"/api/assistants/{name}", json={"addons": ["web"]}, headers=OWNER_HEADERS)
-    setup = client.get(url, headers=_bearer(kit)).json()
-    assert "bash" not in setup["allowed_tools"] and "### code" not in _files(setup)["AGENTS.md"].decode()
+    # Pi's web needs the shell it just lost, so a new sandbox is refused there; Claude Code has web tools.
+    refused = client.get(url, headers=_bearer(kit))
+    assert refused.status_code == 409 and "web does nothing in Pi" in refused.json()["detail"]
+    setup = client.get(f"{url}?harness=claude_code", headers=_bearer(kit)).json()
+    assert "Edit" not in setup["allowed_tools"] and "### code" not in _files(setup)["CLAUDE.md"].decode()
     assert "Your add-ons: web," in _files(setup)[".open-studio/prompt.md"].decode()
 
     client.delete(f"/api/assistants/{name}", headers=OWNER_HEADERS)

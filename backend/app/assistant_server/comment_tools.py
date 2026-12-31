@@ -41,7 +41,8 @@ def register_comment_tools(server: MCPServer) -> None:
         it), question (something only the owner can decide: it stays open until answered),
         or comment (anything else, or a reply).
         reply_to: the id of the comment you're answering, on the same entry; its writer is
-        addressed for you.
+        addressed for you. A reply lands in their inbox but starts no run; to hand a teammate
+        work, write a new comment naming them. Don't reply only to thank or acknowledge.
         text: a few plain sentences. Write @name to address a teammate (list_assistants shows who
         does what) or @owner: they find it with read_comments(mentioning=...), and it may start
         a run for them. Name one only when it's theirs to pick up or answer, and say what you

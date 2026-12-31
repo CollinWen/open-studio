@@ -136,6 +136,8 @@ MIGRATIONS: list[str] = [
     "ALTER TABLE board ADD COLUMN default_sort VARCHAR NOT NULL DEFAULT 'recent'",
     # When a run's token was last used (runs/live_runs.py). Its log is a new table, made on startup.
     "ALTER TABLE run ADD COLUMN last_called_at DATETIME",
+    # The entry a triggered run is about, so its prompt can say what's there (runs/task_context.py).
+    "ALTER TABLE run ADD COLUMN about_entry_id VARCHAR NOT NULL DEFAULT ''",
 ]
 
 

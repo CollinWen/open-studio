@@ -52,7 +52,7 @@ A run that's done should be finished, not left to run out.
   half-done, and what you'd look at next, naming entries by id. That's what the
   owner (and the next run) reads first.
 - **Before you finish,** make sure everything you meant to say is on its entry
-  and every comment addressed to you has a reply.
+  and every request addressed to you has an answer.
 - **If others share your run's token** (your harness says so), don't call
   `finish_run`, which would end it for all of them. Leave your summary as a
   last plan (`log_plan`) and set your status to what you finished.

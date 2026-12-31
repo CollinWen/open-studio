@@ -1,7 +1,7 @@
 """
 Sandbox setup: everything a fresh sandbox needs to start one run in one
 harness, from its token alone: the files for the run's own folder (its
-prompt, its AGENTS.md, its skills, how to reach the studio), the studio's
+prompt, its pictures, its AGENTS.md, its skills, how to reach the studio), the studio's
 addresses for the harness's environment, and the command that starts the
 harness there with only the run's tools, with git's commit author set to
 the assistant. The skills are the run's
@@ -20,7 +20,8 @@ import base64
 
 from app.features.runs import claude_code_setup, pi_setup
 from app.features.runs.models import Run
-from app.features.runs.schemas import SandboxFile, SandboxSetup
+from app.features.runs.run_pictures import PICTURES_FOLDER, RunPicture
+from app.features.runs.schemas import SandboxFile, SandboxPicture, SandboxSetup
 from app.features.skills import service as skills_service
 
 # Each harness's module gives the same names: PROGRAM, SKILLS_FOLDER, CONTEXT_FILE,
@@ -42,9 +43,11 @@ def build_sandbox_setup(
     agents_md: str,
     sandbox_services: list[str],
     model: str = "",
+    pictures: list[RunPicture] | None = None,
 ) -> SandboxSetup:
     """The setup for this run in this harness. `sandbox_services` are the sandbox's own tools its
-    add-ons allow (web, code, github); `model` is the owner's model for runs ("" for the harness's own). Raises skills_service.UnknownSkillsError if a skill the
+    add-ons allow (web, code, github); `model` is the owner's model for runs ("" for the harness's own);
+    `pictures` are shown to it with the prompt. Raises skills_service.UnknownSkillsError if a skill the
     run needs isn't in the assistant resources any more."""
     parts = HARNESSES[harness]
     mcp_url = f"{api_url}/mcp"
@@ -54,11 +57,14 @@ def build_sandbox_setup(
     for skill in skills:
         for path, content in skill.files.items():
             files[f"{parts.SKILLS_FOLDER}/{skill.name}/{path}"] = content
+    pictures = pictures or []
+    files.update({picture.path: picture.content for picture in pictures if picture.content})
     return SandboxSetup(
         run_id=run.id,
         harness=harness,
         folder=f"open-studio-run-{run.id}",
         files=[SandboxFile(path=path, content_base64=base64.b64encode(content).decode()) for path, content in files.items()],
+        pictures=[SandboxPicture(path=picture.path, url=picture.url) for picture in pictures if picture.url],
         skills=[skill.name for skill in skills],
         program=parts.PROGRAM,
         env=[TOKEN_VARIABLE],
@@ -68,7 +74,7 @@ def build_sandbox_setup(
             "OPEN_STUDIO_RUN": run.id,
             **_commit_author(run.assistant),
         },
-        command=parts.start_command(PROMPT_FILE, mcp_url, sandbox_services, model),
+        command=parts.start_command(PROMPT_FILE, mcp_url, sandbox_services, model, PICTURES_FOLDER if pictures else ""),
         allowed_tools=parts.allowed_tools(sandbox_services),
     )
 

@@ -25,7 +25,7 @@ ASSISTANTS = {
             "Hand back: at most three sources per line, each building on the entry it explains."
         ),
         "skills": ["gathering-sources", "studying-sources"],
-        "addons": ["web"],
+        "addons": ["web", "code"],
         "boards": ["bread", "graphics"],
         "status": "tracing poster grids back to the 1950s",
         "seen_hours_ago": 0.2,

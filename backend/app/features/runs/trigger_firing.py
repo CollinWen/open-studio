@@ -3,15 +3,20 @@ Trigger firing: the studio starting a run for an assistant on its own when one o
 its triggers (assistants/triggers.py) matches what just happened: a comment
 addressed to it, a new entry on its boards, or a schedule coming due. The
 run's task says what happened, then how the owner wants it to respond (the
-trigger's instructions); it is short (TRIGGER_RUN_MINUTES) and its sandbox is
+trigger's instructions), and its prompt adds the entry and its comments
+(task_context.py); it is short (TRIGGER_RUN_MINUTES) and its sandbox is
 started on the launcher.
 
 The guards, so assistants can't keep starting each other:
   - never for a paused assistant, nor for what an assistant did itself
+  - an assistant's reply starts nothing (it waits in the inbox it reaches): only a new
+    comment hands work over. The owner's replies do start runs.
   - at most TRIGGER_RUNS_PER_DAY triggered runs per assistant a day, and one live at a
     time (a mention while one is live waits in its inbox for the next run)
   - each triggered run is one hand-off deeper than the run whose comment or entry
     started it (the owner's at 0); none past TRIGGER_DEPTH_MAX
+  - not when one of its add-ons can't work in the sandbox's harness: the run is kept, ended,
+    with the reason on it, so the owner sees what to fix
   - only when the launcher is set up and PUBLIC_API_URL says where the studio is
 
 Called by comments/service.py, entries/service.py and run_clock.py (schedules);
@@ -29,6 +34,7 @@ from app.config import settings
 from app.features.assistants import service as assistants_service
 from app.features.assistants import triggers as triggers_service
 from app.features.assistants.models import Assistant, AssistantTrigger
+from app.features.comments.mentions import OWNER
 from app.features.runs import launcher, service as runs_service
 from app.features.runs.schemas import ALL_BOARDS
 from app.integrations import fly_machines
@@ -48,15 +54,22 @@ def fire_for_comment(
     entry_title: str,
     board: str,
     text: str,
+    is_reply: bool = False,
+    answered: str = "",
 ) -> list[str]:
-    """Start a run for each assistant the comment addresses that has a matching mention trigger."""
+    """Start a run for each assistant the comment addresses that has a matching mention trigger.
+    `answered` is the text of the comment it replies to."""
+    if is_reply and writer != OWNER:
+        return []
     happened = (
         f'@{writer} wrote to you on "{entry_title}" (entry {entry_id}, on {board}), comment {comment_id}:\n'
         f'"{text}"\n'
-        f'Read the entry and its thread (read_comments entry_id="{entry_id}") and your inbox, and answer '
-        f'with comment_on_entry(entry_id="{entry_id}", reply_to="{comment_id}"), even if only to say no.'
+        + (f'It answers this comment:\n"{answered}"\n' if answered else "")
+        + "Look at your inbox too (read_comments mentioning you). If it asks "
+        f'you for something, do it and answer with comment_on_entry(entry_id="{entry_id}", reply_to="{comment_id}"). '
+        "If you turn it down, say why once. If it asks for nothing, write nothing and finish the run."
     )
-    return _fire(db, "mention", [name for name in mentions if name != writer], writer, writer_run_id, board, happened)
+    return _fire(db, "mention", [name for name in mentions if name != writer], writer, writer_run_id, board, happened, entry_id)
 
 
 def fire_for_entry(
@@ -65,11 +78,11 @@ def fire_for_entry(
     """Start a run for each assistant on the entry's board with a matching new-entry trigger."""
     adder = added_by.removeprefix("assistant:")
     happened = (
-        f'A new entry on {board}, added by {added_by}: "{title}" (entry {entry_id}). Read it (get_entry). '
+        f'A new entry on {board}, added by {added_by}: "{title}" (entry {entry_id}). '
         "If it's nothing for you, finish the run straight away."
     )
     names = [assistant.name for assistant in assistants_service.list_assistants(db) if board in assistant.boards]
-    return _fire(db, "entry", names, adder, run_id, board, happened, tags={tag.lower() for tag in tags})
+    return _fire(db, "entry", names, adder, run_id, board, happened, entry_id, tags={tag.lower() for tag in tags})
 
 
 def would_start_for_comment(db: Session, mentions: list[str], writer: str, board: str) -> list[str]:
@@ -108,6 +121,7 @@ def _fire(
     source_run_id: str | None,
     board: str,
     happened: str,
+    about_entry_id: str,
     tags: set[str] | None = None,
 ) -> list[str]:
     if not names or not _launcher_ready():
@@ -118,7 +132,7 @@ def _fire(
         return []
     started = []
     for assistant, trigger in _matching(db, kind, names, source, board, tags):
-        run_id = _start(db, assistant, trigger, [board], happened, depth, datetime.now(timezone.utc))
+        run_id = _start(db, assistant, trigger, [board], happened, depth, datetime.now(timezone.utc), about_entry_id)
         started += [run_id] if run_id else []
     return started
 
@@ -154,7 +168,14 @@ def _matches(trigger: AssistantTrigger, board: str, assistant_boards: list[str],
 
 
 def _start(
-    db: Session, assistant: Assistant, trigger: AssistantTrigger, boards: list[str], happened: str, depth: int, now: datetime
+    db: Session,
+    assistant: Assistant,
+    trigger: AssistantTrigger,
+    boards: list[str],
+    happened: str,
+    depth: int,
+    now: datetime,
+    about_entry_id: str = "",
 ) -> str | None:
     """A run for the assistant, if its guards allow one now: checked and issued under RUN_STARTS, so two
     triggers at once can't both pass "one live run" or the day's limit."""
@@ -166,14 +187,31 @@ def _start(
             return None
         try:
             run, token = runs_service.issue_run(
-                db, assistant, boards, None, settings.trigger_run_minutes, f"{TRIGGERED}{trigger.kind}", task, depth
+                db, assistant, boards, None, settings.trigger_run_minutes, f"{TRIGGERED}{trigger.kind}", task, depth,
+                harness=settings.sandbox_harness, about_entry_id=about_entry_id,
             )
+        except runs_service.AddonsCannotWorkError as error:
+            _keep_unstarted_run(db, assistant, trigger, boards, task, depth, str(error))
+            triggers_service.note_fired(db, trigger, now)
+            return None
         except runs_service.RunNotAllowedError as error:
             log.info("Trigger %s didn't start a run for %s: %s", trigger.id, assistant.name, error)
             return None
     triggers_service.note_fired(db, trigger, now)
     launcher.launch_run(run.id, token, settings.public_api_url.rstrip("/"))
     return run.id
+
+
+def _keep_unstarted_run(
+    db: Session, assistant: Assistant, trigger: AssistantTrigger, boards: list[str], task: str, depth: int, reason: str
+) -> None:
+    """Nobody is there to read a refusal when a trigger fires, so it's kept as a run that never started."""
+    run, _ = runs_service.issue_run(
+        db, assistant, boards, None, settings.trigger_run_minutes, f"{TRIGGERED}{trigger.kind}", task, depth
+    )
+    launcher.note_not_started(run.id, reason)
+    db.refresh(run)
+    runs_service.finish_run(db, run, "")
 
 
 def _launcher_ready() -> bool:

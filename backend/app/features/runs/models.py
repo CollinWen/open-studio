@@ -53,6 +53,8 @@ class Run(SQLModel, table=True):
     started_by: str
     # What this session is for: the owner's note, or what set it off. Empty: its harness says.
     task: str = ""
+    # The entry a trigger started it about, if any: its prompt then says what's there (task_context.py).
+    about_entry_id: str = ""
     # How many hand-offs led to it: 0 when the owner started it; a run started by a comment or
     # entry from a run of depth d has d + 1. Triggers stop at TRIGGER_DEPTH_MAX.
     depth: int = 0

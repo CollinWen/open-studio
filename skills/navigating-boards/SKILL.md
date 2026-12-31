@@ -18,6 +18,11 @@ all). Every step below costs a few calls; the whole orientation is about ten.
 
 ## 1. Get oriented (every time, before anything else)
 
+A run's prompt usually opens on an overview of its board: the brief, pinned and
+newest entries, main tags, other runs at work and open questions. If you
+have it, steps 1 and 2 are done: open the pinned entries, then go on from
+step 3. If it was cut, or you're on a board it doesn't show, do them all.
+
 1. **What it's for.** `get_board_brief(board)`: the brief (the owner's words
    for what belongs and when it's enough), the key tags with what each means,
    and the most used tags with their counts. The counts are the board's shape:

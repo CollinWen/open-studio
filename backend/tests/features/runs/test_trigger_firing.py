@@ -1,11 +1,12 @@
 """
-Tests for trigger firing: a mention in a comment, a reply, a new entry or a
+Tests for trigger firing: a mention in a comment, the owner's reply, a new entry or a
 schedule starts a run for an assistant with a matching trigger, with a task
 saying what happened and how the owner wants it answered, its sandbox
 started on Fly; and the guards hold: no trigger, a paused assistant, the writer
 itself, someone the trigger doesn't listen to, the wrong tags, one live
 triggered run at a time, a daily cap, a hand-off depth limit, and nothing
-without a launcher. The run clock fires due schedules once and stops the
+without a launcher. An assistant's reply starts nothing, and a run whose add-ons
+can't work is kept, ended, saying why. The run clock fires due schedules once and stops the
 sandboxes of runs that ran out. Asking whose run a comment or a new entry
 would start answers by the same rules and starts nothing. Fly is never called:
 it's replaced.
@@ -91,14 +92,45 @@ def test_a_mention_starts_a_run_with_the_owners_instructions(client):
     assert started[0]["env"]["OPEN_STUDIO_URL"] == "https://api.example.com"
 
 
-def test_one_live_triggered_run_at_a_time_and_a_reply_reaches_who_asked(client):
-    board, (asker, asker_headers), (helper, helper_headers) = _team(client, {"kind": "mention"})
-    first = _say(client, asker_headers, board, f"@{helper} one")
+def test_one_live_triggered_run_at_a_time(client):
+    board, (_, asker_headers), (helper, _) = _team(client, {"kind": "mention"})
+    _say(client, asker_headers, board, f"@{helper} one")
     _say(client, asker_headers, board, f"@{helper} two")
     assert len(_triggered(client, helper)) == 1
 
-    _say(client, helper_headers, board, "done", reply_to=first["id"], entry_id=first["entry_id"], kind="comment")
+
+def test_an_assistants_reply_reaches_the_inbox_but_starts_nothing(client):
+    board, (asker, _), (helper, helper_headers) = _team(client, {"kind": "mention"})
+    kit = client.post("/api/runs", json={"assistant": asker, "boards": ["*"]}, headers=OWNER_HEADERS).json()
+    asked = _say(client, {"Authorization": f"Bearer {kit['token']}"}, board, f"@{helper} one")
+    on_it = {"reply_to": asked["id"], "entry_id": asked["entry_id"], "kind": "comment"}
+
+    _say(client, helper_headers, board, f"@{asker} thank you", **on_it)
+    assert _triggered(client, asker) == []
+    inbox = client.get(f"/api/comments?mentioning={asker}", headers=OWNER_HEADERS).json()
+    assert [comment["text"] for comment in inbox] == [f"@{asker} thank you"]
+
+    _say(client, OWNER_HEADERS, board, "try the rye", **on_it)
     assert len(_triggered(client, asker)) == 1
+
+
+def test_a_run_whose_add_ons_cannot_work_never_starts_and_says_why(client, monkeypatch):
+    # A run that never started doesn't use up the day's only one.
+    _settings(monkeypatch, trigger_runs_per_day=1)
+    board, (_, asker_headers), (helper, _) = _team(client, {"kind": "mention"})
+    client.patch(f"/api/assistants/{helper}", json={"addons": ["web"]}, headers=OWNER_HEADERS)
+    _say(client, asker_headers, board, f"@{helper} find a source")
+    [run] = _triggered(client, helper)
+    assert run["state"] == "done" and run["launched_on"].startswith("failed: web does nothing in Pi")
+    body = {"assistant": helper, "boards": [board], "launch": True}
+    refused = client.post("/api/runs", json=body, headers=OWNER_HEADERS)
+    assert refused.status_code == 403 and "code add-on" in refused.json()["detail"]
+    assert started == []
+
+    # With a shell, the web is within reach, and the ended run doesn't hold up the next.
+    client.patch(f"/api/assistants/{helper}", json={"addons": ["web", "code"]}, headers=OWNER_HEADERS)
+    _say(client, asker_headers, board, f"@{helper} find a source")
+    assert len(_triggered(client, helper)) == 2 and len(started) == 1
 
 
 def test_a_trigger_listens_only_to_who_it_names(client):

@@ -10,7 +10,9 @@
  *                    worth a look
  *
  * Built from what the studio already loads (the runs, the waiting count)
- * plus the newest few open questions, asked for alone. Used by StudioPage,
+ * plus the newest few open questions, asked for alone, at the same time as
+ * the runs rather than after them; the studio mark holds the screen until
+ * both are in, so "now" arrives whole. Used by StudioPage,
  * which updates the waiting count when a question is answered (onAnswered).
  */
 
@@ -18,6 +20,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchComments } from "../../api/commentsApi";
 import { LabelRow } from "../../components/LabelRow";
+import { LoadingMark } from "../../components/LoadingMark";
 import { PageSection } from "../../components/PageSection";
 import type { Comment } from "../../types/comment";
 import type { Assistant } from "../../types/assistant";
@@ -32,7 +35,8 @@ const SHOWN = 5;
 const QUIET_DAYS = 7;
 
 interface Props {
-  runs: Run[];
+  /** null while the runs are on their way. */
+  runs: Run[] | null;
   assistants: Assistant[];
   waiting: number | null;
   /** Called after a question is answered here. */
@@ -47,6 +51,10 @@ export function StudioNow({ runs, assistants, waiting, onAnswered }: Props) {
       .then(setQuestions)
       .catch(() => setQuestions([]));
   }, []);
+
+  // The studio mark holds the screen until the runs and the questions are both in, so "now" arrives whole
+  // instead of showing short and then pushing everything (the footer included) down.
+  if (runs === null || questions === null) return <LoadingMark />;
 
   const going = runs.filter(isGoing);
   const since = Date.now() - QUIET_DAYS * 24 * 60 * 60 * 1000;
@@ -64,7 +72,7 @@ export function StudioNow({ runs, assistants, waiting, onAnswered }: Props) {
             </Link>
           }
         >
-          {questions && <CommentList comments={questions} empty="Nothing is waiting on you." onAnswered={onAnswered} />}
+          <CommentList comments={questions} empty="Nothing is waiting on you." onAnswered={onAnswered} />
         </PageSection>
         <PageSection
           id="working"
