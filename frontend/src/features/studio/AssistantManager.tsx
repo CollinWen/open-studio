@@ -5,7 +5,9 @@
  * one file to download, no tokens). Below, every assistant as a tree of teams
  * (AssistantRows: each lead over those it leads, with who's running and on
  * what) or, with ?view=grid, cards
- * (AssistantCard). Teams with a run going come first, and the list shows
+ * (AssistantCard). Teams with a run going come first (in the order they
+ * stood when the page opened or the search changed, useSteadyOrder, so
+ * rows don't jump as runs start and end), and the list shows
  * ASSISTANTS_SHOWN at a time, with "more" under it, so hundreds of assistants
  * stay a short page; the search still looks through every one.
  * Each opens the assistant's own page (/studio/assistants/<id>,
@@ -36,6 +38,7 @@ import { AssistantWindows } from "./AssistantWindows";
 import { downloadText } from "./downloadText";
 import { StudioViewChoice, useStudioView } from "./StudioViewChoice";
 import { useAssistantWindowParam } from "./useAssistantWindowParam";
+import { useSteadyOrder } from "./useSteadyOrder";
 
 interface Props {
   assistants: Assistant[];
@@ -62,7 +65,7 @@ export function AssistantManager({ assistants, boards, addons, runs, query, onSe
       query, assistant.name, assistant.id, describePhase(now), now.line, assistant.description, assistant.boards.join(" "), assistant.led_by,
     );
   });
-  const ordered = runningTeamsFirst(matching, runs);
+  const ordered = useSteadyOrder(runningTeamsFirst(matching, runs), query, runs.length > 0);
   const showing = view === "grid" ? Math.min(limit, ordered.length) : cutBetweenTeams(arrangeTeams(ordered), limit).length;
 
   const downloadYaml = () =>
