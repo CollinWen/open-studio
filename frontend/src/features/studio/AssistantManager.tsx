@@ -45,6 +45,8 @@ interface Props {
   boards: Board[];
   addons: Addon[];
   runs: Run[];
+  /** Whether the runs have arrived (`runs` is empty until then, and in a studio with none yet). */
+  runsLoaded: boolean;
   query: string;
   onSearch: (words: string) => void;
   onChanged: () => void;
@@ -53,7 +55,7 @@ interface Props {
 /** How many assistants the list shows before "more" (a team is never cut in two). */
 const ASSISTANTS_SHOWN = 50;
 
-export function AssistantManager({ assistants, boards, addons, runs, query, onSearch, onChanged }: Props) {
+export function AssistantManager({ assistants, boards, addons, runs, runsLoaded, query, onSearch, onChanged }: Props) {
   const windows = useAssistantWindowParam();
   const view = useStudioView();
   const [message, setMessage] = useState("");
@@ -65,7 +67,7 @@ export function AssistantManager({ assistants, boards, addons, runs, query, onSe
       query, assistant.name, assistant.id, describePhase(now), now.line, assistant.description, assistant.boards.join(" "), assistant.led_by,
     );
   });
-  const ordered = useSteadyOrder(runningTeamsFirst(matching, runs), query, runs.length > 0);
+  const ordered = useSteadyOrder(runningTeamsFirst(matching, runs), query, runsLoaded);
   const showing = view === "grid" ? Math.min(limit, ordered.length) : cutBetweenTeams(arrangeTeams(ordered), limit).length;
 
   const downloadYaml = () =>
