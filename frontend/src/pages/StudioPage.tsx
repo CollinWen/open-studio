@@ -228,6 +228,7 @@ export function StudioPage() {
                 boards={boards}
                 addons={addons}
                 runs={runs ?? []}
+                runsLoaded={runs !== null}
                 query={query}
                 onSearch={search}
                 onChanged={reload}
