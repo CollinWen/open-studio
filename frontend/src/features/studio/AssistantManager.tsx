@@ -104,7 +104,7 @@ export function AssistantManager({ assistants, boards, addons, runs, runsLoaded,
           </StudioCards>
         )}
         {view === "rows" && ordered.length > 0 && (
-          <AssistantRows shown={ordered} assistants={assistants} runs={runs} limit={limit} />
+          <AssistantRows shown={ordered} assistants={assistants} runs={runs} limit={limit} onStartRun={windows.openTokenIssue} />
         )}
         {showing < ordered.length && (
           <button type="button" className="quiet" onClick={() => setPaging({ query, limit: limit + ASSISTANTS_SHOWN })}>

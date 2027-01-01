@@ -79,7 +79,8 @@
   inset: 0;
 }
 
-.ledger-row.is-tall .ledger-cell a {
+.ledger-row.is-tall .ledger-cell a,
+.ledger-row.is-tall .ledger-cell button {
   position: relative;
   z-index: 1;
 }

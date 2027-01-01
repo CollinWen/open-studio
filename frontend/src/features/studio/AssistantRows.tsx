@@ -7,7 +7,8 @@
  *
  * `brief` keeps only the tree and what each is doing, for the team on one
  * assistant's own page, where that assistant (`current`) is in full ink and
- * goes nowhere.
+ * goes nowhere. Otherwise an active one's "now" ends with "start a run",
+ * which opens the run window here (`onStartRun`) without opening its page.
  *
  * `limit` shows only the first rows, never cutting a team in two.
  *
@@ -46,9 +47,11 @@ interface Props {
   current?: Assistant;
   /** At most about this many rows (a team is never cut). */
   limit?: number;
+  /** Opens the window that starts a run for this assistant. */
+  onStartRun?: (name: string) => void;
 }
 
-export function AssistantRows({ shown, assistants, runs, brief = false, current, limit = Infinity }: Props) {
+export function AssistantRows({ shown, assistants, runs, brief = false, current, limit = Infinity, onStartRun }: Props) {
   return (
     <Ledger columns={brief ? BRIEF_COLUMNS : COLUMNS}>
       {cutBetweenTeams(arrangeTeams(shown), limit).map((place) => {
@@ -64,6 +67,11 @@ export function AssistantRows({ shown, assistants, runs, brief = false, current,
           <>
             <RunStateMark phase={now.phase}>{describePhase(now)}</RunStateMark>
             {now.line && <span className={`cell-lines ledger-note${now.going ? "" : " quiet"}`}>{now.line}</span>}
+            {onStartRun && assistant.active && (
+              <button type="button" className="square quiet" onClick={() => onStartRun(assistant.name)}>
+                start a run
+              </button>
+            )}
           </>,
         ];
         if (!brief)
