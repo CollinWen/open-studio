@@ -32,6 +32,11 @@ export interface SkillsLeftOut {
   skills_left_out: string[];
 }
 
+/** The model its runs use, an OpenRouter id ("": the studio's model for runs). */
+export interface ModelPick {
+  model: string;
+}
+
 /** The owner's lead settings: whether it leads (and which boards, doing what), and which lead leads it. */
 export interface LeadSettings {
   lead: boolean;
@@ -47,7 +52,7 @@ export const addAssistant = (assistant: { name: string } & AssistantSettings) =>
 
 export const updateAssistant = (
   name: string,
-  changes: Partial<AssistantSettings & LeadSettings & SkillsLeftOut> & { active?: boolean },
+  changes: Partial<AssistantSettings & LeadSettings & SkillsLeftOut & ModelPick> & { active?: boolean },
 ) => backendRequest<Assistant>(assistantPath(name), { method: "PATCH", body: JSON.stringify(changes) });
 
 /** Have the studio choose its skills from the catalog again, now. */

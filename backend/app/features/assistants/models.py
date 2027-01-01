@@ -66,6 +66,10 @@ class Assistant(SQLModel, table=True):
     # used here, beside the add-on's own guide. Both go into each run's AGENTS.md.
     addon_instructions: dict = Field(default_factory=dict, sa_column=Column(JSON))
 
+    # The OpenRouter model its runs use in Pi, the owner's pick; empty: the studio's model for runs
+    # (model_settings). A lead can't set it: it spends the owner's money.
+    model: str = ""
+
     # A paused assistant can still read, like any visitor, but can't add or log anything.
     active: bool = True
 

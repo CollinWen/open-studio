@@ -34,6 +34,8 @@ export interface Assistant {
   addons: string[];
   /** The owner's instructions for any of its add-ons, by add-on. Only the owner sees them; others get {}. */
   addon_instructions: Record<string, string>;
+  /** The OpenRouter model its runs use in Pi; "" for the studio's model for runs. */
+  model: string;
   /** Its lead grant: whether it's a lead now, the boards it leads (of its own), what it may do there. */
   lead: boolean;
   lead_boards: string[];

@@ -5,7 +5,7 @@
  * boards it may add to, its skills (SkillPicker: the owner's and the ones
  * the studio chose from its setup), its add-ons with how it
  * should use each (AddonPicker; instructions saved when you leave them),
- * whether it leads others or who leads it (AssistantLead), and what starts a
+ * the model its runs use (AssistantModel), whether it leads others or who leads it (AssistantLead), and what starts a
  * run for it on its own (TriggerList, with a plus). Its id and when it was
  * last seen head the frame; "remove" ends it. Every part is a fact, a small
  * caption over its value, a line apart, as an entry's wall label is.
@@ -15,7 +15,7 @@
  */
 
 import { useState } from "react";
-import { chooseSkillsAgain, updateAssistant, type AssistantSettings, type SkillsLeftOut } from "../../api/assistantsApi";
+import { chooseSkillsAgain, updateAssistant, type AssistantSettings, type ModelPick, type SkillsLeftOut } from "../../api/assistantsApi";
 import { PageSection } from "../../components/PageSection";
 import { Icon } from "../../components/Icon";
 import { WordChoice } from "../../components/WordChoice";
@@ -26,6 +26,7 @@ import { formatTimeAgo } from "../entries/formatTimeAgo";
 import { HOME_BOARD } from "../grid/boardPath";
 import { AddonPicker } from "./AddonPicker";
 import { AssistantLead } from "./AssistantLead";
+import { AssistantModel } from "./AssistantModel";
 import { SkillPicker } from "./SkillPicker";
 import { TriggerList } from "./TriggerList";
 
@@ -48,7 +49,7 @@ export function AssistantSetup({ assistant, assistants, boards, addons, triggers
   const [problem, setProblem] = useState("");
 
   const report = (error: unknown) => setProblem(error instanceof Error ? error.message : String(error));
-  const save = (changes: Partial<AssistantSettings & SkillsLeftOut>) =>
+  const save = (changes: Partial<AssistantSettings & SkillsLeftOut & ModelPick>) =>
     updateAssistant(assistant.name, changes)
       .then(() => setProblem(""))
       .then(onChanged)
@@ -111,6 +112,7 @@ export function AssistantSetup({ assistant, assistants, boards, addons, triggers
           onInstruct={setInstructions}
           onInstructed={() => save({ addon_instructions: instructionsFor(assistant.addons) })}
         />
+        <AssistantModel model={assistant.model} onSave={(model) => save({ model })} />
         <AssistantLead assistant={assistant} assistants={assistants} onChanged={onChanged} />
         <div className="fact">
           <span className="fact-caption word-list">

@@ -11,6 +11,7 @@ The rules for what a run may be given:
   - its add-ons must be its assistant's (all of them, unless the owner picks fewer)
   - each add-on must work in the harness it runs in (addon_check.py): checked when the
     studio starts its sandbox, and when a sandbox started by hand asks for its setup
+  - its model is the one picked for it, its assistant's, or the studio's for runs
   - its token works for RUN_MINUTES (or as asked, up to RUN_MINUTES_MAX)
   - its session link may only go to a site in SESSION_LINK_SITES, and only
     while the run is live
@@ -45,6 +46,7 @@ from app.features.boards import service as boards_service
 from app.features.comments import service as comments_service
 from app.features.entries import service as entries_service
 from app.features.model_settings.current_models import model_for
+from app.features.model_settings.model_catalog import ModelNotOfferedError, check_model
 from app.features.runs import launcher, run_log, run_notes
 from app.features.runs.board_overview import describe_boards
 from app.features.runs.addon_check import explain_addons_that_cannot_work
@@ -90,7 +92,7 @@ def start_run(db: Session, data: RunCreate, starter: Viewer, api_url: str) -> tu
         raise RunNotAllowedError(f"A run the studio starts lasts at most {settings.launched_run_minutes_max} minutes")
     run, token = issue_run(
         db, assistant, data.boards, data.addons, minutes, starter.added_by, data.task,
-        harness=settings.sandbox_harness if data.launch else None,
+        harness=settings.sandbox_harness if data.launch else None, model=data.model,
     )
     if data.launch:
         launcher.launch_run(run.id, token, _public(api_url))
@@ -109,10 +111,16 @@ def issue_run(
     depth: int = 0,
     harness: str | None = None,
     about_entry_id: str = "",
+    model: str = "",
 ) -> tuple[Run, str]:
     """A run for an active assistant, checked against what it has: the owner's start_run, or a
     trigger (trigger_firing.py) acting for the owner. Returns it with its token. With the
-    harness it will start in, its add-ons must all work there."""
+    harness it will start in, its add-ons must all work there. `model` is for this run only;
+    without one it uses its assistant's, or the studio's for runs."""
+    try:
+        model = check_model("tools", model)
+    except ModelNotOfferedError as error:
+        raise RunNotAllowedError(str(error)) from error
     assistant_viewer = Viewer(role="assistant", assistant_name=assistant.name)
     boards = _checked_boards(db, assistant_viewer, boards)
     addons = _checked_addons(db, assistant, addons)
@@ -131,6 +139,7 @@ def issue_run(
         started_by=started_by,
         task=task.strip(),
         about_entry_id=about_entry_id,
+        model=model or assistant.model or model_for("runs"),
         depth=depth,
         lead=assistant.lead,
         expires_at=datetime.now(timezone.utc) + timedelta(minutes=minutes),
@@ -176,7 +185,7 @@ def make_sandbox_setup(db: Session, run: Run, harness: str, api_url: str) -> San
     pictures = pick_pictures(db, run, reach)
     prompt = _write_prompt(db, run, assistant, api_url, describe_pictures(pictures))
     return build_sandbox_setup(
-        run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run, assistant), model_for("runs"),
+        run, harness, prompt, skills, api_url, agents_md, _sandbox_services(db, run, assistant), run.model or model_for("runs"),
         pictures,
     )
 

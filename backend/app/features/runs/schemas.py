@@ -32,6 +32,8 @@ class RunCreate(BaseModel):
     minutes: int | None = Field(default=None, ge=1)
     # What this session is for, written into its prompt. Empty: whatever runs it says.
     task: str = Field(default="", max_length=TASK_MAX_LENGTH)
+    # The model for this run only (an OpenRouter id, for Pi). Empty: its assistant's, or the studio's.
+    model: str = Field(default="", max_length=200)
     # Start its sandbox now, on the launcher (runs/launcher.py), instead of by hand from the kit.
     # Such a run is short: TRIGGER_RUN_MINUTES unless asked, at most LAUNCHED_RUN_MINUTES_MAX.
     launch: bool = False
@@ -87,6 +89,8 @@ class RunOut(BaseModel):
     # What this session is for (the owner's note, or what set it off), and how many hand-offs led to it.
     task: str
     depth: int
+    # The model it uses in Pi; empty when the sandbox decides.
+    model: str
     # Where its sandbox was started ("fly:<machine id>"), or why it couldn't be ("failed: ...").
     launched_on: str
     # Its sandbox on Fly, where its logs are; empty when the studio didn't start one.

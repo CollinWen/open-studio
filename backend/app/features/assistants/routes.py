@@ -40,6 +40,7 @@ from app.features.assistants.models import Assistant
 from app.features.assistants.schemas import AssistantCreate, AssistantListed, AssistantOut, AssistantUpdate
 from app.features.addons.service import AddonsClashError, UnknownAddonsError
 from app.features.runs import service as runs_service
+from app.features.model_settings.model_catalog import ModelNotOfferedError
 from app.features.skills.service import SkillsUnavailableError, UnknownSkillsError
 
 router = APIRouter(prefix="/assistants", tags=["assistants"])
@@ -111,7 +112,7 @@ def create_assistant(data: AssistantCreate, db: Session = Depends(get_db)):
 def update_assistant(name: str, changes: AssistantUpdate, db: Session = Depends(get_db)):
     try:
         assistant = service.update_assistant(db, _found(name, db), changes)
-    except (UnknownSkillsError, UnknownAddonsError, AddonsClashError, LeadNotAllowedError) as error:
+    except (UnknownSkillsError, UnknownAddonsError, AddonsClashError, LeadNotAllowedError, ModelNotOfferedError) as error:
         raise HTTPException(status_code=422, detail=str(error))
     except SkillsUnavailableError as error:
         raise HTTPException(status_code=503, detail=str(error))

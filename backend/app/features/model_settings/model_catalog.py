@@ -8,7 +8,8 @@ The live list is fetched from OpenRouter's public lists and kept for an hour
 an OpenRouter key (without one no model runs anyway, and tests never reach
 OpenRouter). If OpenRouter can't be reached, the common ones alone are
 offered and any model id is accepted.
-Used by model_settings/service.py.
+Used by model_settings/service.py, and by assistants/service.py and runs/service.py to
+check a model picked for one assistant or one run.
 """
 
 import logging
@@ -19,10 +20,16 @@ from app.integrations.openrouter_http import get_from_openrouter, is_configured
 
 log = logging.getLogger(__name__)
 
+MODEL_ID_MAX_LENGTH = 200
 KEEP_SECONDS = 3600
 # After a failed read, wait this long before trying OpenRouter again, so the settings page
 # doesn't wait on a dead connection every time it opens.
 RETRY_SECONDS = 300
+
+
+class ModelNotOfferedError(Exception):
+    """OpenRouter doesn't offer that model for this job."""
+
 
 # A short list per kind, shown first. Picked for being cheap, quick and widely used.
 COMMON: dict[str, list[str]] = {
@@ -70,6 +77,16 @@ def models_for(needs: str) -> tuple[list[tuple[str, str]], bool]:
     common = [(model, names[model]) for model in COMMON[needs] if model in names]
     rest = sorted((pair for pair in live if pair[0] not in COMMON[needs]), key=lambda pair: pair[0])
     return common + rest, True
+
+
+def check_model(needs: str, model: str) -> str:
+    """The model's id, trimmed, if OpenRouter offers it for this kind of job ("" is always fine: the
+    default). With no live list to check against, any id is accepted."""
+    model = model.strip()[:MODEL_ID_MAX_LENGTH]
+    choices, live = models_for(needs)
+    if model and live and model not in {choice_id for choice_id, _ in choices}:
+        raise ModelNotOfferedError(f"OpenRouter has no {needs} model called {model}")
+    return model
 
 
 def _live_models(needs: str) -> list[tuple[str, str]] | None:

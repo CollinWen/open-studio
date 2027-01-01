@@ -138,6 +138,9 @@ MIGRATIONS: list[str] = [
     "ALTER TABLE run ADD COLUMN last_called_at DATETIME",
     # The entry a triggered run is about, so its prompt can say what's there (runs/task_context.py).
     "ALTER TABLE run ADD COLUMN about_entry_id VARCHAR NOT NULL DEFAULT ''",
+    # An assistant's own model for its runs, and the model each run was given.
+    "ALTER TABLE assistant ADD COLUMN model VARCHAR NOT NULL DEFAULT ''",
+    "ALTER TABLE run ADD COLUMN model VARCHAR NOT NULL DEFAULT ''",
 ]
 
 
