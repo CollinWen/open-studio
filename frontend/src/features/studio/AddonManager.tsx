@@ -7,7 +7,8 @@
  * is (the first line of its guide), what provides it (the sandbox's own
  * tool, or a Composio toolkit), the account it acts as (with "connect",
  * which signs in on Composio's own page; for a github add-on, the
- * repositories it reaches), the assistants that use it, and "guide" and
+ * repositories it reaches), the assistants that use it (a few named, the rest
+ * behind "and N more": AddonUsers), and "guide" and
  * "remove" (the sandbox's own built-in ones stay).
  *
  * "add add-on" opens AddonForm in a window (?add-addon); once it's added,
@@ -21,7 +22,6 @@
  */
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { removeAddon } from "../../api/addonsApi";
 import { ControlBand } from "../../components/ControlBand";
 import { Icon } from "../../components/Icon";
@@ -34,6 +34,7 @@ import type { Assistant } from "../../types/assistant";
 import { AddonForm } from "./AddonForm";
 import { AddonGuideEditor } from "./AddonGuideEditor";
 import { AddonToolList } from "./AddonToolList";
+import { AddonUsers } from "./AddonUsers";
 import { SearchField } from "../../components/SearchField";
 import { matchesSearch } from "./matchesSearch";
 import { StudioCard, StudioCards } from "./StudioCard";
@@ -104,7 +105,7 @@ export function AddonManager({ addons, assistants, query, onSearch, onChanged }:
                 </span>
                 <span className="quiet">
                   {addon.kind === "sandbox" ? reachOf(addon) : addon.account || "not connected"} ·{" "}
-                  {usersOf(addon).map((assistant) => assistant.name).join(", ") || "no assistant yet"}
+                  <AddonUsers users={usersOf(addon)} names={false} />
                 </span>
                 <span className="entry-card-why">{summarizeAddon(addon.guide)}</span>
               </StudioCard>
@@ -114,7 +115,6 @@ export function AddonManager({ addons, assistants, query, onSearch, onChanged }:
         {view === "rows" && shown.length > 0 && (
           <Ledger columns={COLUMNS}>
             {shown.map((addon) => {
-              const users = usersOf(addon);
               return (
                 <LedgerRow
                   key={addon.name}
@@ -137,17 +137,7 @@ export function AddonManager({ addons, assistants, query, onSearch, onChanged }:
                         </button>
                       </span>
                     ),
-                    users.length ? (
-                      <span className="word-list">
-                        {users.map((assistant) => (
-                          <Link key={assistant.name} to={`/studio/assistants/${assistant.id}`}>
-                            {assistant.name}
-                          </Link>
-                        ))}
-                      </span>
-                    ) : (
-                      <span className="quiet">no assistant yet</span>
-                    ),
+                    <AddonUsers users={usersOf(addon)} />,
                     <span className="word-list">
                       <button type="button" className="quiet" onClick={() => windows.openAddonGuide(addon.name)}>
                         guide
